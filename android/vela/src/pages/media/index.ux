@@ -3,9 +3,9 @@
     <text class="title">{{ title }}</text>
     <text class="artist">{{ artist }}</text>
     <div class="row">
-      <div class="btn small" onclick="media('prev')"><text class="ico">⏮</text></div>
-      <div class="btn big" onclick="media('playpause')"><text class="ico">{{ playing ? '⏸' : '▶' }}</text></div>
-      <div class="btn small" onclick="media('next')"><text class="ico">⏭</text></div>
+      <div class="btn small" onclick="media('prev')"><image class="img" src="/common/icons/prev.png"></image></div>
+      <div class="btn big" onclick="media('playpause')"><image class="img-big" src="{{ playing ? '/common/icons/pause.png' : '/common/icons/play.png' }}"></image></div>
+      <div class="btn small" onclick="media('next')"><image class="img" src="/common/icons/next.png"></image></div>
     </div>
     <div class="row">
       <div class="btn tiny" onclick="bump(-5)"><text class="ico">−</text></div>
@@ -25,6 +25,9 @@
   .big { width: 116px; height: 116px; border-radius: 58px; background-color: #7c5cff; }
   .tiny { width: 70px; height: 70px; border-radius: 35px; }
   .ico { font-size: 36px; color: #ffffff; }
+  /* ⏮ ⏸ ⏭ 는 시계 글꼴에 없어 빈 네모로 나옴 → PNG */
+  .img { width: 44px; height: 44px; }
+  .img-big { width: 56px; height: 56px; }
   .vol { width: 120px; height: 70px; border-radius: 35px; background-color: #26232f; justify-content: center; align-items: center; }
   .vol-text { font-size: 30px; color: #3ddc97; }
   .muted { color: #ff6b6b; }

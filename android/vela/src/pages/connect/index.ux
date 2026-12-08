@@ -10,7 +10,7 @@
     </div>
     <div class="row">
       <div class="key" for="{{ extra }}" onclick="press($item)"><text class="key-text">{{ $item }}</text></div>
-      <div class="key dark" onclick="back"><text class="key-text">⌫</text></div>
+      <div class="key dark" onclick="back"><image class="key-img" src="/common/icons/back.png"></image></div>
       <div class="key go" onclick="submit"><text class="key-text">✓</text></div>
     </div>
     <text class="forget" if="{{ canForget }}" onclick="forget">{{ forgetLabel }}</text>
@@ -28,6 +28,7 @@
   .dark { background-color: #3c3947; }
   .go { background-color: #7c5cff; }
   .key-text { font-size: 30px; color: #ffffff; }
+  .key-img { width: 36px; height: 36px; }
   .forget { font-size: 22px; color: #ff6b6b; margin-top: 6px; }
 </style>
 
@@ -72,7 +73,10 @@ export default {
         prompt.showToast({ message: t(saved.name + ' 에 연결됨', 'Paired with ' + saved.name) })
         router.back()
       }
-    } catch (e) { this.error = e.message; if (this.step === 'pin') this.text = '' }
+    } catch (e) {
+      this.error = (this.step === 'pin' && (e.code === 403 || e.code === 401)) ? t('PIN 이 맞지 않습니다', 'Wrong PIN') : e.message
+      if (this.step === 'pin') this.text = ''
+    }
   },
   async forget() { await savePc(null); this.canForget = false; prompt.showToast({ message: t('잊었습니다', 'Forgotten') }) }
 }

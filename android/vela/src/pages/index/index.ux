@@ -1,9 +1,9 @@
 <template>
   <scroll class="page" scroll-y="true" bounces="true">
     <text class="title">DeckNow</text>
-    <div class="status {{ ok ? 'ok' : 'bad' }}" onclick="go('/pages/connect')">
+    <div class="status" onclick="go('/pages/connect')">
       <text class="status-name">{{ name }}</text>
-      <text class="status-sub">{{ sub }}</text>
+      <text class="status-sub {{ ok ? 'sub-ok' : 'sub-bad' }}">{{ sub }}</text>
     </div>
     <div class="chip" for="{{ items }}" onclick="go($item.uri)">
       <text class="chip-text">{{ $item.label }}</text>
@@ -12,13 +12,13 @@
 </template>
 
 <style>
-  .page { flex-direction: column; align-items: center; padding: 60px 40px 80px 40px; }
+  .page { flex-direction: column; align-items: center; width: 100%; padding: 60px 40px 80px 40px; }
   .title { font-size: 34px; color: #b8b2cc; margin-bottom: 16px; }
   .status { width: 100%; flex-direction: column; padding: 18px 28px; border-radius: 48px; background-color: #3a2f6b; margin-bottom: 12px; }
   .status-name { font-size: 32px; color: #ffffff; }
   .status-sub { font-size: 24px; }
-  .ok .status-sub { color: #3ddc97; }
-  .bad .status-sub { color: #ff6b6b; }
+  .sub-ok { color: #3ddc97; }
+  .sub-bad { color: #ff6b6b; }
   .chip { width: 100%; height: 88px; border-radius: 44px; background-color: #26232f; margin-bottom: 12px; padding: 0 32px; align-items: center; }
   .chip-text { font-size: 30px; color: #ffffff; }
 </style>

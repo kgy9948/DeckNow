@@ -470,7 +470,10 @@ fun PinScreen(nav: NavHostController) {
                 Toast.makeText(ctx, t("${saved.name} 에 연결됨", "Paired with ${saved.name}"), Toast.LENGTH_SHORT).show()
                 Conn.check()
                 nav.popBackStack("home", inclusive = false)
-            } catch (e: Exception) { error = e.message ?: t("실패", "Failed"); attempt++ }   // 틀리면 입력을 비우고 다시
+            } catch (e: Exception) {   // 틀리면 입력을 비우고 다시. PC 문구는 PC 언어라 PIN 오류는 시계 언어로
+                error = if (e is ApiError && (e.code == 403 || e.code == 401)) t("PIN 이 맞지 않습니다", "Wrong PIN") else e.message ?: t("실패", "Failed")
+                attempt++
+            }
             busy = false
         }
     } }

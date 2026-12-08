@@ -62,7 +62,9 @@ export function deckPages(json) {
   const d = JSON.parse(json)
   return (d.pages || []).map((p, i) => ({
     id: p.id || ('p' + i), name: p.name || ('Page ' + (i + 1)),
-    buttons: (p.buttons || []).map(watchButton).filter((b) => b)
+    buttons: (p.buttons || []).map(watchButton).filter((b) => b),
+    // 슬라이더 · 동작 없는 버튼 등 시계에서 못 쓰는 것 (빈 칸 제외)
+    hidden: (p.buttons || []).filter((b) => (b.kind || 'button') !== 'empty' && !watchButton(b)).length
   }))
 }
 function watchButton(b) {

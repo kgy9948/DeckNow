@@ -19,10 +19,13 @@ cd android/vela
 npm install                 # Xiaomi aiot-toolkit 2.0.5
 node scripts/build.js watch # or: band · add --release for a release build
 ```
-Output: `build/out/DeckNow-<variant>-<version>.rpk`.
+Output: `work/out/DeckNow-<variant>-<version>.rpk` (`work/` is not committed; don't rename it to `build`/`dist`, the toolkit skips files under those folders).
 
 ## Status
-- Source only: not yet built with aiot-toolkit or tested on a Vela emulator / device.
+- `watch`: builds with aiot-toolkit 2.0.5 and was tested on Xiaomi's Vela emulator (image vela-miwear-watch-5.0, 466×466) against a DeckNow host: address + PIN pairing (wrong PIN clears), deck (buttons, toggle state, folder + back, dial press), media (now playing, prev/play-pause/next, volume ±, mute), sound board (play, stop all), quick actions (sleep needs a second tap). Not yet tried on a real watch.
+- `band`: builds, not run (no phone-side bridge yet, see below).
+- The watch font has no ⌫ ⏮ ⏸ ⏭ glyphs: use the PNGs in `src/common/icons/`.
+- Emulator: `npx aiot initEmulatorEnv` downloads ~745 MB from Xiaomi into `~/.vela/sdk`; `npx aiot createVVD` / `npx aiot start` (or AIoT-IDE).
 - `band`: the phone side (receive interconnect messages in the DeckNow Android app via Xiaomi's wearable third-party SDK, hand them to `watch/WatchRelay.handle`) is not written yet: that SDK is distributed by Xiaomi, not public.
 - Installing on a real device: Xiaomi documents developer install only for Watch S4 (AIoT-IDE); end users install through Mi Fitness only for apps Xiaomi lists.
 - `interconnect` needs the quick app signed with the same key as the Android app (`sign/` pem files from the release keystore: never commit them).

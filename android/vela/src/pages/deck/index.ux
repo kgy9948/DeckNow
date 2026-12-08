@@ -12,11 +12,12 @@
       </div>
     </div>
     <div class="chip" for="{{ others }}" onclick="open($item.id)"><text class="chip-text">{{ $item.name }}</text></div>
+    <text class="hint" if="{{ hiddenNote }}">{{ hiddenNote }}</text>
   </scroll>
 </template>
 
 <style>
-  .page { flex-direction: column; align-items: center; padding: 56px 30px 90px 30px; }
+  .page { flex-direction: column; align-items: center; width: 100%; padding: 56px 30px 90px 30px; }
   .title { font-size: 30px; color: #b8b2cc; margin-bottom: 12px; }
   .note { font-size: 22px; color: #ff6b6b; text-align: center; }
   .grid { flex-direction: row; flex-wrap: wrap; justify-content: center; width: 100%; }
@@ -27,6 +28,7 @@
   .label { font-size: 22px; color: #ffffff; margin-top: 6px; lines: 1; text-overflow: ellipsis; width: 100%; text-align: center; }
   .chip { width: 80%; height: 70px; border-radius: 35px; background-color: #26232f; justify-content: center; align-items: center; margin-top: 8px; }
   .chip-text { font-size: 26px; color: #ffffff; }
+  .hint { font-size: 20px; color: #8f8a9e; text-align: center; width: 80%; margin-top: 10px; }
 </style>
 
 <script>
@@ -38,7 +40,7 @@ import { t } from '../../common/i18n.js'
 
 export default {
   public: { page: '' },
-  private: { pageName: '', error: '', buttons: [], others: [], pages: [] },
+  private: { pageName: '', error: '', buttons: [], others: [], pages: [], hiddenNote: '' },
   async onInit() { await loadPc(); await this.load() },
   async load() {
     try {
@@ -50,6 +52,7 @@ export default {
       // 아이콘 글꼴이 없어 버튼 안에는 라벨 앞 2글자
       this.buttons = (cur ? cur.buttons : []).map((b) => Object.assign({}, b, { fg: textColor(b.color), short: Array.from(b.label || '•').slice(0, 2).join('') }))
       this.others = this.page ? [] : this.pages.slice(1).filter((p) => !folders[p.id])
+      this.hiddenNote = cur && cur.hidden ? t('슬라이더 등 ' + cur.hidden + '개는 태블릿에서만', cur.hidden + ' (sliders etc.) are tablet-only') : ''
       this.error = this.buttons.length ? '' : t('버튼이 없습니다', 'No buttons')
     } catch (e) { this.error = e.message }
   },
