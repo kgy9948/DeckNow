@@ -61,7 +61,7 @@ fun SetupWizard(onConnected: () -> Unit) {
     Column(Modifier.fillMaxSize().background(Bg).systemBarsPadding().padding(horizontal = if (wide) 48.dp else 20.dp, vertical = 20.dp)) {
         // ── 머리글: 로고 · 단계 ──
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Image(painterResource(R.drawable.ic_launcher), null, Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)))
+            Image(painterResource(R.drawable.app_logo), null, Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text("DeckNow 초기 설정", color = TextMain, fontSize = 20.sp, fontWeight = FontWeight.Bold)
