@@ -1,14 +1,17 @@
 <template>
   <div class="page">
     <text class="hint {{ error ? 'err' : '' }}">{{ error || hint }}</text>
-    <text class="value">{{ text || '—' }}</text>
-    <div class="row">
+    <text class="value" if="{{ !phoneOnly }}">{{ text || '—' }}</text>
+    <div class="row" if="{{ !phoneOnly }}">
       <div class="key" for="{{ row1 }}" onclick="press($item)"><text class="key-text">{{ $item }}</text></div>
     </div>
-    <div class="row">
+    <div class="row" if="{{ !phoneOnly }}">
       <div class="key" for="{{ row2 }}" onclick="press($item)"><text class="key-text">{{ $item }}</text></div>
     </div>
-    <div class="row">
+    <div class="row" if="{{ !phoneOnly && row3.length }}">
+      <div class="key" for="{{ row3 }}" onclick="press($item)"><text class="key-text">{{ $item }}</text></div>
+    </div>
+    <div class="row" if="{{ !phoneOnly }}">
       <div class="key" for="{{ extra }}" onclick="press($item)"><text class="key-text">{{ $item }}</text></div>
       <div class="key dark" onclick="back"><image class="key-img" src="/common/icons/back.png"></image></div>
       <div class="key go" onclick="submit"><text class="key-text">✓</text></div>
@@ -18,9 +21,9 @@
 </template>
 
 <style>
-  /* 원형 466 · 사각 432x514 · 캡슐 192x490 에서 모두 들어가게: 키 = 화면 폭의 15% */
+  /* 시계 (원형 466 · 사각 432x514): 한 줄 5키. 밴드 (212x520): 한 줄 4키 · 작은 키 (왼쪽 가장자리는 뒤로 가기 스와이프 영역이라 비움) */
   .page { flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 100%; }
-  .hint { font-size: 22px; color: #c9c5d6; width: 66%; text-align: center; lines: 2; text-overflow: ellipsis; }
+  .hint { font-size: 22px; color: #c9c5d6; width: 66%; text-align: center; lines: 4; text-overflow: ellipsis; }
   .err { color: #ff6b6b; }
   .value { font-size: 40px; color: #ffffff; margin: 8px 0 10px 0; }
   .row { flex-direction: row; justify-content: center; margin-bottom: 10px; }
@@ -30,6 +33,7 @@
   .key-text { font-size: 30px; color: #ffffff; }
   .key-img { width: 36px; height: 36px; }
   .forget { font-size: 22px; color: #ff6b6b; margin-top: 6px; }
+  /* @band .key { width: 60px; height: 60px; border-radius: 30px; margin: 0 4px; } .key-text { font-size: 26px; } .key-img { width: 30px; height: 30px; } .hint { width: 86%; } .value { font-size: 28px; } */
 </style>
 
 <script>
@@ -37,20 +41,31 @@ import router from '@system.router'
 import prompt from '@system.prompt'
 import { hello, pair, savePc, loadPc, currentPc, via } from '../../common/api.js'
 import { t } from '../../common/i18n.js'
+import variant from '../../common/variant.js'
 
 // 단계: addr (IP[:포트]) → pin (PC 화면의 6자리). 폰 경유(band) 는 폰 앱에서 페어링
 export default {
   private: {
-    step: 'addr', text: '', hint: '', error: '', target: null, canForget: false, forgetLabel: '',
-    row1: ['1', '2', '3', '4', '5'], row2: ['6', '7', '8', '9', '0'], extra: ['.', ':']
+    step: 'addr', text: '', phoneOnly: false, hint: '', error: '', target: null, canForget: false, forgetLabel: '',
+    row1: [], row2: [], row3: [], extra: []
   },
   async onInit() {
+    this.keys('addr')
     await loadPc()
     const pc = currentPc()
     this.canForget = !!pc
     this.forgetLabel = pc ? t('이 PC 잊기: ', 'Forget: ') + pc.name : ''
-    if (via === 'phone') { this.hint = t('폰의 DeckNow 앱에서 PC 를 페어링하세요', 'Pair the PC in the DeckNow phone app'); this.extra = []; return }
+    // 밴드: 키패드 없이 안내만 (PC 페어링은 폰 앱에서, 밴드는 폰을 거쳐 그 PC 를 씀)
+    if (via === 'phone') { this.phoneOnly = true; this.hint = t('폰의 DeckNow 앱에서 PC 를 페어링하세요. 밴드는 폰을 거쳐 그 PC 를 씁니다', 'Pair the PC in the DeckNow phone app. The band uses that PC through the phone'); return }
     this.hint = t('PC 주소 (IP[:포트])', 'PC address (IP[:port])')
+  },
+  keys(step) {
+    const band = variant === 'band'
+    this.row1 = band ? ['1', '2', '3', '4'] : ['1', '2', '3', '4', '5']
+    this.row2 = band ? ['5', '6', '7', '8'] : ['6', '7', '8', '9', '0']
+    const sep = step === 'addr' ? ['.', ':'] : []
+    this.row3 = band ? ['9', '0'].concat(sep) : []
+    this.extra = band ? [] : sep
   },
   press(k) {
     if (via === 'phone') return
@@ -66,7 +81,7 @@ export default {
       if (this.step === 'addr') {
         const parts = this.text.split(':')
         this.target = await hello(parts[0], parseInt(parts[1] || '48101', 10))
-        this.step = 'pin'; this.text = ''; this.extra = []
+        this.step = 'pin'; this.text = ''; this.keys('pin')
         this.hint = t('PC 화면의 PIN · ', 'PIN shown on the PC · ') + this.target.name
       } else {
         const saved = await pair(this.target, this.text, 'Xiaomi Watch')
