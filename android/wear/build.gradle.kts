@@ -14,8 +14,8 @@ android {
         applicationId = "com.pclink.companion"
         minSdk = 30          // Wear OS 3 이상 (Galaxy Watch 4+, Pixel Watch, Xiaomi Watch 2 …)
         targetSdk = 34
-        versionCode = 8
-        versionName = "1.0.0"
+        versionCode = 9
+        versionName = "1.0.1"
     }
     // 폰/태블릿 앱과 같은 배포 키 (android/signing — 저장소에 넣지 말 것). 없으면 debug 키
     val ksFile = rootProject.file("signing/keystore.properties")
