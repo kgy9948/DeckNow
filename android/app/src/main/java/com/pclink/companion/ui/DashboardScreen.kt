@@ -243,8 +243,7 @@ private fun ClassicTaskMgr(d: StatsData, n: Now, xp: Boolean) {
                 val cs = d.cores.toList()
                 if (cs.isEmpty()) Graph(listOf(d.cpu to G_LINE), Modifier.fillMaxSize(), G_BG, G_GRID, scroll = true)
                 else {
-                    // 세로 화면에서 코어가 많으면 두 줄로 (너무 가늘어지지 않게)
-                    val rows = if (isPortrait() && cs.size > 6) cs.chunked((cs.size + 1) / 2) else listOf(cs)
+                    val rows = listOf(cs)
                     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         rows.forEach { r ->
                             Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(3.dp)) {

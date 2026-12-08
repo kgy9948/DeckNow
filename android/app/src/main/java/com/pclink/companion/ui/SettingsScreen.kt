@@ -207,7 +207,7 @@ fun SettingsScreen() {
             }
             Text(
                 when (UiPrefs.navMode) {
-                    NavMode.Pinned -> "메뉴가 항상 ${UiPrefs.side.label}에 붙어 있습니다. (휴대폰처럼 좁은 세로 화면에서 왼쪽/오른쪽은 아래 막대로 바뀝니다.)"
+                    NavMode.Pinned -> "메뉴가 항상 ${UiPrefs.side.label}에 붙어 있습니다."
                     NavMode.Floating -> "떠 있는 둥근 버튼을 누르면 메뉴가 ${UiPrefs.side.label}에서 열립니다. 버튼을 꾹 누른 채 끌면 원하는 곳으로 옮길 수 있습니다."
                     NavMode.Hidden -> "메뉴를 숨깁니다. ${UiPrefs.side.label} 가장자리의 작은 손잡이를 누르거나 안쪽으로 밀면 열립니다. 손잡이 자리는 안드로이드 '뒤로' 제스처에서 빠지므로 겹치지 않습니다. 손잡이도 꾹 눌러 끌면 옮길 수 있습니다."
                 }, color = TextSub, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp)

@@ -220,9 +220,8 @@ fun FilesScreen() {
         PageTitle("파일", "태블릿 ↔ PC 파일 주고받기 · 다른 앱에서 '공유 → DeckNow' 로도 보낼 수 있습니다") {
             IconButton(onClick = { reload++ }) { Icon(Icons.Filled.Refresh, "새로 고침") }
         }
-        // 가로: [보내기 | 받기 | 클립보드·기록] / 세로: [보내기 | 받기] 위 · [클립보드·기록] 아래
-        val portrait = isPortrait()
-        Split(Modifier.weight(1f), 14.dp, 1f, 0.0001f, 1.5f, 1f, first = { fm ->
+        // [보내기 | 받기 | 클립보드·기록]
+        Split(Modifier.weight(1f), 14.dp, 1f, 0.0001f, first = { fm ->
         Row(fm, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             // ── 태블릿 → PC ──
             Column(Modifier.weight(1f).fillMaxHeight()) {
@@ -257,7 +256,7 @@ fun FilesScreen() {
         }
         }, second = { sm ->
             // ── 진행 · 클립보드 ──
-            Column((if (portrait) sm else Modifier.width(300.dp).fillMaxHeight()).verticalScroll(rememberScrollState())) {
+            Column(Modifier.width(300.dp).fillMaxHeight().verticalScroll(rememberScrollState())) {
                 ClipboardCard()
                 Spacer(Modifier.height(10.dp))
                 SectionCard("전송 기록", trailing = { if (jobs.any { it.state != "진행" }) TextButton(onClick = { jobs.removeAll { it.state != "진행" } }) { Text("비우기") } }) {

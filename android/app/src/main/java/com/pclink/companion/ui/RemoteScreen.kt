@@ -47,8 +47,8 @@ fun RemoteScreen() {
         try { val v = PcClient.getJson("/api/volume"); volume = v.optInt("level").toFloat(); muted = v.optBoolean("muted") } catch (_: Exception) {}
     }
 
-    // 가로: 왼쪽 터치패드 · 오른쪽 키보드 등 / 세로: 위 터치패드 · 아래 키보드 등
-    Split(Modifier.fillMaxSize().padding(20.dp), 16.dp, 1.3f, 1f, 1f, 1f, first = { pm ->
+    // 왼쪽 터치패드 · 오른쪽 키보드 등
+    Split(Modifier.fillMaxSize().padding(20.dp), 16.dp, 1.3f, 1f, first = { pm ->
         Column(pm) {
             Text("터치패드", fontSize = 20.sp, color = TextMain)
             Text("한 손가락: 이동 · 탭: 클릭 · 두 번 탭: 더블클릭 · 길게: 오른쪽 클릭 · 두 손가락: 스크롤 · 두 손가락 탭: 오른쪽 클릭", fontSize = 12.sp, color = TextSub)
@@ -66,7 +66,7 @@ fun RemoteScreen() {
             }
         }
     }, second = { sm ->
-        // 오른쪽(세로 화면에서는 아래): 키보드 · 미디어 · 전원
+        // 오른쪽: 키보드 · 미디어 · 전원
         Column(sm.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             SectionCard("키보드") {
                 var text by remember { mutableStateOf("") }
