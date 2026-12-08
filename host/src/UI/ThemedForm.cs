@@ -40,6 +40,7 @@ namespace PcLink.UI
             ForeColor = t.Text;
             Font = t.Font;
             Padding = new Padding(0, TitleH, 0, 0);
+            KeepFonts(this);
         }
 
         protected int TitleH => T.Dpi(T.Cur.TitleHeight);
@@ -54,9 +55,136 @@ namespace PcLink.UI
             Invalidate(true);
         }
 
+        // ── 모니터 배율(DPI) ──
+        // 창 크기 · 여백은 T.Dpi() 로, 글꼴은 pt 로 만든다. 배율이 다른 모니터로 옮기면 Windows 는 창 테두리만 맞추고
+        // WinForms 는 일부 글꼴만 키워, 글자는 커지고 버튼 · 카드는 그대로인 채 서로 어긋났다 (글자가 버튼 밖으로 튀어나감).
+        // → 창 내용을 새로 만들 수 있는 창(RebuildsOnDpi)은 배율이 바뀌면 T.DpiScale · 글꼴 배율을 그 모니터에 맞추고
+        //   창 크기도 같은 비율로 바꾼 뒤 내용을 새로 만든다. 나머지 창은 만든 배율 그대로 (글꼴만 커지지 않게).
+
+        /// <summary>배율이 바뀌면 창 내용을 새로 만드는 창인가 (OnDpiRebuild 를 구현한 창)</summary>
+        protected virtual bool RebuildsOnDpi => false;
+        /// <summary>배율이 바뀐 뒤 창 내용을 새로 만들 때 (factor = 새 배율 ÷ 예전 배율)</summary>
+        protected virtual void OnDpiRebuild(float factor) { }
+
+        /// <summary>이 창의 크기 · 내용을 만든 배율 (DPI)</summary>
+        int _builtDpi = (int)Math.Round(T.DpiScale * 96);
+
+        // WinForms 는 AutoScaleMode.None 이면 '크기 그대로' 라고 Windows 에 답해 창이 커지지 않는다 → 다시 만드는 창은 Windows 가 비율대로
+        protected override bool OnGetDpiScaledSize(int deviceDpiOld, int deviceDpiNew, ref Size desiredSize)
+            => RebuildsOnDpi ? false : base.OnGetDpiScaledSize(deviceDpiOld, deviceDpiNew, ref desiredSize);
+
+        int _dpiDepth;
+        protected override void OnDpiChanged(DpiChangedEventArgs e)
+        {
+            if (!RebuildsOnDpi) { base.OnDpiChanged(e); return; }
+            if (Program.Dev) Log.Write($"배율 메시지: {e.DeviceDpiOld}→{e.DeviceDpiNew} · 창 {Bounds} · 제안 {e.SuggestedRectangle} · 보임 {Visible}" + (Environment.GetEnvironmentVariable("DECKNOW_DPI_TRACE") == "1" ? "\n" + Environment.StackTrace : ""));
+            // Windows 가 제안한 크기로 바꾸는 동안 배율 메시지가 또 올 수 있다 (모니터 경계 · 숨은 창) → 가장 바깥 메시지만, 다 끝난 뒤의 배율로
+            bool outer = _dpiDepth == 0;
+            var before = Size; var min = MinimumSize;
+            _dpiDepth++;
+            try
+            {
+                // 최소 크기가 예전 배율 그대로면 Windows 가 정한 새 크기로 줄어들지 못함
+                if (outer && min != Size.Empty) MinimumSize = Size.Empty;
+                base.OnDpiChanged(e);
+            }
+            finally { _dpiDepth--; }
+            if (!outer || IsDisposed) return;
+            int dpi = DeviceDpi;
+            float want = dpi / (float)_builtDpi;
+            if (min != Size.Empty) MinimumSize = Scale(min, want);
+            // 창 크기 = 만든 배율에서의 크기 × 지금 배율. Windows 는 '옛 배율' 기준으로 맞추므로 만든 배율과 다르면 (처음 만들 때 바로 옮겨짐 · 겹친 메시지) 직접
+            var target = Fit(Scale(before, want));
+            if (WindowState == FormWindowState.Normal && (Math.Abs(Width - target.Width) > 2 || Math.Abs(Height - target.Height) > 2)) Size = target;
+            ApplyDpi(dpi, false);
+        }
+
+        static Size Scale(Size s, float f) => new Size((int)Math.Round(s.Width * f), (int)Math.Round(s.Height * f));
+        Size Fit(Size s)
+        {
+            var wa = Screen.FromHandle(Handle).WorkingArea;
+            return new Size(Math.Min(s.Width, wa.Width), Math.Min(s.Height, wa.Height));
+        }
+
+        void ApplyDpi(int dpi, bool resize)
+        {
+            if (dpi <= 0 || IsDisposed || !RebuildsOnDpi) return;
+            int old = _builtDpi;
+            float s = dpi / 96f, factor = dpi / (float)old;
+            if (Program.Dev) Log.Write($"배율: {GetType().Name} {(resize ? "처음" : "옮김")} dpi {old}→{dpi} · T.DpiScale {T.DpiScale:0.00}→{s:0.00}");
+            // 처음 만들 때부터 다른 배율 모니터 (지난번 위치): Windows 가 크기를 맞춰 주지 않으므로 직접 (최소 크기 · 창 크기)
+            if (resize && dpi != old && WindowState == FormWindowState.Normal)
+            {
+                if (MinimumSize != Size.Empty) MinimumSize = Scale(MinimumSize, factor);
+                var wa = Screen.FromHandle(Handle).WorkingArea;
+                var c = new Point(Left + Width / 2, Top + Height / 2);
+                var ns = Fit(Scale(Size, factor));
+                // 화면 안에 열린 창: 가운데를 그대로 두고 그 모니터 안으로 (커지면서 옆 모니터로 넘어가 배율이 다시 바뀌지 않게)
+                if (wa.Contains(c))
+                    Bounds = new Rectangle(Math.Max(wa.Left, Math.Min(c.X - ns.Width / 2, wa.Right - ns.Width)),
+                                           Math.Max(wa.Top, Math.Min(c.Y - ns.Height / 2, wa.Bottom - ns.Height)), ns.Width, ns.Height);
+                else Size = ns;
+            }
+            T.DpiScale = s;
+            Theme.SetDpiFont(s / T.SystemScale);
+            _builtDpi = dpi;
+            if (dpi == old) return;
+            Font = T.Cur.Font;
+            Padding = new Padding(0, TitleH, 0, 0);
+            OnDpiRebuild(factor);
+            Invalidate(true);
+        }
+
+        /// <summary>지금 이 창이 있는 모니터의 배율 (개발용 확인)</summary>
+        public int CurrentDpi => DeviceDpi;
+
+        // ── WinForms 의 글꼴 자동 확대 끄기 ──
+        // .NET WinForms 는 시스템과 배율이 다른 창에 컨트롤을 만들거나 그 창을 다른 배율로 옮길 때, 컨트롤에 직접 정한 글꼴을
+        // 그 배율만큼 키운다. 우리 글꼴은 이미 Theme.DpiFont 로 맞춘 것이고 크기 · 여백은 T.Dpi() 로 따로 정하므로
+        // 글자만 두 번 커지거나 (150% 에서 2.25배) 칸 밖으로 튀어나갔다 → 컨트롤이 만들어지거나 배율이 바뀔 때마다 되돌린다.
+        static readonly System.Reflection.PropertyInfo ScaledFontProp =
+            typeof(Control).GetProperty("ScaledControlFont", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+        static readonly Dictionary<string, Font> _unscaled = new();
+        static int _unscaledRev = -1;
+
+        /// <summary>이 컨트롤과 그 안의 모든 컨트롤(나중에 붙는 것 포함)에서 WinForms 의 글꼴 자동 확대를 되돌린다</summary>
+        public static void KeepFonts(Control c)
+        {
+            if (c == null) return;
+            c.HandleCreated -= KeepOnHandle; c.HandleCreated += KeepOnHandle;
+            c.DpiChangedBeforeParent -= KeepOnHandle; c.DpiChangedBeforeParent += KeepOnHandle;
+            c.ControlAdded -= KeepOnAdd; c.ControlAdded += KeepOnAdd;
+            if (c.IsHandleCreated) UndoFontScale(c);
+            foreach (Control k in c.Controls) KeepFonts(k);
+        }
+        static void KeepOnAdd(object s, ControlEventArgs e) => KeepFonts(e.Control);
+        static void KeepOnHandle(object s, EventArgs e) { if (s is Control c) UndoFontScale(c); }
+
+        static void UndoFontScale(Control c)
+        {
+            try
+            {
+                if (ScaledFontProp == null || ScaledFontProp.GetValue(c) is not Font f) return;
+                // WinForms 는 '이 컨트롤이 처음 가진 배율(시스템) → 창 배율' 비율로 키웠다 (Control.GetScaledFont)
+                float k = c.DeviceDpi / (T.SystemScale * 96f);
+                if (Math.Abs(k - 1f) < 0.01f) return;
+                if (_unscaledRev != Theme.FontRev) { _unscaled.Clear(); _unscaledRev = Theme.FontRev; }
+                float size = (float)Math.Round(f.Size / k, 2);
+                string key = f.FontFamily.Name + "|" + (int)f.Style + "|" + (int)f.Unit + "|" + size.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                if (!_unscaled.TryGetValue(key, out var orig)) _unscaled[key] = orig = new Font(f.FontFamily, size, f.Style, f.Unit);
+                c.Font = null;          // WinForms 의 확대 글꼴(ScaledControlFont)을 지움
+                c.Font = orig;
+            }
+            catch { }
+        }
+
         protected override void OnHandleCreated(EventArgs e)
         {
             base.OnHandleCreated(e);
+            // 처음부터 만든 배율과 다른 모니터에 만들어졌으면 (지난번 위치) 그 배율로 다시 만든다.
+            // 바로 하지 않고 미룸: 그 사이 Windows 가 창을 옮겨 배율이 또 바뀔 수 있음 → 그때의 배율로
+            if (RebuildsOnDpi && DeviceDpi > 0 && DeviceDpi != _builtDpi)
+                BeginInvoke(new Action(() => { if (!IsDisposed) ApplyDpi(DeviceDpi, true); }));
             var t = T.Cur;
             try
             {
@@ -369,7 +497,7 @@ namespace PcLink.UI
                         using (var b = new SolidBrush(bg)) g.FillRectangle(b, r);
                     }
                     Color fg = hover && c == Cap.Close ? Color.White : (active ? t.TitleText : Theme.Mix(t.TitleText, t.TitleBar, 0.45f));
-                    using (var f = new Font("Segoe MDL2 Assets", 7.5f))
+                    using (var f = new Font("Segoe MDL2 Assets", Theme.Pt(7.5f)))
                     {
                         string glyph = c == Cap.Close ? "" : c == Cap.Min ? "" : (WindowState == FormWindowState.Maximized ? "" : "");
                         TextRenderer.DrawText(g, I18n.T(glyph), f, r, fg, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
@@ -449,7 +577,7 @@ namespace PcLink.UI
             if (t.Chrome == Chrome.Win7) using (var pen = new Pen(Color.FromArgb(200, 214, 232))) g.DrawLine(pen, Width - 1, 0, Width - 1, Height);
             if (t.Chrome == Chrome.Modern || t.Chrome == Chrome.Mac || t.Chrome == Chrome.Ubuntu) using (var pen = new Pen(t.Border)) g.DrawLine(pen, Width - 1, 0, Width - 1, Height);
 
-            using (var iconFont = new Font("Segoe MDL2 Assets", t.FontSize + 1.5f))
+            using (var iconFont = new Font("Segoe MDL2 Assets", Theme.Pt(t.FontSize + 1.5f)))
             {
                 for (int i = 0; i < Items.Count; i++)
                 {

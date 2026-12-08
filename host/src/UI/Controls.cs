@@ -17,6 +17,8 @@ namespace PcLink.UI
         /// <summary>글자가 들어가는 높이: 글꼴 크기를 키웠으면 같이 키움 (글자가 잘리지 않게)</summary>
         public static int Fh(int v) => (int)Math.Round(v * DpiScale * Math.Max(1f, Theme.FontScale));
         public static float DpiScale = 1f;
+        /// <summary>시작할 때(주 모니터) 배율 — 글꼴(pt)은 Windows 가 이 배율로 픽셀을 정하므로, 다른 배율 모니터로 옮기면 그 차이만큼 글꼴을 키우거나 줄인다</summary>
+        public static float SystemScale = 1f;
 
         /// <summary>투명 패널을 건너뛰고 실제로 칠해진 부모 배경색을 찾는다 (모서리 흰색 번짐 방지)</summary>
         public static Color BackOf(Control c)
@@ -497,7 +499,7 @@ namespace PcLink.UI
         {
             var t = T.Cur;
             int x = Width - RightPad - T.Dpi(2), w = RightPad;
-            using (var f = new Font("Segoe MDL2 Assets", 6.5f))
+            using (var f = new Font("Segoe MDL2 Assets", Theme.Pt(6.5f)))
             {
                 TextRenderer.DrawText(g, "\uE70E", f, new Rectangle(x, 2, w, Height / 2 - 2), t.SubText, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
                 TextRenderer.DrawText(g, "\uE70D", f, new Rectangle(x, Height / 2, w, Height / 2 - 2), t.SubText, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
@@ -573,6 +575,7 @@ namespace PcLink.UI
         {
             if (Items.Count == 0) return;
             var menu = new ContextMenuStrip { Renderer = new TMenuRenderer(), ShowImageMargin = false, ShowCheckMargin = true, Font = Font };
+            ThemedForm.KeepFonts(menu);   // 배율 다른 모니터에서 글꼴이 두 번 커지지 않게
             for (int i = 0; i < Items.Count; i++)
             {
                 int idx = i;
@@ -640,7 +643,7 @@ namespace PcLink.UI
                         // macOS 팝업 버튼: 오른쪽 파란 캡슐
                         var cr = new RectangleF(Width - T.Dpi(22), T.Dpi(5), T.Dpi(17), Height - T.Dpi(10) - 1);
                         using (var p = Theme.RoundRect(cr, 4)) Theme.FillGradient(g, p, cr, Theme.Lighten(t.Accent, 0.15f), t.Accent);
-                        using (var f = new Font("Segoe MDL2 Assets", 6f))
+                        using (var f = new Font("Segoe MDL2 Assets", Theme.Pt(6f)))
                         {
                             TextRenderer.DrawText(g, "\uE70E", f, new Rectangle((int)cr.X, (int)cr.Y - 1, (int)cr.Width, (int)cr.Height / 2 + 1), Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
                             TextRenderer.DrawText(g, "\uE70D", f, new Rectangle((int)cr.X, (int)(cr.Y + cr.Height / 2) - 1, (int)cr.Width, (int)cr.Height / 2 + 1), Color.White, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);

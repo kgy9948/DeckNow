@@ -146,7 +146,7 @@ public static class Program
             if (e.Category != Microsoft.Win32.UserPreferenceCategory.General || !Cfg.ThemeFollowSystem) return;
             var a = ActiveTheme; if (a != PcLink.UI.T.Cur.Name) ThemeChanged?.Invoke(a);
         };
-        using (var g = Graphics.FromHwnd(IntPtr.Zero)) PcLink.UI.T.DpiScale = g.DpiX / 96f;
+        using (var g = Graphics.FromHwnd(IntPtr.Zero)) PcLink.UI.T.DpiScale = PcLink.UI.T.SystemScale = g.DpiX / 96f;
         bool fromTray = args.Contains("--tray") && DevShots.Dir == null;
         HostWindow.StartedFromTray = fromTray;
         Application.Run(new HostWindow(fromTray && Cfg.StartupView != "window"));

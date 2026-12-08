@@ -20,7 +20,7 @@ public sealed class VirtualDisplayForm : ThemedForm
     public VirtualDisplayForm()
     {
         Text = "DeckNow · 가상 모니터";
-        BackColor = Bg; ForeColor = Fg; Font = new Font(PcLink.UI.Theme.UiFamily(), 9.5f);
+        BackColor = Bg; ForeColor = Fg; Font = new Font(PcLink.UI.Theme.UiFamily(), PcLink.UI.Theme.Pt(9.5f));
         Size = new Size(620, 470); StartPosition = FormStartPosition.CenterScreen; FormBorderStyle = FormBorderStyle.FixedDialog; MaximizeBox = false;
         var flow = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, Padding = new Padding(14), AutoScroll = true };
         flow.Controls.Add(new Label

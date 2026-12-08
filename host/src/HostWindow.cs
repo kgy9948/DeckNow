@@ -119,6 +119,7 @@ public sealed class HostWindow : ThemedForm
         if (DevShots.Dir != null)
         {
             StartPosition = FormStartPosition.Manual; Location = DevShots.OffscreenPoint; ShowInTaskbar = false;
+            if (DevShots.Ghost) Opacity = 0;   // 화면 안 위치에서 시험할 때: 완전히 투명 · 클릭도 통과 (사용자 화면에 보이지 않게)
             Shown += (s, e) => DevShots.Run(this);
         }
         // Windows 시작 시 최소화로 실행: 알림 ON 이면 한 번 알려 줌
@@ -336,7 +337,7 @@ public sealed class HostWindow : ThemedForm
 
         // ── 태블릿 연결 ──
         var conn = Card(f, "태블릿 연결", $"태블릿의 {Program.AppName} 앱에서 이 PC 를 고르고 아래 PIN 을 입력하세요");
-        _pin = new Label { Text = "--- ---", AutoSize = true, Font = new Font(t.Font.FontFamily, 30f, FontStyle.Bold), ForeColor = t.Accent, Margin = Padding.Empty };
+        _pin = new Label { Text = "--- ---", AutoSize = true, Font = new Font(t.Font.FontFamily, Theme.Pt(30f), FontStyle.Bold), ForeColor = t.Accent, Margin = Padding.Empty };
         _pinSub = Sub("");
         var newPin = new TButton("새 PIN", BtnKind.Normal, "");
         newPin.Click += (s, e) => Program.Auth.NewPin();
@@ -1126,7 +1127,7 @@ public sealed class HostWindow : ThemedForm
         PageHeader(f, "기록", "연결 · 페어링 · 오류 기록 (최근 것부터 아래로)");
         var c = Card(f, null);
         int h = Math.Max(T.Dpi(260), (_pageHost?.ClientSize.Height ?? T.Dpi(600)) - T.Dpi(160));
-        _log = new TextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, BorderStyle = BorderStyle.None, Font = new Font("Consolas", 9f), Height = h, Dock = DockStyle.Fill, BackColor = TCard.CardFill, ForeColor = T.Cur.Text };
+        _log = new TextBox { Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, BorderStyle = BorderStyle.None, Font = new Font("Consolas", Theme.Pt(9f)), Height = h, Dock = DockStyle.Fill, BackColor = TCard.CardFill, ForeColor = T.Cur.Text };
         lock (Log.Recent) _log.Text = string.Join(Environment.NewLine, Log.Recent) + Environment.NewLine;
         Span(c, _log);
         var folder = new TButton("설정 폴더 열기", BtnKind.Normal, ""); folder.Click += (s, e) => Process.Start("explorer.exe", HostConfig.Dir);
@@ -1226,6 +1227,13 @@ public sealed class HostWindow : ThemedForm
     protected override bool ShowWithoutActivation => DevShots.Dir != null;
     // 개발용 스크린샷
     internal void Rebuild() => Build();
+    /// <summary>다른 배율 모니터로 옮겼을 때: 새 배율로 창 내용을 다시 만든다 (보던 페이지 · 스크롤 유지)</summary>
+    protected override bool RebuildsOnDpi => true;
+    protected override void OnDpiRebuild(float factor)
+    {
+        Log.Write($"화면 배율 바뀜: {DeviceDpi * 100 / 96}% → 창 다시 그림");
+        Build();
+    }
     internal bool ScrollToEnd()
     {
         if (_pageHost == null || !_pageHost.VerticalScroll.Visible) return false;

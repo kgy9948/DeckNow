@@ -38,7 +38,7 @@ public sealed class DeckEditor : ThemedForm
     int _page, _sel = -1;
     bool _dirty, _loading;
 
-    readonly ListBox _pages = new() { Dock = DockStyle.Fill, BackColor = Card, ForeColor = Fg, BorderStyle = BorderStyle.None, IntegralHeight = false, Font = new Font(Theme.UiFamily(), 10f) };
+    readonly ListBox _pages = new() { Dock = DockStyle.Fill, BackColor = Card, ForeColor = Fg, BorderStyle = BorderStyle.None, IntegralHeight = false, Font = new Font(Theme.UiFamily(), Theme.Pt(10f)) };
     readonly CheckBox _pageHidden = new() { Text = "탭에 숨김 (폴더 전용)", AutoSize = true, ForeColor = Fg };
     readonly TextBox _pageApps = new() { Dock = DockStyle.Top, BackColor = Card, ForeColor = Fg, BorderStyle = BorderStyle.FixedSingle, PlaceholderText = "예: chrome.exe, obs64.exe" };
     readonly GridPanel _grid;
@@ -55,7 +55,7 @@ public sealed class DeckEditor : ThemedForm
     public DeckEditor()
     {
         Text = "DeckNow · 덱 편집";
-        BackColor = Bg; ForeColor = Fg; Font = new Font(Theme.UiFamily(), 9.5f);
+        BackColor = Bg; ForeColor = Fg; Font = new Font(Theme.UiFamily(), Theme.Pt(9.5f));
         StartPosition = FormStartPosition.CenterScreen;
         Size = new Size(1280, 800); MinimumSize = new Size(960, 600);
         Icon = Owner?.Icon;
@@ -687,7 +687,7 @@ static class ActionDialog
     public static JsonObject Edit(IWin32Window owner, JsonObject cur)
     {
         var Bg = T.Cur.Window; var Card = TCard.CardFill; var Fg = T.Cur.Text;
-        using var f = new ThemedForm { ShowMinMax = false, Text = "동작 편집", Size = new Size(540, 520), StartPosition = FormStartPosition.CenterParent, BackColor = Bg, ForeColor = Fg, Font = new Font(Theme.UiFamily(), 9.5f), MinimizeBox = false, MaximizeBox = false };
+        using var f = new ThemedForm { ShowMinMax = false, Text = "동작 편집", Size = new Size(540, 520), StartPosition = FormStartPosition.CenterParent, BackColor = Bg, ForeColor = Fg, Font = new Font(Theme.UiFamily(), Theme.Pt(9.5f)), MinimizeBox = false, MaximizeBox = false };
         var type = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Top, BackColor = Card, ForeColor = Fg };
         foreach (var t in Types) type.Items.Add(t.name);
         var body = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Padding = new Padding(0, 8, 0, 0) };
@@ -712,7 +712,7 @@ static class ActionDialog
                 body.Controls.Add(new Label { Text = "단계 목록 (JSON 배열). 각 단계는 다른 동작과 같고 {\"type\":\"delay\",\"ms\":200} 으로 기다립니다.", AutoSize = true, MaximumSize = new Size(470, 0) });
                 steps = new TextBox
                 {
-                    Multiline = true, ScrollBars = ScrollBars.Vertical, Width = 470, Height = 250, BackColor = Card, ForeColor = Fg, Font = new Font("Consolas", 9.5f),
+                    Multiline = true, ScrollBars = ScrollBars.Vertical, Width = 470, Height = 250, BackColor = Card, ForeColor = Fg, Font = new Font("Consolas", Theme.Pt(9.5f)),
                     Text = (cur?["type"]?.ToString() == "macro" ? cur["steps"]?.ToJsonString(new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }) : null)
                            ?? "[\r\n  { \"type\": \"hotkey\", \"keys\": \"ctrl+c\" },\r\n  { \"type\": \"delay\", \"ms\": 200 },\r\n  { \"type\": \"hotkey\", \"keys\": \"ctrl+v\" }\r\n]"
                 };

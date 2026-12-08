@@ -17,7 +17,15 @@ static class DevShots
     public static Size? SubSize; public static bool SubQuick;
     /// <summary>이 페이지만 한 화면씩 끝까지 (--shot-pages submon,theme)</summary>
     public static string[] PageFilter;
-    static readonly Point Off = new(-31900, -31900);
+    // 개발용: DECKNOW_SHOT_AT=x,y 면 그 위치에서 시작 (다른 배율 모니터에서 처음 열릴 때 시험)
+    static readonly Point Off = ParseAt(Environment.GetEnvironmentVariable("DECKNOW_SHOT_AT")) ?? new(-31900, -31900);
+    /// <summary>DECKNOW_SHOT_AT 로 화면 안에서 시작: 창을 투명하게</summary>
+    public static bool Ghost => ParseAt(Environment.GetEnvironmentVariable("DECKNOW_SHOT_AT")) != null;
+    static Point? ParseAt(string s)
+    {
+        var p = (s ?? "").Split(',');
+        return p.Length == 2 && int.TryParse(p[0], out int x) && int.TryParse(p[1], out int y) ? new Point(x, y) : null;
+    }
 
     public static async void Run(HostWindow w)
     {
@@ -36,6 +44,31 @@ static class DevShots
                 {
                     foreach (var key in PageFilter)
                     {
+                        if (key == "dpi")
+                        {
+                            // 다른 배율 모니터로 옮기기 (화면 밖: 가장 가까운 모니터의 배율을 받음) → 모니터마다 캡처
+                            // 모니터마다: 그 모니터 바깥 모서리에 1픽셀만 걸치게 (창의 배율 = 겹친 모니터) — 거의 보이지 않음
+                            var spots = new List<(Rectangle, bool, string)>();
+                            foreach (var sc in Screen.AllScreens)
+                            {
+                                var b = sc.Bounds;
+                                bool leftMost = Screen.AllScreens.All(o => o.Bounds.Left >= b.Left);
+                                spots.Add((b, leftMost, new string(sc.DeviceName.Where(char.IsLetterOrDigit).ToArray())));
+                            }
+                            spots.Add((spots[0].Item1, spots[0].Item2, spots[0].Item3 + "_back"));
+                            Point At(Rectangle b, bool leftMost) => leftMost ? new Point(b.Left - w.Width + 1, b.Top + 100) : new Point(b.Right - 1, b.Bottom - 1);
+                            foreach (var (b, leftMost, mon) in spots)
+                            {
+                                w.Location = At(b, leftMost); await Task.Delay(1500);
+                                w.Location = At(b, leftMost); await Task.Delay(300);   // 배율이 바뀌어 창 크기가 달라졌으면 다시 1픽셀만
+                                Log.Write($"배율 시험: {mon} 위치 {w.Location} → DPI {w.CurrentDpi} · T.DpiScale {T.DpiScale:0.00} · 창 {w.Size}");
+                                Capture(w, $"dpi_{i}_{mon}.png");
+                                foreach (var pg in new[] { "general", "theme", "display" }) { w.ShowPage(pg); await Task.Delay(500); Capture(w, $"dpi_{i}_{mon}_{pg}.png"); }
+                                w.ShowPage("home"); await Task.Delay(300);
+                            }
+                            w.Location = Off;
+                            continue;
+                        }
                         if (key == "themesync")
                         {
                             File.WriteAllText(ThemeSync.FilePath, "{ \"on\": true, \"theme\": \"라이트\", \"follow\": false, \"from\": \"ReNow\" }");

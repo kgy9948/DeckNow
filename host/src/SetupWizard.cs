@@ -364,7 +364,7 @@ public sealed class SetupWizard : ThemedForm
         var ips = Net.LanIPs();
         Row(c, "PC 이름", L.Text($"{Program.Cfg.HostName}"));
         Row(c, "주소", L.Text($"{(ips.Count > 0 ? string.Join(", ", ips) : I18n.T("네트워크 없음"))}  ·  {I18n.T("포트")} {Program.Cfg.Port}"));
-        var pin = new Label { AutoSize = true, Font = new Font(t.Font.FontFamily, 34f, FontStyle.Bold), ForeColor = t.Accent, BackColor = Color.Transparent, Margin = new Padding(0, T.Dpi(2), 0, 0) };
+        var pin = new Label { AutoSize = true, Font = new Font(t.Font.FontFamily, Theme.Pt(34f), FontStyle.Bold), ForeColor = t.Accent, BackColor = Color.Transparent, Margin = new Padding(0, T.Dpi(2), 0, 0) };
         var left = Sub("");
         var newPin = new TButton("새 PIN");
         newPin.Click += (o, e) => Program.Auth.NewPin();

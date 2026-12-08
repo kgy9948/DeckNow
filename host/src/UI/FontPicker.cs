@@ -119,8 +119,8 @@ namespace PcLink.UI
             string key = name + "|" + size;
             Font f;
             if (_fonts.TryGetValue(key, out f)) return f;
-            try { f = name.Length == 0 ? new Font(T.Cur.Font.FontFamily, size) : new Font(name, size); }
-            catch { f = new Font(T.Cur.Font.FontFamily, size); }
+            try { f = name.Length == 0 ? new Font(T.Cur.Font.FontFamily, Theme.Pt(size)) : new Font(name, Theme.Pt(size)); }
+            catch { f = new Font(T.Cur.Font.FontFamily, Theme.Pt(size)); }
             _fonts[key] = f;
             return f;
         }

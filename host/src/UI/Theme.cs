@@ -49,7 +49,7 @@ namespace PcLink.UI
         Font MakeFont(float size, FontStyle st, string family = null)
         {
             // 사용자가 고른 시스템 글꼴이 있으면 그것 먼저 (테마 글꼴 · XP 제목 글꼴보다 앞)
-            size *= FontScale;
+            size *= FontScale * DpiFont;
             string name = FontOverride.Length > 0 ? FontOverride : family ?? FontName;
             foreach (var cand in (name + ",Malgun Gothic,Segoe UI").Split(','))
                 if (Installed.Contains(cand))
@@ -61,6 +61,8 @@ namespace PcLink.UI
         /// <summary>고른 시스템 글꼴 ("" = 테마 기본)</summary>
         public static string FontOverride { get; private set; } = "";
         static int _fontRev;
+        /// <summary>글꼴이 바뀔 때마다 늘어나는 번호 (글꼴 캐시 비우기용)</summary>
+        public static int FontRev => _fontRev;
         int _myFontRev;
         void CheckFont() { if (_myFontRev != _fontRev) { _font = _bold = _small = _title = _big = _huge = _card = null; _myFontRev = _fontRev; } }
         /// <summary>글꼴 바꾸기 (설치되지 않은 이름이면 기본). 모든 테마의 글꼴을 다시 만든다</summary>
@@ -74,6 +76,13 @@ namespace PcLink.UI
         /// <summary>고를 수 있는 시스템 글꼴 (보통 굵기가 있는 것, 이름순)</summary>
         public static string[] InstalledFamilies => _families ?? (_families = new InstalledFontCollection().Families.Where(f => { try { return f.IsStyleAvailable(FontStyle.Regular); } catch { return false; } }).Select(f => f.Name).OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase).ToArray());
         static string[] _families;
+        /// <summary>모니터 배율 보정 (창이 있는 모니터 배율 ÷ 주 모니터 배율). 창을 다른 배율 모니터로 옮기면 바뀜</summary>
+        public static float DpiFont { get; private set; } = 1f;
+        public static void SetDpiFont(float v)
+        {
+            if (Math.Abs(v - DpiFont) < 0.001f) return;
+            DpiFont = v; _fontRev++;
+        }
         /// <summary>창 글꼴 크기 배율 (설정 › 테마 › 글꼴 › 크기, 1 = 테마 기본)</summary>
         public static float FontScale { get; private set; } = 1f;
         /// <summary>글꼴 크기 바꾸기 (퍼센트, 80~150). 모든 테마의 글꼴을 다시 만든다</summary>
@@ -84,6 +93,8 @@ namespace PcLink.UI
             FontScale = v; _fontRev++;
         }
         /// <summary>코드에 박힌 글꼴 대신: 앱 글꼴을 골랐으면 그 글꼴, 아니면 def</summary>
+        /// <summary>고정 크기 글꼴(pt)을 지금 모니터 배율에 맞춤 (Theme 글꼴이 아닌 PIN · 아이콘 · 로그 글꼴)</summary>
+        public static float Pt(float size) => size * DpiFont;
         public static string UiFamily(string def = "Segoe UI") => FontOverride.Length > 0 ? FontOverride : def;
         public static bool IsInstalled(string name) => !string.IsNullOrEmpty(name) && Installed.Contains(name);
 
