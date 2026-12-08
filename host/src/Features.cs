@@ -21,6 +21,7 @@ public static class Features
         new("display",  "해상도·가상 모니터", "PC 모니터 해상도 바꾸기, 가상 모니터 추가·끄기", new[] { "/api/vdisplay", "/api/display" }),
         new("stream",   "스트리밍 설정 변경", "태블릿에서 PC 인코더·화질 설정 바꾸기", new[] { "/api/stream/options:POST" }),
         new("sounds",   "사운드보드",         "PC 에서 효과음 재생", new[] { "/api/sounds" }),
+        new("voice",    "DeckNow 마이크",     "가상 케이블 · 마이크 고르기 · 음성 변조 · 태블릿을 PC 스피커로", new[] { "/api/voice" }),
         new("obs",      "OBS 조작",           "녹화·방송·장면 전환", new[] { "/api/obs" }),
         new("macro",    "매크로 녹화",        "PC 키보드·마우스 입력 녹화", new[] { "/api/macro" }),
         new("notify",   "알림 보기",          "PC 알림을 태블릿에 표시", new[] { "/api/notifications" }),

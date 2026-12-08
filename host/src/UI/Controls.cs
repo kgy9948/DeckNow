@@ -1023,7 +1023,8 @@ namespace PcLink.UI
             var t = T.Cur;
             return new Label
             {
-                Text = s, AutoSize = true, ForeColor = sub ? t.SubText : t.Text, BackColor = Color.Transparent,
+                Text = s, AutoSize = true, UseMnemonic = false,   // '&' 를 그대로 (예: Voice & Video · 장치 이름)
+                ForeColor = sub ? t.SubText : t.Text, BackColor = Color.Transparent,
                 Font = sub ? t.Small : t.Font, MaximumSize = new Size(T.Dpi(maxWidth), 0), Margin = new Padding(0, T.Dpi(2), 0, T.Dpi(4))
             };
         }

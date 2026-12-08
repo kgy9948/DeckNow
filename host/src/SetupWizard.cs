@@ -11,7 +11,7 @@ namespace PcLink;
 /// </summary>
 public sealed class SetupWizard : ThemedForm
 {
-    public static readonly string[] Steps = { "환영합니다", "방화벽 허용", "ReNow (리플레이 녹화)", "Windows 시작 시", "태블릿 연결", "준비 완료" };
+    public static readonly string[] Steps = { "환영합니다", "방화벽 허용", "ReNow (리플레이 녹화)", "Windows 시작 시", "DeckNow 마이크 (사운드보드)", "태블릿 연결", "준비 완료" };
 
     readonly Action _lookChanged;
     int _step;
@@ -82,7 +82,7 @@ public sealed class SetupWizard : ThemedForm
         };
     }
 
-    void OnAuthChanged() { try { BeginInvoke(new Action(() => { if (_step == 4 || _step == 5) Build(); })); } catch { } }
+    void OnAuthChanged() { try { BeginInvoke(new Action(() => { if (_step == 5 || _step == 6) Build(); })); } catch { } }
 
     int BodyW => _body.ClientSize.Width - _body.Padding.Horizontal - T.Dpi(6);
 
@@ -133,7 +133,8 @@ public sealed class SetupWizard : ThemedForm
             case 1: BuildFirewall(); break;
             case 2: BuildReNow(); break;
             case 3: BuildStartup(); break;
-            case 4: BuildPair(); break;
+            case 4: BuildVoice(); break;
+            case 5: BuildPair(); break;
             default: BuildDone(); break;
         }
         ThemeKit.Apply(_body);
@@ -419,8 +420,61 @@ public sealed class SetupWizard : ThemedForm
         Item("방화벽", fw ? I18n.T("허용됨") : I18n.T("허용 안 됨 — 태블릿이 못 찾을 수 있음"), 1, !fw);
         Item("ReNow", rn ? I18n.T("설치됨") : I18n.T("없음 (클립 기능 꺼짐)"), 2);
         Item("Windows 시작 시", I18n.T(StartupManager.Label(Program.Cfg.StartupMode)) + (Program.Cfg.StartupMode == "off" ? "" : " · " + I18n.T(StartupManager.ViewLabel(Program.Cfg.StartupView))), 3);
-        Item("연결된 기기", n > 0 ? I18n.T($"{n}대") : I18n.T("아직 없음"), 4, n == 0);
+        bool cab = VoiceMix.CableInstalled;
+        Item("DeckNow 마이크", cab ? I18n.T(Program.Cfg.Voice?.Mode == "mic" ? "켜짐 · Discord 에서 'DeckNow' 를 마이크로" : "설치됨 · 꺼짐") : I18n.T("설치 안 함 (사운드보드는 스피커로만)"), 4);
+        Item("연결된 기기", n > 0 ? I18n.T($"{n}대") : I18n.T("아직 없음"), 5, n == 0);
         Span(c, Sub("이 과정은 창 위쪽 '처음이신가요?' 또는 트레이 아이콘 › 초기 설정… 으로 다시 열 수 있습니다."));
+    }
+
+    // ═════════════════════════════════════════════════════════
+    //  5. DeckNow 마이크 (가상 케이블 · 사운드보드를 Discord 마이크로)
+    // ═════════════════════════════════════════════════════════
+    void BuildVoice()
+    {
+        Para("사운드보드를 Discord · 게임 음성 채팅에서 마이크처럼 쓰려면 가상 오디오 케이블이 필요합니다. 버튼 하나로 VB-CABLE(VB-Audio 의 무료 기부형 드라이버)을 받아 설치하고, 이름을 'DeckNow' 로 바꿔 내 마이크와 사운드보드를 함께 보냅니다. 필요 없으면 건너뛰세요.", true);
+        var c = Card("가상 케이블 'DeckNow'");
+        var state = L.Text("");
+        var btn = new TButton("설치하기 (VB-CABLE)", BtnKind.Primary);
+        void Refresh()
+        {
+            if (state.IsDisposed) return;
+            bool inst = VoiceMix.CableInstalled;
+            state.Text = I18n.T(VoiceMix.Busy ? "설치 중… VB-Audio 창에서 'Install Driver' 를 누르세요" : inst ? "설치됨 ✓" : "설치되어 있지 않음");
+            state.ForeColor = VoiceMix.Busy ? T.Cur.Accent : inst ? T.Cur.Good : T.Cur.Text;
+            btn.Visible = !inst; btn.Enabled = !VoiceMix.Busy;
+        }
+        btn.Click += async (o, e) =>
+        {
+            if (I18n.Box(this, "vb-audio.com 의 공식 VB-CABLE 파일을 받아 확인한 뒤 VB-Audio 설치 창을 엽니다.\n관리자 확인 후 그 창에서 'Install Driver' 를 누르세요. 끝나면 DeckNow 가 이름을 바꾸고 연결합니다.\n\nVB-CABLE 은 VB-Audio 의 기부형 제품입니다 (www.vb-cable.com).",
+                    Program.AppName, MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return;
+            btn.Enabled = false; Refresh();
+            try { await VoiceMix.Install(); }
+            catch (Exception ex) { I18n.Box(this, "가상 케이블 설치: " + ex.Message, Program.AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning); }
+            if (!IsDisposed) Build();
+        };
+        Row(c, "상태", state);
+        Row(c, "", btn);
+        if (VoiceMix.CableInstalled)
+        {
+            var st = System.Text.Json.JsonSerializer.SerializeToNode(VoiceMix.Status());
+            var mics = st["mics"].AsArray().Select(x => (id: (string)x["id"], name: (string)x["name"])).ToList();
+            string cur = st["inputs"].AsArray().Select(x => (string)x["id"]).FirstOrDefault();
+            var combo = new TCombo(T.Dpi(300), new object[] { "마이크 없음 (사운드보드만)" }.Concat(mics.Select(m => (object)m.name)).ToArray()) { SelectedIndex = Math.Max(0, mics.FindIndex(m => m.id == cur) + 1) };
+            combo.SelectedIndexChanged += (o, e) =>
+            {
+                var list = new System.Text.Json.Nodes.JsonArray();
+                if (combo.SelectedIndex > 0) list.Add(new System.Text.Json.Nodes.JsonObject { ["id"] = mics[combo.SelectedIndex - 1].id, ["gain"] = 100 });
+                VoiceMix.Apply(new System.Text.Json.Nodes.JsonObject { ["inputs"] = list, ["mode"] = "mic" });
+            };
+            Row(c, "내 마이크", combo);
+            var defRec = new TCheck("Windows 기본 녹음 장치를 DeckNow 로") { Checked = Program.Cfg.Voice?.DefaultRecording == true };
+            defRec.CheckedChanged += (o, e) => VoiceMix.Apply(new System.Text.Json.Nodes.JsonObject { ["defaultRecording"] = defRec.Checked, ["mode"] = "mic" });
+            Row(c, "", defRec);
+        }
+        Span(c, Sub("설치 후 Discord › 설정 › 음성 및 비디오 › 입력 장치에서 'DeckNow' 를 고르세요. 마이크 여러 개 · 같이 듣기 · 음성 변조 · 태블릿을 PC 스피커로는 DeckNow 창 › 마이크 · 사운드보드에서 바꿉니다."));
+        int n = 0;
+        _onTick = () => { if (++n % 2 == 0) Refresh(); };
+        Refresh();
     }
 
     // ═════════════════════════════════════════════════════════

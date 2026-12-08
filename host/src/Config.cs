@@ -66,6 +66,8 @@ public sealed class HostConfig
     public string GitHubRepo { get; set; } = "";
     /// <summary>시작할 때 GitHub 에서 새 버전 확인 (하루 한 번)</summary>
     public bool AutoUpdateCheck { get; set; } = true;
+    /// <summary>마이크 · 사운드보드 · 가상 케이블 'DeckNow' (VB-CABLE) · 음성 변조</summary>
+    public VoiceOptions Voice { get; set; } = new();
     public DateTime LastUpdateCheckUtc { get; set; }
 
     static readonly JsonSerializerOptions Opt = new() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };

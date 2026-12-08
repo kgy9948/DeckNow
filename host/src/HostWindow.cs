@@ -10,7 +10,7 @@ namespace PcLink;
 /// 홈(머리글 · PIN · 주소 · 페어링 기기) · 서브 모니터 · 화면/가상 모니터 · 성능 프리셋 · 연동/파일 · 기능/권한 · 일반 · 테마 · 기록 + 트레이 아이콘.
 /// 페이지는 열 때마다 새로 만든다 (값이 늘 최신 · 닫은 페이지 메모리 반환). 테마가 바뀌면 창 전체를 다시 만든다.
 /// </summary>
-public sealed class HostWindow : ThemedForm
+public sealed partial class HostWindow : ThemedForm
 {
     readonly NotifyIcon _tray;
     ToolStripItem _traySub;
@@ -43,6 +43,7 @@ public sealed class HostWindow : ThemedForm
         ("submon", "서브 모니터", ""),
         (null, null, null),
         ("display", "화면 · 가상 모니터", ""),
+        ("voice", "마이크 · 사운드보드", ""),
         ("perf", "성능 프리셋", ""),
         ("link", "연동 · 파일", ""),
         ("access", "기능 · 권한", ""),
@@ -69,6 +70,7 @@ public sealed class HostWindow : ThemedForm
         _builders["home"] = BuildHome;
         _builders["submon"] = BuildSubMonitor;
         _builders["display"] = BuildDisplay;
+        _builders["voice"] = BuildVoice;
         _builders["perf"] = f => f.Controls.Add(BuildResources());
         _builders["link"] = BuildLink;
         _builders["access"] = BuildAccess;
@@ -101,6 +103,8 @@ public sealed class HostWindow : ThemedForm
         Program.ResourcesChanged = () => { try { BeginInvoke(new Action(() => { if (!IsDisposed && _page == "perf") ShowPage("perf"); })); } catch { } };
         Program.StreamOptionsChanged = () => { try { BeginInvoke(new Action(() => { if (!IsDisposed && _page == "display") ShowPage("display"); })); } catch { } };
         SubMonitorForm.OpenSettings = ShowMe;
+        // 태블릿에서 DeckNow 마이크 모드를 바꾸면 이 페이지도
+        VoiceMix.Changed += () => { try { BeginInvoke(new Action(() => { if (!IsDisposed && _page == "voice") ShowPage("voice"); })); } catch { } };
         SubMonitorForm.StateChanged += () => { try { BeginInvoke(new Action(UpdateSubState)); } catch { } };
 
         Build();

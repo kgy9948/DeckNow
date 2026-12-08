@@ -149,7 +149,11 @@ public static class Program
         using (var g = Graphics.FromHwnd(IntPtr.Zero)) PcLink.UI.T.DpiScale = PcLink.UI.T.SystemScale = g.DpiX / 96f;
         bool fromTray = args.Contains("--tray") && DevShots.Dir == null;
         HostWindow.StartedFromTray = fromTray;
+        // DeckNow 마이크: 저장된 모드로 시작 (샷 모드에서는 소리 장치를 건드리지 않음)
+        VoiceMix.Changed += Audio.RestartCapture;
+        if (DevShots.Dir == null) VoiceMix.Start();
         Application.Run(new HostWindow(fromTray && Cfg.StartupView != "window"));
+        VoiceMix.Shutdown();
         _idleTimer?.Dispose();
         Resources.Stop();
 
@@ -397,6 +401,14 @@ public static class Program
         app.MapGet("/api/sounds", () => Results.Json(new { folder = Audio.SoundDir, items = Audio.Sounds() }));
         app.MapPost("/api/sounds/play", (string name, int? volume, string device) => Results.Json(new { ok = true, name = Audio.Play(name, volume ?? 100, device) }));
         app.MapPost("/api/sounds/stop", () => Results.Json(new { ok = true, stopped = Audio.StopAll() }));
+        // DeckNow 마이크 (가상 케이블 · 마이크 믹스 · 음성 변조 · 태블릿 스피커)
+        app.MapGet("/api/voice", () => Results.Json(VoiceMix.Status()));
+        app.MapGet("/api/voice/levels", () => Results.Json(VoiceMix.Levels()));
+        app.MapPost("/api/voice", async (HttpContext c) => Results.Json(VoiceMix.Apply(await JsonNode.ParseAsync(c.Request.Body))));
+        app.MapPost("/api/voice/cable/install", async () => Results.Json(new { ok = true, message = await VoiceMix.Install(), status = VoiceMix.Status() }));
+        app.MapPost("/api/voice/cable/uninstall", async () => Results.Json(new { ok = true, message = await VoiceMix.Uninstall(), status = VoiceMix.Status() }));
+        app.MapPost("/api/voice/cable/rename", (bool? restore) => Results.Json(new { ok = true, message = VoiceMix.Rename(restore == true), status = VoiceMix.Status() }));
+        app.MapPost("/api/voice/defaults/restore", () => Results.Json(new { ok = true, status = VoiceMix.RestoreDefaults() }));
 
         // ── 클립보드 · 파일 ──
         app.MapGet("/api/clipboard/seq", () => Results.Json(new { seq = Extras.ClipSeq }));

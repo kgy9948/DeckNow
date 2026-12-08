@@ -242,11 +242,41 @@ public static class Audio
             d = all[(i + 1) % all.Count];
         }
         if (d == null) throw new ArgumentException("장치를 찾지 못했습니다: " + idOrName);
-        var pc = (IPolicyConfig)new CPolicyConfigClient();
-        for (int role = 0; role < 3; role++) Marshal.ThrowExceptionForHR(pc.SetDefaultEndpoint(d.ID, role));
-        lock (_lock) _snap = null;
+        SetDefaultId(d.ID, Role.Console, Role.Multimedia, Role.Communications);
         return d.FriendlyName;
     }
+
+    /// <summary>기본 장치 지정 (역할별: Console · Multimedia · Communications)</summary>
+    public static void SetDefaultId(string id, params Role[] roles)
+    {
+        var pc = (IPolicyConfig)new CPolicyConfigClient();
+        foreach (var r in roles) Marshal.ThrowExceptionForHR(pc.SetDefaultEndpoint(id, (int)r));
+        lock (_lock) _snap = null;
+    }
+
+    /// <summary>끝점 이름 바꾸기 (Windows 소리 설정의 '이름 바꾸기'와 같은 값 · PKEY_Device_DeviceDesc).
+    /// IMMDevice 속성 저장소를 쓰기로 열어 바꾸고 Commit → 레지스트리에 남아 다른 앱(Discord 등)에도 보임. 관리자 권한 필요 없음.
+    /// (IPolicyConfig.SetPropertyValue 는 성공을 돌려주지만 이 프로세스 안에서만 바뀌고 저장되지 않음)</summary>
+    public static void SetEndpointName(string id, string name)
+    {
+        var dev = En.GetDevice(id);
+        dev.GetPropertyInformation(NAudio.CoreAudioApi.Interfaces.StorageAccessMode.ReadWrite);
+        var key = new PropertyKey(new Guid("a45c254e-df1c-4efd-8020-67d146a850e0"), 2);
+        var pv = new NAudio.CoreAudioApi.Interfaces.PropVariant { vt = 31 };   // VT_LPWSTR
+        IntPtr str = Marshal.StringToCoTaskMemUni(name);
+        try
+        {
+            pv.pointerValue = str;
+            dev.Properties.SetValue(key, pv);
+            dev.Properties.Commit();
+        }
+        catch (Exception ex) { throw new InvalidOperationException("장치 이름 바꾸기 실패: " + ex.Message); }
+        finally { Marshal.FreeCoTaskMem(str); }
+        ForgetNames();
+    }
+
+    /// <summary>캐시한 장치 이름 버리기 (이름을 바꾼 뒤)</summary>
+    public static void ForgetNames() { lock (_names) _names.Clear(); lock (_lock) _snap = null; }
 
     // 기본 장치 설정은 Windows 의 공개되지 않은 COM 인터페이스 (Windows 7 이후 계속 같음)
     [ComImport, Guid("f8679f50-850a-41cf-9c72-430f290290c8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -260,8 +290,8 @@ public static class Audio
         [PreserveSig] int SetProcessingPeriod([MarshalAs(UnmanagedType.LPWStr)] string id, IntPtr p);
         [PreserveSig] int GetShareMode([MarshalAs(UnmanagedType.LPWStr)] string id, IntPtr m);
         [PreserveSig] int SetShareMode([MarshalAs(UnmanagedType.LPWStr)] string id, IntPtr m);
-        [PreserveSig] int GetPropertyValue([MarshalAs(UnmanagedType.LPWStr)] string id, IntPtr k, IntPtr v);
-        [PreserveSig] int SetPropertyValue([MarshalAs(UnmanagedType.LPWStr)] string id, IntPtr k, IntPtr v);
+        [PreserveSig] int GetPropertyValue([MarshalAs(UnmanagedType.LPWStr)] string id, int fxStore, IntPtr k, IntPtr v);
+        [PreserveSig] int SetPropertyValue([MarshalAs(UnmanagedType.LPWStr)] string id, int fxStore, IntPtr k, IntPtr v);
         [PreserveSig] int SetDefaultEndpoint([MarshalAs(UnmanagedType.LPWStr)] string id, int role);
         [PreserveSig] int SetEndpointVisibility([MarshalAs(UnmanagedType.LPWStr)] string id, int visible);
     }
@@ -292,9 +322,11 @@ public static class Audio
     static WaveFormat _fmt;
     public static int Listeners { get { lock (_listeners) return _listeners.Count; } }
 
+    /// <summary>태블릿 스피커 모드면 DeckNow 케이블(=Windows 기본 재생 장치로 둔 것)을, 아니면 지금 기본 출력을 루프백</summary>
     static void StartCapture()
     {
-        _cap = new WasapiLoopbackCapture();
+        string cable = VoiceMix.SpeakerMode ? VoiceMix.CableRenderId : null;
+        _cap = cable != null ? new WasapiLoopbackCapture(En.GetDevice(cable)) : new WasapiLoopbackCapture();
         _fmt = _cap.WaveFormat;
         _cap.DataAvailable += (_, e) =>
         {
@@ -304,7 +336,22 @@ public static class Audio
         };
         _cap.RecordingStopped += (_, e) => { if (e.Exception != null) Log.Write("소리 캡처 멈춤: " + e.Exception.Message); };
         _cap.StartRecording();
-        Log.Write($"PC 소리 보내기 시작 ({_fmt.SampleRate} Hz, {_fmt.Channels}ch)");
+        Log.Write($"PC 소리 보내기 시작 ({_fmt.SampleRate} Hz, {_fmt.Channels}ch{(cable != null ? ", DeckNow 케이블" : "")})");
+    }
+
+    /// <summary>소리 원본이 바뀜 (태블릿 스피커 모드 켬/끔): 듣는 중이면 캡처만 바꿔 끼운다. 형식이 바뀌면 태블릿이 다시 연결</summary>
+    public static void RestartCapture()
+    {
+        lock (_listeners)
+        {
+            if (_cap == null) return;
+            var old = _fmt;
+            try { _cap.StopRecording(); _cap.Dispose(); } catch { }
+            _cap = null;
+            try { StartCapture(); } catch (Exception e) { Log.Write("소리 캡처 다시 시작: " + e.Message); return; }
+            if (old != null && (old.SampleRate != _fmt.SampleRate || old.Channels != _fmt.Channels))
+                foreach (var l in _listeners) l.Writer.TryComplete();   // 태블릿이 새 형식으로 다시 연결
+        }
     }
 
     static byte[] ToPcm16(byte[] buf, int n, WaveFormat f)
@@ -381,6 +428,8 @@ public static class Audio
         string path = Path.IsPathRooted(name) ? name : Path.Combine(SoundDir, Path.GetFileName(name));
         if (!File.Exists(path)) throw new FileNotFoundException("소리 파일이 없습니다: " + name);
         var r = new AudioFileReader(path) { Volume = Math.Clamp(volume / 100f, 0f, 1f) };
+        // DeckNow 마이크(가상 케이블)가 켜져 있으면: 케이블 + 같이 듣기 장치로 섞는다
+        if (VoiceMix.TryPlay(r, device)) return Path.GetFileNameWithoutExtension(path);
         IWavePlayer o;
         if (!string.IsNullOrEmpty(device))
         {
@@ -400,6 +449,6 @@ public static class Audio
         List<(IWavePlayer o, AudioFileReader r)> l;
         lock (_playing) l = _playing.ToList();
         foreach (var x in l) try { x.o.Stop(); } catch { }
-        return l.Count;
+        return l.Count + VoiceMix.StopBoard();
     }
 }

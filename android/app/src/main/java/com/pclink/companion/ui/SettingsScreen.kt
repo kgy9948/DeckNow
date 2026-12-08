@@ -193,6 +193,9 @@ fun SettingsScreen() {
         WolSection()
         Spacer(Modifier.height(16.dp))
 
+        SectionCard("DeckNow 마이크 · 가상 케이블") { VoicePanel() }
+        Spacer(Modifier.height(16.dp))
+
         SectionCard("메뉴") {
             Text("메뉴 맨 위(PC 이름)를 눌러도 바로 바꿀 수 있습니다.", color = TextSub, fontSize = 13.sp)
             Spacer(Modifier.height(10.dp))
