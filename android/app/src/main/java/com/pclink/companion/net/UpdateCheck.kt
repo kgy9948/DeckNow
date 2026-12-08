@@ -117,7 +117,7 @@ object UpdateCheck {
 
     /** APK 를 받아 Android 설치 화면을 연다 */
     suspend fun downloadAndInstall(ctx: Context, r: Release) {
-        val url = r.apkUrl ?: run { status = "이 릴리스에는 태블릿 앱(APK)이 없습니다"; return }
+        val url = r.apkUrl ?: run { status = "이 릴리스에는 안드로이드 앱(APK)이 없습니다"; return }
         if (progress >= 0) return
         // 이 앱이 설치 화면을 열 수 있는지 먼저 (Android 8+: '알 수 없는 앱 설치' 허용)
         if (Build.VERSION.SDK_INT >= 26 && !ctx.packageManager.canRequestPackageInstalls()) {

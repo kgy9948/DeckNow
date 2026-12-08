@@ -134,9 +134,9 @@ fun ResourceSection() {
     val scope = rememberCoroutineScope()
     val r = ResLimit
     SectionCard("성능 프리셋") {
-        Text("DeckNow 가 태블릿과 PC 의 자원(배터리·발열·CPU·GPU·와이파이)을 얼마나 쓸지 정합니다.", color = TextSub, fontSize = 13.sp)
+        Text("DeckNow 가 이 기기와 PC 의 자원(배터리·발열·CPU·GPU·와이파이)을 얼마나 쓸지 정합니다.", color = TextSub, fontSize = 13.sp)
         Spacer(Modifier.height(10.dp))
-        Text("이 태블릿", color = TextMain)
+        Text("이 기기", color = TextMain)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ResMode.entries.forEach { m -> FilterChip(r.mode == m, { r.mode = m; r.save() }, label = { Text(m.label + if (m == ResMode.Balanced) " (권장)" else "") }) }
         }
@@ -216,5 +216,5 @@ private fun pcDesc(cur: JSONObject, key: String): String {
         val o = arr.optJSONObject(i) ?: continue
         if (o.optString("key") == key) return o.optString("desc")
     }
-    return "균형은 게임(전체 화면)·CPU 과부하 때 화면을 낮추고, 아무도 안 쓰면 효율 모드로 쉽니다. 고성능 · 최고는 태블릿이 쓰는 동안 PC 전원 관리를 높입니다."
+    return "균형은 게임(전체 화면)·CPU 과부하 때 화면을 낮추고, 아무도 안 쓰면 효율 모드로 쉽니다. 고성능 · 최고는 이 기기가 쓰는 동안 PC 전원 관리를 높입니다."
 }

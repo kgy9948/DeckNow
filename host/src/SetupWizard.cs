@@ -11,7 +11,7 @@ namespace PcLink;
 /// </summary>
 public sealed class SetupWizard : ThemedForm
 {
-    public static readonly string[] Steps = { "환영합니다", "방화벽 허용", "ReNow (리플레이 녹화)", "Windows 시작 시", "DeckNow 마이크 (사운드보드)", "태블릿 연결", "준비 완료" };
+    public static readonly string[] Steps = { "환영합니다", "방화벽 허용", "ReNow (리플레이 녹화)", "Windows 시작 시", "DeckNow 마이크 (사운드보드)", "폰/태블릿 연결", "준비 완료" };
 
     readonly Action _lookChanged;
     int _step;
@@ -207,7 +207,7 @@ public sealed class SetupWizard : ThemedForm
             Program.Cfg.Theme = name; Program.Cfg.Save(); ThemeSync.Push(Program.Cfg.Theme, Program.Cfg.ThemeFollowSystem);
             BeginInvoke(new Action(() => { ThemeKit.Set(Program.ActiveTheme); _lookChanged?.Invoke(); Restart(); }));
         };
-        Row(c, "PC 창 테마", L.Stack(theme, Sub("태블릿 앱의 테마는 앱에서 따로 고릅니다.")));
+        Row(c, "PC 창 테마", L.Stack(theme, Sub("폰/태블릿 앱의 테마는 앱에서 따로 고릅니다.")));
         var how = Card("준비할 것");
         Span(how, L.Text("① 태블릿 · 폰에 DeckNow 앱 설치 (이 폴더의 Android\\DeckNow-*.apk)\n② PC 와 태블릿을 같은 Wi-Fi(공유기)에 연결\n③ 이 창이 알려 주는 PIN 을 앱에 입력하면 끝", false, 600));
     }
@@ -217,7 +217,7 @@ public sealed class SetupWizard : ThemedForm
     // ═════════════════════════════════════════════════════════
     void BuildFirewall()
     {
-        Para("태블릿이 이 PC 를 찾고(검색) 연결하려면 Windows 방화벽이 DeckNow 를 막지 않아야 합니다. 개인 네트워크(집 · 사무실 Wi-Fi)에서만 허용합니다.", true);
+        Para("폰/태블릿이 이 PC 를 찾고(검색) 연결하려면 Windows 방화벽이 DeckNow 를 막지 않아야 합니다. 개인 네트워크(집 · 사무실 Wi-Fi)에서만 허용합니다.", true);
         var c = Card("Windows 방화벽");
         var state = L.Text(I18n.T("확인 중…"));
         var net = Sub("");
@@ -282,7 +282,7 @@ public sealed class SetupWizard : ThemedForm
     // ═════════════════════════════════════════════════════════
     void BuildReNow()
     {
-        Para("ReNow 는 게임 장면을 단축키로 저장하는 리플레이 녹화기입니다. 태블릿의 '클립' 탭과 덱의 리플레이 버튼이 ReNow 를 씁니다. 필요 없으면 건너뛰어도 됩니다.", true);
+        Para("ReNow 는 게임 장면을 단축키로 저장하는 리플레이 녹화기입니다. 폰/태블릿의 '클립' 탭과 덱의 리플레이 버튼이 ReNow 를 씁니다. 필요 없으면 건너뛰어도 됩니다.", true);
         var c = Card("ReNow");
         var state = L.Text("");
         var btn = new TButton("ReNow 설치", BtnKind.Primary);
@@ -318,7 +318,7 @@ public sealed class SetupWizard : ThemedForm
     // ═════════════════════════════════════════════════════════
     void BuildStartup()
     {
-        Para("PC 를 켤 때 DeckNow 를 자동으로 실행하면, 태블릿에서 바로 연결할 수 있습니다. 창을 띄울지 트레이로 최소화할지도 고를 수 있습니다.", true);
+        Para("PC 를 켤 때 DeckNow 를 자동으로 실행하면, 폰/태블릿에서 바로 연결할 수 있습니다. 창을 띄울지 트레이로 최소화할지도 고를 수 있습니다.", true);
         var c = Card("Windows 시작 시");
         var startup = new TCombo(400, StartupManager.Modes.Select(m => (object)StartupManager.Label(m)).ToArray())
             { SelectedIndex = Math.Max(0, Array.IndexOf(StartupManager.Modes, Program.Cfg.StartupMode)) };
@@ -417,7 +417,7 @@ public sealed class SetupWizard : ThemedForm
             Row(c, k, L.Row(lv, edit));
         }
         Item("언어 · 테마", (Program.Cfg.Language == "en" ? "English" : Program.Cfg.Language == "ko" ? "한국어" : I18n.T("자동")) + " · " + Program.Cfg.Theme, 0);
-        Item("방화벽", fw ? I18n.T("허용됨") : I18n.T("허용 안 됨 — 태블릿이 못 찾을 수 있음"), 1, !fw);
+        Item("방화벽", fw ? I18n.T("허용됨") : I18n.T("허용 안 됨 — 폰/태블릿이 못 찾을 수 있음"), 1, !fw);
         Item("ReNow", rn ? I18n.T("설치됨") : I18n.T("없음 (클립 기능 꺼짐)"), 2);
         Item("Windows 시작 시", I18n.T(StartupManager.Label(Program.Cfg.StartupMode)) + (Program.Cfg.StartupMode == "off" ? "" : " · " + I18n.T(StartupManager.ViewLabel(Program.Cfg.StartupView))), 3);
         bool cab = VoiceMix.CableInstalled;
@@ -471,7 +471,7 @@ public sealed class SetupWizard : ThemedForm
             defRec.CheckedChanged += (o, e) => VoiceMix.Apply(new System.Text.Json.Nodes.JsonObject { ["defaultRecording"] = defRec.Checked, ["mode"] = "mic" });
             Row(c, "", defRec);
         }
-        Span(c, Sub("설치 후 Discord › 설정 › 음성 및 비디오 › 입력 장치에서 'DeckNow' 를 고르세요. 마이크 여러 개 · 같이 듣기 · 음성 변조 · 태블릿을 PC 스피커로는 DeckNow 창 › 마이크 · 사운드보드에서 바꿉니다."));
+        Span(c, Sub("설치 후 Discord › 설정 › 음성 및 비디오 › 입력 장치에서 'DeckNow' 를 고르세요. 마이크 여러 개 · 같이 듣기 · 음성 변조 · 폰/태블릿을 PC 스피커로는 DeckNow 창 › 마이크 · 사운드보드에서 바꿉니다."));
         int n = 0;
         _onTick = () => { if (++n % 2 == 0) Refresh(); };
         Refresh();

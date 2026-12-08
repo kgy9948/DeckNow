@@ -73,17 +73,35 @@ fun SettingsScreen() {
         } catch (_: Exception) {}
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(if (isNarrow()) 14.dp else 24.dp)) {
         PageTitle("설정", "테마 · 화면 · 메뉴 · 실험실")
 
         // 언어: 자동(기기 언어) · 한국어 · English — 바로 적용 (PC 의 DeckNow · ReNow 는 각 창에서 따로 고름)
         SectionCard("언어 · Language") {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 listOf("auto" to "자동 (기기 언어)", "ko" to "한국어", "en" to "English").forEach { (k, l) ->
                     FilterChip(I18n.pref == k, { I18n.set(k) }, label = { Text(l) })
                 }
             }
         }
+        Spacer(Modifier.height(14.dp))
+
+        // 폰: 화면 방향 (태블릿은 늘 가로)
+        if (LocalConfiguration.current.smallestScreenWidthDp < 600) {
+            val act = LocalContext.current as? com.pclink.companion.MainActivity
+            SectionCard("화면 방향 (폰)") {
+                Text("폰에서는 세로로도 쓸 수 있습니다. 미니 모니터 · 게임처럼 넓은 화면이 필요한 탭은 가로로 돌리면 크게 보입니다.", color = TextSub, fontSize = 13.sp)
+                Spacer(Modifier.height(8.dp))
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("auto" to "돌리는 대로", "portrait" to "세로 고정", "landscape" to "가로 고정").forEach { (k, l) ->
+                        FilterChip(UiPrefs.phoneOrientation == k, { UiPrefs.choosePhoneOrientation(k); act?.applyOrientation() }, label = { Text(l) })
+                    }
+                }
+            }
+            Spacer(Modifier.height(14.dp))
+        }
+
+        WristAppsCard()
         Spacer(Modifier.height(14.dp))
 
         SectionCard("테마") {
@@ -93,7 +111,7 @@ fun SettingsScreen() {
                 Column(Modifier.weight(1f)) {
                     Text("이 기기의 밝은/어두운 모드 따라가기 (자동)", color = TextMain)
                     Text(if (Themes.followSystem && !Themes.hasPair(Themes.base.name)) "'${Themes.base.name}' 는 짝이 없어 그대로 씁니다 · 짝: 기본·라이트·심플·리퀴드·오픈소스 의 밝은↔다크"
-                        else "기본·라이트·심플·리퀴드·오픈소스 의 밝은↔다크 를 태블릿 설정(지금: ${if (Themes.systemDark) "어두움" else "밝음"})에 맞춰 바꿉니다", color = TextSub, fontSize = 12.sp)
+                        else "기본·라이트·심플·리퀴드·오픈소스 의 밝은↔다크 를 이 기기 설정(지금: ${if (Themes.systemDark) "어두움" else "밝음"})에 맞춰 바꿉니다", color = TextSub, fontSize = 12.sp)
                 }
                 Switch(Themes.followSystem, { Themes.changeFollowSystem(it) })
             }
@@ -183,7 +201,7 @@ fun SettingsScreen() {
                 OptionRow("보호기 후 화면 끄기 허용") {
                     listOf(0 to "안 함", 30 to "30분", 60 to "1시간", 120 to "2시간").forEach { (m, l) -> FilterChip(DisplayPrefs.saverOffAfter == m, { DisplayPrefs.saverOffAfter = m; DisplayPrefs.save() }, label = { Text(l) }) }
                 }
-                Text("보호기가 이 시간만큼 켜져 있으면 태블릿 시스템 설정의 화면 꺼짐 시간에 따라 화면이 꺼집니다.", color = TextSub, fontSize = 12.sp)
+                Text("보호기가 이 시간만큼 켜져 있으면 이 기기 시스템 설정의 화면 꺼짐 시간에 따라 화면이 꺼집니다.", color = TextSub, fontSize = 12.sp)
             }
             HorizontalDivider(Modifier.padding(vertical = 10.dp), color = BorderC)
             ExpRow(Icons.Filled.Shield, "번인 방지 (권장)", "화면 전체를 90초마다 1~2픽셀씩 옮기고, 화면 보호기 내용도 천천히 움직여 OLED/LCD 잔상을 막습니다.", DisplayPrefs.burnIn) { DisplayPrefs.burnIn = it; DisplayPrefs.save() }
@@ -224,14 +242,14 @@ fun SettingsScreen() {
         SectionCard("실험실", trailing = { Text("실험적 기능", color = Warn, fontSize = 12.sp) }) {
             Text("아직 다듬는 중인 기능입니다. 기기나 PC 환경에 따라 동작하지 않을 수 있습니다.", color = TextSub, fontSize = 13.sp)
             Spacer(Modifier.height(6.dp))
-            ExpRow(Icons.Filled.ScreenRotation, "기울여서 마우스 (에어 마우스)", "리모컨 화면에서 '에어 마우스'를 누르고 있는 동안 태블릿 기울기로 PC 커서를 움직입니다.", Experiments.airMouse) { Experiments.airMouse = it; Experiments.save() }
-            ExpRow(Icons.Filled.Vibration, "흔들어서 실행", "태블릿을 흔들면 고른 덱 버튼을 실행합니다.", Experiments.shake) { Experiments.shake = it; Experiments.save() }
+            ExpRow(Icons.Filled.ScreenRotation, "기울여서 마우스 (에어 마우스)", "리모컨 화면에서 '에어 마우스'를 누르고 있는 동안 이 기기 기울기로 PC 커서를 움직입니다.", Experiments.airMouse) { Experiments.airMouse = it; Experiments.save() }
+            ExpRow(Icons.Filled.Vibration, "흔들어서 실행", "이 기기를 흔들면 고른 덱 버튼을 실행합니다.", Experiments.shake) { Experiments.shake = it; Experiments.save() }
             if (Experiments.shake) ButtonPick("흔들 때 실행할 버튼", buttons, Experiments.shakeButton) { Experiments.shakeButton = it; Experiments.save() }
-            ExpRow(Icons.Filled.FlipToBack, "뒤집어서 실행", "태블릿 화면을 바닥으로 뒤집어 놓으면 고른 덱 버튼을 실행합니다 (예: 음소거).", Experiments.flip) { Experiments.flip = it; Experiments.save() }
+            ExpRow(Icons.Filled.FlipToBack, "뒤집어서 실행", "이 기기 화면을 바닥으로 뒤집어 놓으면 고른 덱 버튼을 실행합니다 (예: 음소거).", Experiments.flip) { Experiments.flip = it; Experiments.save() }
             if (Experiments.flip) ButtonPick("뒤집을 때 실행할 버튼", buttons, Experiments.flipButton) { Experiments.flipButton = it; Experiments.save() }
             ExpRow(Icons.Filled.Mic, "음성 명령", "덱 화면에 마이크 버튼이 생깁니다. 버튼 이름을 말하면 실행합니다 (예: \"스크린샷\", \"다음 곡\").", Experiments.voice) { Experiments.voice = it; Experiments.save() }
-            ExpRow(Icons.Filled.Notifications, "PC 알림 미러링", "PC 의 Windows 알림을 태블릿에 띄웁니다. PC 에서 알림 기록을 읽을 수 있어야 합니다.", Experiments.notifications) { Experiments.notifications = it; Experiments.save() }
-            ExpRow(Icons.Filled.VolumeUp, "PC 소리 태블릿으로", "미니 모니터·믹서 화면에서 PC 소리를 태블릿 스피커로 들을 수 있습니다 (지연 약 0.1초).", Experiments.audio) { Experiments.audio = it; Experiments.save() }
+            ExpRow(Icons.Filled.Notifications, "PC 알림 미러링", "PC 의 Windows 알림을 이 기기에 띄웁니다. PC 에서 알림 기록을 읽을 수 있어야 합니다.", Experiments.notifications) { Experiments.notifications = it; Experiments.save() }
+            ExpRow(Icons.Filled.VolumeUp, "PC 소리 이 기기로", "미니 모니터·믹서 화면에서 PC 소리를 이 기기 스피커로 들을 수 있습니다 (지연 약 0.1초).", Experiments.audio) { Experiments.audio = it; Experiments.save() }
         }
         Spacer(Modifier.height(16.dp))
         SectionCard("정보") {

@@ -47,7 +47,7 @@ fun WolSection() {
 
     SectionCard("PC 깨우기 (Wake-on-LAN)") {
         if (h == null) { Text("PC에 연결하면 설정할 수 있습니다.", color = TextSub, fontSize = 13.sp); return@SectionCard }
-        Text("PC가 절전 · 꺼짐 상태일 때 태블릿에서 켭니다. 태블릿과 PC가 같은 공유기(네트워크)에 있어야 합니다.", color = TextSub, fontSize = 13.sp)
+        Text("PC가 절전 · 꺼짐 상태일 때 이 기기에서 켭니다. 이 기기와 PC가 같은 공유기(네트워크)에 있어야 합니다.", color = TextSub, fontSize = 13.sp)
         Text("유선(이더넷): 절전 · 최대 절전 · 꺼짐에서 깨움 (꺼짐은 PC BIOS 의 Wake on LAN 도 켜져 있어야 함).\nWi-Fi (Wake-on-WLAN): 절전 상태에서만 깨움 — 완전히 끈 PC 는 Wi-Fi 가 꺼져 깨울 수 없습니다.",
             color = TextSub, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
         Spacer(Modifier.height(10.dp))

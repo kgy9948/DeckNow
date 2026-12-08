@@ -86,7 +86,7 @@ public sealed partial class HostWindow : ThemedForm
         _tray.ContextMenuStrip.Items.Add("덱 편집", null, (s, e) => OpenDeckEditor());
         _tray.ContextMenuStrip.Items.Add("가상 모니터", null, (s, e) => OpenVirtualDisplay());
         _tray.ContextMenuStrip.Items.Add("받은 파일 폴더", null, (s, e) => Extras.OpenFolder("inbox"));
-        _tray.ContextMenuStrip.Items.Add("태블릿으로 보낼 파일 폴더", null, (s, e) => Extras.OpenFolder("outbox"));
+        _tray.ContextMenuStrip.Items.Add("폰/태블릿으로 보낼 파일 폴더", null, (s, e) => Extras.OpenFolder("outbox"));
         _tray.ContextMenuStrip.Items.Add("초기 설정…", null, (s, e) => ShowSetup());
         _tray.ContextMenuStrip.Items.Add("다시 시작", null, (s, e) => RestartApp(false));
         _tray.ContextMenuStrip.Items.Add(new ToolStripSeparator());
@@ -130,7 +130,7 @@ public sealed partial class HostWindow : ThemedForm
         if (_startHidden && Program.Cfg.StartupView != "quiet" && !Program.Cfg.SetupPending)
         {
             var nt = new System.Windows.Forms.Timer { Interval = 1500 };
-            nt.Tick += (s, e) => { nt.Stop(); nt.Dispose(); _tray.ShowBalloonTip(4000, Program.AppName, I18n.T("백그라운드에서 실행 중입니다. 태블릿 앱에서 연결하세요 · 트레이 아이콘을 두 번 누르면 창이 열립니다."), ToolTipIcon.Info); };
+            nt.Tick += (s, e) => { nt.Stop(); nt.Dispose(); _tray.ShowBalloonTip(4000, Program.AppName, I18n.T("백그라운드에서 실행 중입니다. 폰/태블릿 앱에서 연결하세요 · 트레이 아이콘을 두 번 누르면 창이 열립니다."), ToolTipIcon.Info); };
             nt.Start();
         }
         // 서브 모니터 자동 열기 (고른 보조 모니터가 연결되어 있을 때만 — 주 화면을 덮지 않게)
@@ -283,7 +283,7 @@ public sealed partial class HostWindow : ThemedForm
     /// <summary>다시 시작: 같은 인자로 새로 띄우고 지금 것은 끈다 (가상 모니터 경고는 종료와 같음)</summary>
     void RestartApp(bool ask)
     {
-        if (ask && I18n.Box(this, Program.AppName + " 를 다시 시작합니다. 태블릿 연결이 잠깐 끊겼다가 다시 이어집니다.", Program.AppName,
+        if (ask && I18n.Box(this, Program.AppName + " 를 다시 시작합니다. 폰/태블릿 연결이 잠깐 끊겼다가 다시 이어집니다.", Program.AppName,
                 MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
         _restart = true;
         _exiting = true;
@@ -295,7 +295,7 @@ public sealed partial class HostWindow : ThemedForm
     /// <summary>강제 종료: 트레이에 남기지 않고 프로세스를 끝낸다 (응답이 늦는 작업도 기다리지 않음)</summary>
     void ForceQuit()
     {
-        if (I18n.Box(this, Program.AppName + " 를 완전히 끕니다 (트레이에서도 사라짐).\n태블릿 연결 · 화면 스트리밍 · 진행 중인 파일 전송이 바로 끊깁니다.", Program.AppName + " 강제 종료",
+        if (I18n.Box(this, Program.AppName + " 를 완전히 끕니다 (트레이에서도 사라짐).\n폰/태블릿 연결 · 화면 스트리밍 · 진행 중인 파일 전송이 바로 끊깁니다.", Program.AppName + " 강제 종료",
                 MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
         _exiting = true;
         Close();
@@ -340,7 +340,7 @@ public sealed partial class HostWindow : ThemedForm
         Span(hc, hrow);
 
         // ── 태블릿 연결 ──
-        var conn = Card(f, "태블릿 연결", $"태블릿의 {Program.AppName} 앱에서 이 PC 를 고르고 아래 PIN 을 입력하세요");
+        var conn = Card(f, "폰/태블릿 연결", $"폰/태블릿의 {Program.AppName} 앱에서 이 PC 를 고르고 아래 PIN 을 입력하세요");
         _pin = new Label { Text = "--- ---", AutoSize = true, Font = new Font(t.Font.FontFamily, Theme.Pt(30f), FontStyle.Bold), ForeColor = t.Accent, Margin = Padding.Empty };
         _pinSub = Sub("");
         var newPin = new TButton("새 PIN", BtnKind.Normal, "");
@@ -351,7 +351,7 @@ public sealed partial class HostWindow : ThemedForm
         newPin.Anchor = AnchorStyles.Right;
         _addr = L.Text("");
         conn.Body.Controls.Add(_addr, 0, 1); conn.Body.SetColumnSpan(_addr, 2);
-        var vpnNote = Sub("집 밖에서는 Tailscale 같은 VPN 으로 연결할 수 있습니다: PC 와 태블릿 모두 같은 VPN 에 로그인 → 태블릿 'PC 연결 › 주소로 연결' 에 VPN 주소 입력. 한 번 연결하면 집(LAN) ↔ 밖(VPN) 주소를 태블릿이 알아서 바꿉니다.");
+        var vpnNote = Sub("집 밖에서는 Tailscale 같은 VPN 으로 연결할 수 있습니다: PC 와 폰/태블릿 모두 같은 VPN 에 로그인 → 폰/태블릿 'PC 연결 › 주소로 연결' 에 VPN 주소 입력. 한 번 연결하면 집(LAN) ↔ 밖(VPN) 주소를 폰/태블릿이 알아서 바꿉니다.");
         conn.Body.Controls.Add(vpnNote, 0, 2); conn.Body.SetColumnSpan(vpnNote, 2);
         // 연결 알림: 폰 · 태블릿이 페어링하려고 하면 (PIN 과 함께) · 페어링한 기기가 다시 연결되면
         var nPair = new TCheck("폰 · 태블릿이 연결(페어링)하려고 하면 알림 (PIN 함께 표시)") { Checked = Program.Cfg.NotifyPairing };
@@ -412,7 +412,7 @@ public sealed partial class HostWindow : ThemedForm
     // ─────────────────────────────────────────────
     void BuildSubMonitor(FlowLayoutPanel f)
     {
-        PageHeader(f, "서브 모니터", "태블릿 없이 PC 에 연결된 보조 모니터를 전체 화면으로 써서 덱 버튼 · PC 상태 · 미디어/볼륨 믹서 · 시계/알림/ReNow 를 띄웁니다. 마우스나 터치 모니터로 누르면 되고, 눌러도 게임 창의 포커스를 뺏지 않아 덱 단축키가 게임으로 그대로 갑니다.");
+        PageHeader(f, "서브 모니터", "폰/태블릿 없이 PC 에 연결된 보조 모니터를 전체 화면으로 써서 덱 버튼 · PC 상태 · 미디어/볼륨 믹서 · 시계/알림/ReNow 를 띄웁니다. 마우스나 터치 모니터로 누르면 되고, 눌러도 게임 창의 포커스를 뺏지 않아 덱 단축키가 게임으로 그대로 갑니다.");
         var o = Program.Cfg.SubMonitor ??= new SubMonitorOptions();
         var screens = System.Windows.Forms.Screen.AllScreens;
 
@@ -441,7 +441,7 @@ public sealed partial class HostWindow : ThemedForm
         var names = DeckStore.Names();
         var deck = new TCombo(T.Dpi(260), names.Select(n => (object)DeckStore.Label(n)).ToArray()) { SelectedIndex = Math.Max(0, names.IndexOf(o.DeckProfile ?? "")) };
         deck.SelectedIndexChanged += (s, e) => { o.DeckProfile = names[Math.Max(0, deck.SelectedIndex)]; Program.Cfg.Save(); SubMonitorForm.ApplyOptions(); };
-        Row(c, "덱 프리셋", L.Stack(deck, Sub("태블릿과 같은 덱을 씁니다 · 버튼은 '덱 편집' 에서 바꿉니다")));
+        Row(c, "덱 프리셋", L.Stack(deck, Sub("폰/태블릿과 같은 덱을 씁니다 · 버튼은 '덱 편집' 에서 바꿉니다")));
         string DeckFontLabel() => Theme.IsInstalled(o.DeckFont) ? o.DeckFont : I18n.T("DeckNow 글꼴 따라가기");
         var deckFont = new TButton(DeckFontLabel(), BtnKind.Normal, "");
         deckFont.Click += (s, e) =>
@@ -543,7 +543,7 @@ public sealed partial class HostWindow : ThemedForm
     static readonly Dictionary<string, string> SubDesc = new()
     {
         ["deck"] = "덱 프리셋의 버튼을 크게 — 단축키 · 앱 실행 · 미디어 · 리플레이 · 매크로 · 토글 · 폴더 · 슬라이더 · 다이얼",
-        ["stats"] = "태블릿 'PC 상태' 대시보드와 같은 모양 (테마마다 다름) — CPU · GPU · 메모리 · 네트워크 · 디스크 · 프로그램",
+        ["stats"] = "폰/태블릿 'PC 상태' 대시보드와 같은 모양 (테마마다 다름) — CPU · GPU · 메모리 · 네트워크 · 디스크 · 프로그램",
         ["media"] = "지금 재생 중(앨범 아트 · 이전/재생/다음) · 전체 · 마이크 · 앱별 볼륨 슬라이더와 소리 막대",
         ["clock"] = "큰 시계와 날짜만",
         ["clocknotif"] = "큰 시계 · 날짜와 최근 Windows 알림",
@@ -648,9 +648,9 @@ public sealed partial class HostWindow : ThemedForm
     // ─────────────────────────────────────────────
     void BuildDisplay(FlowLayoutPanel f)
     {
-        PageHeader(f, "화면 · 가상 모니터", "태블릿 '미니 모니터' 로 보내는 화면의 인코더와 상한, 태블릿을 두 번째 화면으로 쓰는 가상 모니터를 정합니다.");
+        PageHeader(f, "화면 · 가상 모니터", "폰/태블릿 '미니 모니터' 로 보내는 화면의 인코더와 상한, 폰/태블릿을 두 번째 화면으로 쓰는 가상 모니터를 정합니다.");
         // ── 화면 스트리밍 (ReNow 와 같은 인코더 선택) ──
-        var st = Card(f, "화면 스트리밍", "해상도·프레임·비트레이트는 태블릿에서 고르고, 여기서 상한을 정합니다");
+        var st = Card(f, "화면 스트리밍", "해상도·프레임·비트레이트는 폰/태블릿에서 고르고, 여기서 상한을 정합니다");
         var so = Program.Cfg.Stream ?? new StreamOptions();
         var encIds = new List<string> { "auto" }; encIds.AddRange(ScreenStream.EncoderInfo.Select(x => x.id));
         var avail = Program.Screen.Available;
@@ -682,11 +682,11 @@ public sealed partial class HostWindow : ThemedForm
         Row(st, "속도 / 품질", pre);
         Row(st, "비트레이트 방식", rate);
         Row(st, "키프레임 간격", key);
-        Row(st, "태블릿 요청 상한", lim);
+        Row(st, "폰/태블릿 요청 상한", lim);
         Row(st, "", L.Stack(cursor, stState));
 
         // ── 가상 모니터 ──
-        var vd = Card(f, "가상 모니터", "태블릿을 진짜 두 번째 모니터처럼 쓰기 (드라이버 설치는 가상 모니터 창에서 · 관리자 확인)");
+        var vd = Card(f, "가상 모니터", "폰/태블릿을 진짜 두 번째 모니터처럼 쓰기 (드라이버 설치는 가상 모니터 창에서 · 관리자 확인)");
         var vdBtn = new TButton("가상 모니터…", BtnKind.Primary, ""); vdBtn.Click += (s, e) => OpenVirtualDisplay();
         var vdKill = new TButton("가상 모니터 모두 끄기", BtnKind.Danger);
         vdKill.Click += (s, e) =>
@@ -701,7 +701,7 @@ public sealed partial class HostWindow : ThemedForm
         var vdExit = new TCheck("DeckNow 를 끄면 가상 모니터도 끄기 (끌 때 경고)") { Checked = Program.Cfg.VdOffOnExit };
         vdExit.CheckedChanged += (s, e) => { Program.Cfg.VdOffOnExit = vdExit.Checked; Program.Cfg.Save(); };
         int[] idleMins = { 0, 5, 15, 30, 60 };
-        var vdIdle = new TCombo(T.Dpi(320), new object[] { "태블릿을 안 써도 끄지 않음", "태블릿을 5분 안 쓰면 끄기", "태블릿을 15분 안 쓰면 끄기 (기본)", "태블릿을 30분 안 쓰면 끄기", "태블릿을 1시간 안 쓰면 끄기" });
+        var vdIdle = new TCombo(T.Dpi(320), new object[] { "폰/태블릿을 안 써도 끄지 않음", "폰/태블릿을 5분 안 쓰면 끄기", "폰/태블릿을 15분 안 쓰면 끄기 (기본)", "폰/태블릿을 30분 안 쓰면 끄기", "폰/태블릿을 1시간 안 쓰면 끄기" });
         int ii = Array.IndexOf(idleMins, Program.Cfg.VdIdleOffMinutes); vdIdle.SelectedIndex = ii >= 0 ? ii : 2;
         vdIdle.SelectedIndexChanged += (s, e) => { Program.Cfg.VdIdleOffMinutes = idleMins[Math.Max(0, vdIdle.SelectedIndex)]; Program.Cfg.Save(); };
         Row(vd, "자동으로 끄기", L.Stack(vdExit, vdIdle));
@@ -714,7 +714,7 @@ public sealed partial class HostWindow : ThemedForm
     /// <summary>성능 프리셋 카드: 고효율 · 효율 · 균형 · 성능 · 고성능 · 최고 · 사용자 지정</summary>
     TCard BuildResources()
     {
-        var card = new TCard("성능 프리셋", "DeckNow 의 CPU · GPU · 메모리 · 전원 사용량 · 태블릿 앱에서도 바꿀 수 있음");
+        var card = new TCard("성능 프리셋", "DeckNow 의 CPU · GPU · 메모리 · 전원 사용량 · 폰/태블릿 앱에서도 바꿀 수 있음");
         var o = Program.Cfg.Resources ?? new ResourceOptions();
         string[] modes = Resources.Modes;
         var mode = new TCombo(T.Dpi(360), modes.Select(m => (object)(Resources.Label(m) + (m == "balanced" ? " (권장)" : ""))).ToArray())
@@ -742,9 +742,9 @@ public sealed partial class HostWindow : ThemedForm
         var power = new TCombo(T.Dpi(220), SystemTuning.PowerNames.Cast<object>().ToArray()) { SelectedIndex = Math.Max(0, Array.IndexOf(SystemTuning.PowerModes, o.Power)) };
         var eco = new TCheck("Windows 효율 모드 (전력·발열 줄임)") { Checked = o.Eco };
         var trim = new TCheck("쓰지 않을 때 메모리 반납") { Checked = o.TrimMemory };
-        var timer = new TCheck("1ms 정밀 타이머 (태블릿이 쓰는 동안)") { Checked = o.Timer };
+        var timer = new TCheck("1ms 정밀 타이머 (폰/태블릿이 쓰는 동안)") { Checked = o.Timer };
         var coreNote = Sub(SystemTuning.IsHybrid ? SystemTuning.CoreSummary() : "이 CPU 는 코어 종류가 하나라 바뀌지 않습니다 (" + SystemTuning.CoreSummary() + ")");
-        var powerNote = Sub("태블릿이 쓰는 동안만 바꾸고, 안 쓰거나 DeckNow 를 끄면 원래대로 되돌립니다.");
+        var powerNote = Sub("폰/태블릿이 쓰는 동안만 바꾸고, 안 쓰거나 DeckNow 를 끄면 원래대로 되돌립니다.");
         var state = Sub("");
         void ShowState()
         {
@@ -804,8 +804,8 @@ public sealed partial class HostWindow : ThemedForm
     // ─────────────────────────────────────────────
     void BuildLink(FlowLayoutPanel f)
     {
-        PageHeader(f, "연동 · 파일", "ReNow(리플레이 녹화) · OBS Studio 와 연결하고, 태블릿과 파일을 주고받습니다.");
-        var rn = Card(f, "ReNow · 리플레이 녹화", "태블릿 '클립' 탭 · 덱의 리플레이 버튼 · 서브 모니터는 이 PC 의 ReNow 를 씁니다");
+        PageHeader(f, "연동 · 파일", "ReNow(리플레이 녹화) · OBS Studio 와 연결하고, 폰/태블릿과 파일을 주고받습니다.");
+        var rn = Card(f, "ReNow · 리플레이 녹화", "폰/태블릿 '클립' 탭 · 덱의 리플레이 버튼 · 서브 모니터는 이 PC 의 ReNow 를 씁니다");
         _renowState = Sub("확인 중…");
         _renowBtn = new TButton("ReNow 설치", BtnKind.Primary);
         _renowBtn.Click += (s, e) =>
@@ -821,7 +821,7 @@ public sealed partial class HostWindow : ThemedForm
         Row(rn, "상태", L.Row(_renowBtn, _renowState));
         _renowState.Margin = new Padding(T.Dpi(8), T.Dpi(8), 0, 0);
 
-        var files = Card(f, "파일 주고받기", "태블릿 → PC: 받은 파일 폴더 · PC → 태블릿: 보낼 파일 폴더에 넣거나 탐색기 '보내기 → DeckNow'");
+        var files = Card(f, "파일 주고받기", "폰/태블릿 → PC: 받은 파일 폴더 · PC → 폰/태블릿: 보낼 파일 폴더에 넣거나 탐색기 '보내기 → DeckNow'");
         var inbox = new TButton("받은 파일 폴더"); inbox.Click += (s, e) => Extras.OpenFolder("inbox");
         var outbox = new TButton("보낼 파일 폴더"); outbox.Click += (s, e) => Extras.OpenFolder("outbox");
         var sounds = new TButton("사운드 폴더"); sounds.Click += (s, e) => Extras.OpenFolder("sounds");
@@ -854,8 +854,8 @@ public sealed partial class HostWindow : ThemedForm
     // ─────────────────────────────────────────────
     void BuildAccess(FlowLayoutPanel f)
     {
-        PageHeader(f, "기능 · 권한", "태블릿에서 쓸 수 있는 기능과 원격 권한을 정합니다. 바로 적용되며 태블릿에서는 바꿀 수 없습니다.");
-        var feat = Card(f, "기능 허용", "끈 기능은 태블릿에서 쓸 수 없습니다");
+        PageHeader(f, "기능 · 권한", "폰/태블릿에서 쓸 수 있는 기능과 원격 권한을 정합니다. 바로 적용되며 폰/태블릿에서는 바꿀 수 없습니다.");
+        var feat = Card(f, "기능 허용", "끈 기능은 폰/태블릿에서 쓸 수 없습니다");
         var fl = Features.All.Select(x =>
         {
             var cb = new TCheck(x.Label) { Checked = Features.On(x.Key) };
@@ -970,7 +970,7 @@ public sealed partial class HostWindow : ThemedForm
     // ─────────────────────────────────────────────
     void BuildTheme(FlowLayoutPanel f)
     {
-        PageHeader(f, "테마", "창의 모양과 색을 고릅니다. 누르면 바로 바뀝니다 · ReNow 와 같은 12가지 · 태블릿 앱 설정에서도 바꿀 수 있습니다.");
+        PageHeader(f, "테마", "창의 모양과 색을 고릅니다. 누르면 바로 바뀝니다 · ReNow 와 같은 12가지 · 폰/태블릿 앱 설정에서도 바꿀 수 있습니다.");
         var c = Card(f, null);
         var grid = new Panel { BackColor = Color.Transparent, Margin = Padding.Empty };
         string cur = T.Cur.Name;
@@ -1177,7 +1177,7 @@ public sealed partial class HostWindow : ThemedForm
         try
         {
             var r = I18n.Box(this,
-                "ReNow 가 이 PC 에 설치되어 있지 않습니다.\nReNow 는 리플레이 녹화 · 클립 기능(태블릿 '클립' 탭, 덱의 리플레이 버튼)을 맡습니다.\n\n지금 설치할까요?\n\n" +
+                "ReNow 가 이 PC 에 설치되어 있지 않습니다.\nReNow 는 리플레이 녹화 · 클립 기능(폰/태블릿 '클립' 탭, 덱의 리플레이 버튼)을 맡습니다.\n\n지금 설치할까요?\n\n" +
                 "예: 설치하고 실행\n아니요: 나중에 (다음에 창을 열 때 다시 묻기)\n취소: 다시 묻지 않기 ('연동 · 파일' 페이지에서 언제든 설치)",
                 Program.AppName, MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
             if (r == DialogResult.Cancel) { Program.Cfg.ReNowAsk = false; Program.Cfg.Save(); }

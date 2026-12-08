@@ -25,7 +25,7 @@ object DeckSource {
     var mode by mutableStateOf("pc")
     var profile by mutableStateOf("")
     var expanded by mutableStateOf(false)
-    var deviceName = Build.MODEL ?: "태블릿"
+    var deviceName = Build.MODEL ?: "Android"
         private set
     private lateinit var file: File
     private var prefs: android.content.SharedPreferences? = null
@@ -36,7 +36,7 @@ object DeckSource {
         mode = p.getString("src", "pc") ?: "pc"
         profile = p.getString("profile", "") ?: ""
         expanded = p.getBoolean("expanded", false)
-        deviceName = (try { Settings.Global.getString(ctx.contentResolver, "device_name") } catch (_: Exception) { null })?.takeIf { it.isNotBlank() } ?: Build.MODEL ?: "태블릿"
+        deviceName = (try { Settings.Global.getString(ctx.contentResolver, "device_name") } catch (_: Exception) { null })?.takeIf { it.isNotBlank() } ?: Build.MODEL ?: "Android"
         file = File(ctx.filesDir, "deck_local.json")
     }
 
@@ -45,7 +45,7 @@ object DeckSource {
     val isLocal get() = mode == "local"
     /** PC 에서 쓰는 프리셋 이름 ("" = PC 공용) */
     val profileName get() = when (mode) { "device" -> "기기 · $deviceName"; "profile" -> profile; else -> "" }
-    val label get() = when (mode) { "device" -> "이 기기 전용"; "profile" -> "프리셋: $profile"; "local" -> "이 태블릿에만"; else -> "PC 공용" }
+    val label get() = when (mode) { "device" -> "이 기기 전용"; "profile" -> "프리셋: $profile"; "local" -> "이 기기에만"; else -> "PC 공용" }
 
     /** 덱 API 뒤에 붙일 쿼리 */
     fun q(first: Boolean = true): String =

@@ -11,21 +11,21 @@ public static class Features
     public static readonly Feature[] All =
     {
         new("screen",   "화면 보기",          "미니 모니터·작은 창·여러 모니터 보기", new[] { "/ws/screen", "/api/screen", "/api/windows" }),
-        new("input",    "화면 조작",          "태블릿에서 PC 마우스·키보드 조작 (터치로 PC 조작, 키 막대, 글자 보내기)", new[] { "/ws/input", "/api/input" }),
-        new("audio",    "PC 소리 듣기",       "PC 에서 나는 소리를 태블릿으로 보냄", new[] { "/ws/audio" }),
+        new("input",    "화면 조작",          "폰/태블릿에서 PC 마우스·키보드 조작 (터치로 PC 조작, 키 막대, 글자 보내기)", new[] { "/ws/input", "/api/input" }),
+        new("audio",    "PC 소리 듣기",       "PC 에서 나는 소리를 폰/태블릿으로 보냄", new[] { "/ws/audio" }),
         new("mixer",    "볼륨·믹서",          "전체·앱별 볼륨, 출력 장치 바꾸기", new[] { "/api/mixer", "/api/volume:POST" }),
         new("media",    "미디어 조작",        "재생·일시정지·다음 곡, 지금 재생 중 정보", new[] { "/api/media" }),
         new("deck",     "덱 버튼 실행",       "덱 버튼·단축키·앱 실행 동작", new[] { "/api/deck/run", "/api/action" }),
-        new("files",    "파일 주고받기",      "태블릿 ↔ PC 파일 보내기·받기", new[] { "/api/files" }),
+        new("files",    "파일 주고받기",      "폰/태블릿 ↔ PC 파일 보내기·받기", new[] { "/api/files" }),
         new("clipboard","클립보드",           "복사한 글·사진 주고받기", new[] { "/api/clipboard" }),
         new("display",  "해상도·가상 모니터", "PC 모니터 해상도 바꾸기, 가상 모니터 추가·끄기", new[] { "/api/vdisplay", "/api/display" }),
-        new("stream",   "스트리밍 설정 변경", "태블릿에서 PC 인코더·화질 설정 바꾸기", new[] { "/api/stream/options:POST" }),
+        new("stream",   "스트리밍 설정 변경", "폰/태블릿에서 PC 인코더·화질 설정 바꾸기", new[] { "/api/stream/options:POST" }),
         new("sounds",   "사운드보드",         "PC 에서 효과음 재생", new[] { "/api/sounds" }),
-        new("voice",    "DeckNow 마이크",     "가상 케이블 · 마이크 고르기 · 음성 변조 · 태블릿을 PC 스피커로", new[] { "/api/voice" }),
+        new("voice",    "DeckNow 마이크",     "가상 케이블 · 마이크 고르기 · 음성 변조 · 폰/태블릿을 PC 스피커로", new[] { "/api/voice" }),
         new("obs",      "OBS 조작",           "녹화·방송·장면 전환", new[] { "/api/obs" }),
         new("macro",    "매크로 녹화",        "PC 키보드·마우스 입력 녹화", new[] { "/api/macro" }),
-        new("notify",   "알림 보기",          "PC 알림을 태블릿에 표시", new[] { "/api/notifications" }),
-        new("theme",    "PC 테마 바꾸기",     "태블릿에서 PC 창 테마 적용", new[] { "/api/theme:POST" }),
+        new("notify",   "알림 보기",          "PC 알림을 폰/태블릿에 표시", new[] { "/api/notifications" }),
+        new("theme",    "PC 테마 바꾸기",     "폰/태블릿에서 PC 창 테마 적용", new[] { "/api/theme:POST" }),
     };
 
     public static bool On(string key)

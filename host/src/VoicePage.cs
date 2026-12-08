@@ -20,7 +20,7 @@ public sealed partial class HostWindow
     void BuildVoice(FlowLayoutPanel f)
     {
         var t = T.Cur;
-        PageHeader(f, "마이크 · 사운드보드", "내 마이크와 사운드보드를 섞어 가상 마이크 'DeckNow' 로 보냅니다. Discord · 게임 · OBS 의 마이크(입력 장치)로 'DeckNow' 를 고르세요. 태블릿 앱 › 믹서 · 설정에서도 똑같이 바꿀 수 있습니다.");
+        PageHeader(f, "마이크 · 사운드보드", "내 마이크와 사운드보드를 섞어 가상 마이크 'DeckNow' 로 보냅니다. Discord · 게임 · OBS 의 마이크(입력 장치)로 'DeckNow' 를 고르세요. 폰/태블릿 앱 › 믹서 · 설정에서도 똑같이 바꿀 수 있습니다.");
         var st = JsonSerializer.SerializeToNode(VoiceMix.Status());
         var cable = st["cable"];
         bool installed = (bool)cable["installed"], renamed = (bool)cable["renamed"];
@@ -78,7 +78,7 @@ public sealed partial class HostWindow
 
         // ── 2. 모드 + Windows 기본 장치 ──
         var mc = Card(f, "모드", "가상 케이블이 하나라서 두 모드 중 하나만 쓸 수 있습니다");
-        var seg = new TSegment("끔", "Discord 마이크", "태블릿을 PC 스피커로") { SelectedIndex = mode == "mic" ? 1 : mode == "speaker" ? 2 : 0, Enabled = installed };
+        var seg = new TSegment("끔", "Discord 마이크", "폰/태블릿을 PC 스피커로") { SelectedIndex = mode == "mic" ? 1 : mode == "speaker" ? 2 : 0, Enabled = installed };
         seg.SelectedIndexChanged += async (s, e) =>
         {
             string m = seg.SelectedIndex switch { 1 => "mic", 2 => "speaker", _ => "off" };
@@ -91,7 +91,7 @@ public sealed partial class HostWindow
         string desc = mode switch
         {
             "mic" => "고른 마이크 + 사운드보드(+음성 변조) → 'DeckNow' 마이크. Discord 설정 › 음성 및 비디오 › 입력 장치에서 'DeckNow' 를 고르세요. 출력 장치는 평소 쓰던 스피커/헤드셋 그대로 두면 됩니다.",
-            "speaker" => "Windows 기본 재생 장치를 DeckNow 케이블로 바꿉니다. PC 의 모든 소리가 케이블로 모여 태블릿 앱(믹서 › PC 소리 듣기)에서 나옵니다. PC 스피커에서는 소리가 나지 않습니다 (아래 '같이 듣기' 로 고른 장치 제외). 모드를 바꾸거나 DeckNow 를 끄면 원래 장치로 되돌립니다.",
+            "speaker" => "Windows 기본 재생 장치를 DeckNow 케이블로 바꿉니다. PC 의 모든 소리가 케이블로 모여 폰/태블릿 앱(믹서 › PC 소리 듣기)에서 나옵니다. PC 스피커에서는 소리가 나지 않습니다 (아래 '같이 듣기' 로 고른 장치 제외). 모드를 바꾸거나 DeckNow 를 끄면 원래 장치로 되돌립니다.",
             _ => installed ? "DeckNow 마이크를 쓰지 않습니다. 사운드보드는 고른 출력 장치에서만 재생됩니다." : "먼저 위에서 가상 케이블을 설치하세요.",
         };
         Span(mc, Sub(desc));
@@ -153,7 +153,7 @@ public sealed partial class HostWindow
         // ── 4. 같이 듣기 (출력 여러 개) ──
         var mons = (st["monitors"] as JsonArray).Select(x => (string)x).ToHashSet();
         var outs = (st["outputs"] as JsonArray).Select(x => (id: (string)x["id"], name: (string)x["name"], def: (bool)x["default"])).ToList();
-        var oc = Card(f, "같이 듣기 (출력 장치, 여러 개)", mode == "speaker" ? "태블릿 스피커 모드에서 PC 소리를 이 장치에서도 듣기" : "사운드보드 소리를 이 장치에서도 듣기 (나도 들을 수 있게)");
+        var oc = Card(f, "같이 듣기 (출력 장치, 여러 개)", mode == "speaker" ? "폰/태블릿 스피커 모드에서 PC 소리를 이 장치에서도 듣기" : "사운드보드 소리를 이 장치에서도 듣기 (나도 들을 수 있게)");
         if (mode != "speaker")
         {
             var follow = new TCheck("지금 쓰는 출력 장치로도 듣기 (Windows 기본 재생 장치 · 바꾸면 따라감)") { Checked = (bool)st["monitorDefault"] };
@@ -188,7 +188,7 @@ public sealed partial class HostWindow
         }
 
         // ── 5. 사운드보드 ──
-        var bc = Card(f, "사운드보드", "태블릿 › 믹서 › 사운드보드와 덱의 '소리 재생' 버튼 · 문서\\DeckNow\\사운드 폴더");
+        var bc = Card(f, "사운드보드", "폰/태블릿 › 믹서 › 사운드보드와 덱의 '소리 재생' 버튼 · 문서\\DeckNow\\사운드 폴더");
         var toCable = new TCheck("사운드보드를 DeckNow 마이크로 보내기") { Checked = (bool)st["boardToCable"] };
         toCable.CheckedChanged += (s, e) => VoiceMix.Tune(o => o.BoardToCable = toCable.Checked);
         var bv = new TSlider(0, 200, 220) { Value = (int)st["boardVolume"] };

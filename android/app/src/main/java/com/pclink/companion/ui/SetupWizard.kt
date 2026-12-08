@@ -81,7 +81,7 @@ fun SetupWizard(onConnected: () -> Unit) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (st.step) {
                 0 -> Scroll {
-                    Text("PC 를 태블릿으로 조작하는 DeckNow 에 오신 것을 환영합니다.", color = TextMain, fontSize = 17.sp)
+                    Text("PC 를 이 기기로 조작하는 DeckNow 에 오신 것을 환영합니다.", color = TextMain, fontSize = 17.sp)
                     Text("덱(스트림덱) · 리모컨 · 미니 모니터 · 볼륨 믹서 · PC 상태 · ReNow 클립을 한곳에서 씁니다. 먼저 PC 에서 DeckNow 를 실행해 두세요.",
                         color = TextSub, fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp))
                     Spacer(Modifier.height(16.dp))
@@ -138,7 +138,7 @@ fun SetupWizard(onConnected: () -> Unit) {
                         }
                     }
                     Spacer(Modifier.height(12.dp))
-                    SectionCard("성능 프리셋 (이 태블릿)") {
+                    SectionCard("성능 프리셋 (이 기기)") {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             ResMode.entries.filter { it != ResMode.Custom }.forEach { m ->
                                 FilterChip(ResLimit.mode == m, { ResLimit.mode = m; ResLimit.save() }, label = { Text(m.label + if (m == ResMode.Balanced) " (권장)" else "") })
@@ -156,7 +156,7 @@ fun SetupWizard(onConnected: () -> Unit) {
                         }
                         Spacer(Modifier.height(8.dp))
                     } else {
-                        Text("PC 의 DeckNow 창(또는 PC 초기 설정 › 태블릿 연결)에 나온 6자리 PIN 으로 연결합니다. 같은 Wi-Fi 면 자동으로 찾습니다.",
+                        Text("PC 의 DeckNow 창(또는 PC 초기 설정 › 폰/태블릿 연결)에 나온 6자리 PIN 으로 연결합니다. 같은 Wi-Fi 면 자동으로 찾습니다.",
                             color = TextSub, fontSize = 14.sp, modifier = Modifier.padding(bottom = 4.dp))
                     }
                     Box(Modifier.weight(1f).fillMaxWidth()) {

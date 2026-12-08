@@ -202,7 +202,7 @@ public static class VoiceMix
         if (r == null || c == null) return w;
         bool playCable = defPlay == r.ID, recCable = defRec == c.ID || defRecComm == c.ID;
         if (O.Mode != "speaker" && playCable) w.Add("Windows 기본 재생 장치가 DeckNow 케이블입니다. PC 소리가 스피커 대신 DeckNow 마이크로 들어갑니다. '기본 장치 되돌리기'를 누르세요.");
-        if (O.Mode == "speaker" && recCable) w.Add("태블릿 스피커 모드인데 기본 녹음 장치가 DeckNow 입니다. 기본 마이크를 쓰는 앱에 PC 소리가 그대로 들어갑니다.");
+        if (O.Mode == "speaker" && recCable) w.Add("폰/태블릿 스피커 모드인데 기본 녹음 장치가 DeckNow 입니다. 기본 마이크를 쓰는 앱에 PC 소리가 그대로 들어갑니다.");
         if (O.Mode == "mic" && O.Inputs.Count == 0) w.Add("마이크를 하나도 고르지 않았습니다. 지금은 사운드보드 소리만 DeckNow 마이크로 들어갑니다.");
         return w;
     }
@@ -303,7 +303,7 @@ public static class VoiceMix
                 {
                     o.SavedPlayback = play ?? ""; o.SavedPlaybackComm = DefaultId(DataFlow.Render, Role.Communications) ?? "";
                     SetDefault(r.ID, Role.Console, Role.Multimedia, Role.Communications);
-                    Log.Write("태블릿 스피커: Windows 기본 재생 장치 → DeckNow 케이블");
+                    Log.Write("폰/태블릿 스피커: Windows 기본 재생 장치 → DeckNow 케이블");
                 }
             }
             else RestorePlayback(r);
@@ -738,7 +738,7 @@ public static class VoiceMix
 
     static void BuildSpeaker(MMDevice cableRender)
     {
-        if (O.Monitors.Count == 0) { Log.Write("태블릿 스피커 모드 (PC 에서 같이 듣기 없음)"); return; }
+        if (O.Monitors.Count == 0) { Log.Write("폰/태블릿 스피커 모드 (PC 에서 같이 듣기 없음)"); return; }
         _spkCap = new WasapiLoopbackCapture(cableRender);
         var f = Std(_spkCap.WaveFormat);
         foreach (var id in O.Monitors) AddMonitor(id, f);
@@ -749,7 +749,7 @@ public static class VoiceMix
         };
         _spkCap.RecordingStopped += (s, e) => { if (e.Exception != null) _engineError = "케이블 캡처 멈춤: " + e.Exception.Message; };
         _spkCap.StartRecording();
-        Log.Write($"태블릿 스피커 모드 · PC 에서 같이 듣기 {_mons.Count}개");
+        Log.Write($"폰/태블릿 스피커 모드 · PC 에서 같이 듣기 {_mons.Count}개");
     }
 
     /// <summary>음량 · 음소거 · 변조만 바뀜: 엔진을 다시 만들지 않는다</summary>

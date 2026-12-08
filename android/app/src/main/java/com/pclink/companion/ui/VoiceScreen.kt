@@ -80,7 +80,7 @@ fun VoicePanel(modifier: Modifier = Modifier) {
 
         // ── 모드 ──
         Text("모드 (케이블이 하나라 하나만)", fontWeight = FontWeight.SemiBold)
-        val modes = listOf("off" to "끔", "mic" to "Discord 마이크", "speaker" to "태블릿을 PC 스피커로")
+        val modes = listOf("off" to "끔", "mic" to "Discord 마이크", "speaker" to "이 기기를 PC 스피커로")
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 6.dp)) {
             modes.forEachIndexed { i, (k, label) ->
                 SegmentedButton(mode == k, {
@@ -94,11 +94,11 @@ fun VoicePanel(modifier: Modifier = Modifier) {
         }
         Text(when (mode) {
             "mic" -> "고른 마이크 + 사운드보드(+음성 변조)가 PC 의 'DeckNow' 마이크로 들어갑니다. Discord › 설정 › 음성 및 비디오 › 입력 장치에서 'DeckNow' 를 고르세요."
-            "speaker" -> "PC 의 Windows 기본 재생 장치를 DeckNow 케이블로 바꿔, PC 의 모든 소리를 이 태블릿에서 듣습니다 (PC 스피커는 조용해짐). 모드를 바꾸거나 PC 의 DeckNow 를 끄면 원래 장치로 돌아갑니다."
+            "speaker" -> "PC 의 Windows 기본 재생 장치를 DeckNow 케이블로 바꿔, PC 의 모든 소리를 이 기기에서 듣습니다 (PC 스피커는 조용해짐). 모드를 바꾸거나 PC 의 DeckNow 를 끄면 원래 장치로 돌아갑니다."
             else -> if (installed) "DeckNow 마이크를 쓰지 않습니다." else "먼저 위에서 가상 케이블을 설치하세요."
         }, fontSize = 12.sp, color = TextSub, modifier = Modifier.padding(top = 6.dp))
         if (mode == "speaker") Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(if (PcAudio.on) "태블릿에서 PC 소리 재생 중" else "태블릿에서 듣고 있지 않음", fontSize = 13.sp, modifier = Modifier.weight(1f), color = if (PcAudio.on) Good else Warn)
+            Text(if (PcAudio.on) "이 기기에서 PC 소리 재생 중" else "이 기기에서 듣고 있지 않음", fontSize = 13.sp, modifier = Modifier.weight(1f), color = if (PcAudio.on) Good else Warn)
             TextButton(onClick = { PcAudio.toggle() }) { Text(if (PcAudio.on) "멈추기" else "듣기") }
         }
         s.optJSONObject("defaults")?.let { d ->

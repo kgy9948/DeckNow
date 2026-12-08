@@ -25,7 +25,7 @@ public sealed class VirtualDisplayForm : ThemedForm
         var flow = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, Padding = new Padding(14), AutoScroll = true };
         flow.Controls.Add(new Label
         {
-            Text = "실제 모니터가 없어도 Windows 에 화면을 하나 더 만들어, 태블릿의 '미니 모니터'로 띄워 쓸 수 있습니다.\n" +
+            Text = "실제 모니터가 없어도 Windows 에 화면을 하나 더 만들어, 폰/태블릿의 '미니 모니터'로 띄워 쓸 수 있습니다.\n" +
                    $"드라이버: Virtual Display Driver {VirtualDisplay.DriverVersion} (MIT, github.com/VirtualDrivers). 설치·제거에만 관리자 권한이 필요합니다.",
             AutoSize = true, MaximumSize = new Size(560, 0), ForeColor = Sub, Margin = new Padding(3, 3, 3, 10)
         });

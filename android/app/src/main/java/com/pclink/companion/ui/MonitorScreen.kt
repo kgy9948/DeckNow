@@ -69,9 +69,9 @@ import kotlinx.coroutines.launch
  * ───────────────────────────────────────────────────────────── */
 
 enum class ViewMode(val label: String, val desc: String) {
-    Fit("태블릿에 맞춤", "PC 화면 전체가 보이게 맞춥니다 (남는 곳은 검은 띠)."),
-    Fill("꽉 채우기 (잘림)", "비율을 지키며 태블릿 화면을 꽉 채웁니다. PC 화면과 비율이 다르면 가장자리가 조금 잘립니다."),
-    Stretch("늘려 채우기", "잘리는 곳 없이 태블릿 화면 전체에 맞춰 늘립니다 (비율이 조금 달라짐)."),
+    Fit("이 기기에 맞춤", "PC 화면 전체가 보이게 맞춥니다 (남는 곳은 검은 띠)."),
+    Fill("꽉 채우기 (잘림)", "비율을 지키며 이 기기 화면을 꽉 채웁니다. PC 화면과 비율이 다르면 가장자리가 조금 잘립니다."),
+    Stretch("늘려 채우기", "잘리는 곳 없이 기기 화면 전체에 맞춰 늘립니다 (비율이 조금 달라짐)."),
     Small("작은 창", "작은 창으로 띄워 두고 다른 탭(덱·믹서 등)을 쓰는 동안에도 계속 보입니다.")
 }
 
@@ -543,7 +543,7 @@ fun MonitorScreen(openTab: (String) -> Unit = {}) {
             pick(i)
             m.mode = ViewMode.Fit; m.control = true; m.layout = MultiLayout.Single; m.save()
             UiPrefs.immersive = true; bars = true
-            toast.show("${i + 1}번 모니터를 이 태블릿에 띄웠습니다 (터치로 조작)")
+            toast.show("${i + 1}번 모니터를 이 기기에 띄웠습니다 (터치로 조작)")
             return
         }
         busy = "보조 모니터 준비 중…"
@@ -610,7 +610,7 @@ fun MonitorScreen(openTab: (String) -> Unit = {}) {
                         trailingIcon = { Icon(Icons.Filled.ArrowDropDown, "방식 고르기", Modifier.size(22.dp).clickable { menu = true }) }
                     )
                     DropdownMenu(menu, { menu = false }) {
-                        DropdownMenuItem(text = { Text("새 가상 모니터 만들기 (태블릿 해상도, PC ${mapOf("right" to "오른쪽", "left" to "왼쪽", "above" to "위", "below" to "아래")[m.secPos]})") },
+                        DropdownMenuItem(text = { Text("새 가상 모니터 만들기 (이 기기 해상도, PC ${mapOf("right" to "오른쪽", "left" to "왼쪽", "above" to "위", "below" to "아래")[m.secPos]})") },
                             leadingIcon = { RadioButton(m.secTarget.isEmpty(), null) }, onClick = { m.secTarget = ""; m.save(); menu = false })
                         monitors.forEachIndexed { i, mo ->
                             if (mo.optBoolean("virtual")) return@forEachIndexed
@@ -829,7 +829,7 @@ fun VirtualDisplayPanel(onChanged: (String?) -> Unit, modifier: Modifier = Modif
     }
 
             Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("모니터가 없어도 PC에 화면을 하나 더 만들어, 이 태블릿을 보조 모니터처럼 씁니다. 만든 화면은 위의 모니터 목록에 '가상'으로 나타납니다.", color = TextSub, fontSize = 13.sp)
+                Text("모니터가 없어도 PC에 화면을 하나 더 만들어, 이 기기를 보조 모니터처럼 씁니다. 만든 화면은 위의 모니터 목록에 '가상'으로 나타납니다.", color = TextSub, fontSize = 13.sp)
                 val s = st
                 when {
                     s == null -> CircularProgressIndicator()
@@ -848,7 +848,7 @@ fun VirtualDisplayPanel(onChanged: (String?) -> Unit, modifier: Modifier = Modif
                         Text("새 가상 모니터", fontWeight = FontWeight.SemiBold)
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             choices.forEachIndexed { i, (w, h) ->
-                                FilterChip(selected = res == i, onClick = { res = i }, label = { Text((if (i == 0) "이 태블릿 " else "") + "$w×$h") })
+                                FilterChip(selected = res == i, onClick = { res = i }, label = { Text((if (i == 0) "이 기기 " else "") + "$w×$h") })
                             }
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -903,7 +903,7 @@ fun VirtualDisplayPanel(onChanged: (String?) -> Unit, modifier: Modifier = Modif
                             }
                             Switch(pol.optBoolean("offOnExit", true), { setPol("offOnExit=$it") })
                         }
-                        Text("태블릿을 안 쓰면 끄기", fontSize = 13.sp)
+                        Text("이 기기를 안 쓰면 끄기", fontSize = 13.sp)
                         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf(0 to "끄지 않음", 5 to "5분", 15 to "15분", 30 to "30분", 60 to "1시간").forEach { (mn, l) ->
                                 FilterChip(pol.optInt("idleOffMinutes") == mn, { setPol("idleOffMinutes=$mn") }, label = { Text(l) })

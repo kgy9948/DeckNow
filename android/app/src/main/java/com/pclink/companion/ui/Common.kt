@@ -15,6 +15,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -43,35 +46,48 @@ fun SectionCard(title: String? = null, modifier: Modifier = Modifier, trailing: 
 fun PageTitle(title: String, sub: String? = null, actions: @Composable RowScope.() -> Unit = {}) {
     val t = Themes.cur
     val bar = TitleBarBrush
+    // 폰: 세로(좁음)면 버튼 줄을 제목 아래로 내리고 옆으로 밀어 보게, 가로(낮음)면 제목을 작게 · 설명은 한 줄
+    val narrow = isNarrow(); val short = isShort()
+    val subLines = if (short) 1 else if (narrow) 3 else Int.MAX_VALUE
+    @Composable fun ActionsBelow() {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp), content = actions)
+    }
     if (bar == null) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
-            Column(Modifier.weight(1f)) {
-                Text(title, fontSize = 24.sp, fontWeight = FontWeight.Bold, color = TextMain)
-                if (sub != null) Text(sub, fontSize = 13.sp, color = TextSub)
+        Column(Modifier.fillMaxWidth().padding(bottom = if (short) 6.dp else 12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.weight(1f)) {
+                    Text(title, fontSize = if (short || narrow) 20.sp else 24.sp, fontWeight = FontWeight.Bold, color = TextMain)
+                    if (sub != null) Text(sub, fontSize = if (narrow) 12.sp else 13.sp, color = TextSub, maxLines = subLines, overflow = TextOverflow.Ellipsis)
+                }
+                if (!narrow) actions()
             }
-            actions()
+            if (narrow) ActionsBelow()
         }
         return
     }
     // XP 캡션 · 7 에어로 · 우분투 헤더바 · 맥 제목 막대
     val shape = when (t.chrome) { Chrome.XP -> RoundedCornerShape(10.dp, 10.dp, 3.dp, 3.dp); else -> RoundedCornerShape(t.cardRadius) }
     val darkBar = t.chrome == Chrome.XP || t.chrome == Chrome.Ubuntu
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth().padding(bottom = 14.dp).clip(shape).background(bar, shape)
-            .then(if (t.chrome == Chrome.Win7) Modifier.border(1.dp, Color(0xFF7A96BC), shape) else if (t.chrome == Chrome.Mac) Modifier.border(1.dp, t.border, shape) else Modifier)
-            .padding(horizontal = 16.dp, vertical = 10.dp)
-    ) {
-        if (t.chrome == Chrome.Mac) {
-            listOf(0xFFFF5F57, 0xFFFEBC2E, 0xFF28C840).forEach { Box(Modifier.padding(end = 8.dp).size(13.dp).background(Color(it), CircleShape)) }
-            Spacer(Modifier.width(8.dp))
+    Column(Modifier.fillMaxWidth().padding(bottom = if (short) 8.dp else 14.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth().clip(shape).background(bar, shape)
+                .then(if (t.chrome == Chrome.Win7) Modifier.border(1.dp, Color(0xFF7A96BC), shape) else if (t.chrome == Chrome.Mac) Modifier.border(1.dp, t.border, shape) else Modifier)
+                .padding(horizontal = if (narrow) 12.dp else 16.dp, vertical = if (short) 6.dp else 10.dp)
+        ) {
+            if (t.chrome == Chrome.Mac) {
+                listOf(0xFFFF5F57, 0xFFFEBC2E, 0xFF28C840).forEach { Box(Modifier.padding(end = 8.dp).size(13.dp).background(Color(it), CircleShape)) }
+                Spacer(Modifier.width(8.dp))
+            }
+            Column(Modifier.weight(1f)) {
+                Text(title, fontSize = if (short || narrow) 19.sp else 22.sp, fontWeight = FontWeight.Bold, color = t.titleText,
+                    style = if (t.chrome == Chrome.XP) LocalTextStyle.current.copy(shadow = Shadow(Color(0x88000000), Offset(1.5f, 1.5f), 2f)) else LocalTextStyle.current)
+                if (sub != null) Text(sub, fontSize = if (narrow) 12.sp else 13.sp, color = if (darkBar) t.titleText.copy(alpha = 0.82f) else t.subText, maxLines = subLines, overflow = TextOverflow.Ellipsis)
+            }
+            if (!narrow) actions()
         }
-        Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 22.sp, fontWeight = FontWeight.Bold, color = t.titleText,
-                style = if (t.chrome == Chrome.XP) LocalTextStyle.current.copy(shadow = Shadow(Color(0x88000000), Offset(1.5f, 1.5f), 2f)) else LocalTextStyle.current)
-            if (sub != null) Text(sub, fontSize = 13.sp, color = if (darkBar) t.titleText.copy(alpha = 0.82f) else t.subText)
-        }
-        actions()
+        if (narrow) ActionsBelow()
     }
 }
 

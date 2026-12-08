@@ -70,7 +70,7 @@ fun GamepadScreen() {
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        PageTitle("게임패드 · 게임 스트리밍", "GNow 로 PC 게임을 태블릿에서 하고, 하드웨어 키보드·마우스·게임패드나 화면 컨트롤러로 조작합니다.") {
+        PageTitle("게임패드 · 게임 스트리밍", "GNow 로 PC 게임을 이 기기에서 하고, 하드웨어 키보드·마우스·게임패드나 화면 컨트롤러로 조작합니다.") {
             IconButton(onClick = { refresh++ }) { Icon(Icons.Filled.Refresh, "새로고침") }
         }
 
@@ -154,7 +154,7 @@ fun GamepadScreen() {
                 "2. 'GNow 에 이 PC 추가' 를 누르거나, GNow 에서 PC가 자동으로 보이면 그것을 누릅니다.",
                 "3. GNow 가 보여 주는 4자리 PIN 을 PC의 Sunshine/Apollo 웹 화면 → PIN 에 입력합니다 ('PC에서 PIN 입력 화면 열기').",
                 "4. 'Desktop' 이나 게임을 고르면 시작합니다. 해상도·주사율·비트레이트·코덱·입력은 GNow 설정에서 바꿉니다.",
-                "5. 블루투스/USB 게임패드·키보드·마우스를 태블릿에 연결하면 그대로 PC로 전달됩니다 (게임패드는 ViGEmBus 필요)."
+                "5. 블루투스/USB 게임패드·키보드·마우스를 이 기기에 연결하면 그대로 PC로 전달됩니다 (게임패드는 ViGEmBus 필요)."
             ).forEach { Text(it, fontSize = 14.sp, modifier = Modifier.padding(vertical = 3.dp)) }
         }
     }

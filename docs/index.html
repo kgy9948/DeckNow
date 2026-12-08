@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>DeckNow — 태블릿을 PC의 컨트롤 데크로</title>
-<meta name="description" content="안드로이드 태블릿 · 폰을 스트림 덱, PC 상태 모니터, 볼륨 믹서, 리모컨, 미니 모니터로 바꿔 주는 Windows 컴패니언 앱. 태블릿이 없으면 PC 보조 모니터를 덱으로.">
+<title>DeckNow — 폰 · 태블릿을 PC의 컨트롤 데크로</title>
+<meta name="description" content="안드로이드 폰 · 태블릿을 스트림 덱, PC 상태 모니터, 볼륨 믹서, 리모컨, 미니 모니터로 바꿔 주는 Windows 컴패니언 앱. 태블릿이 없으면 PC 보조 모니터를 덱으로.">
 <meta property="og:title" content="DeckNow — turn a tablet into your PC's control deck">
 <meta property="og:description" content="Stream deck · PC stats · mixer · remote · mini monitor · files · sub-monitor mode">
 <meta property="og:image" content="https://kgy9948.github.io/DeckNow/images/tab_deck.png">
@@ -215,6 +215,9 @@ h2{font-size:clamp(28px,3.5vw,42px);letter-spacing:-.035em;line-height:1.18;marg
 @media(max-width:860px){.diag{grid-template-columns:1fr}.link{height:auto;padding:16px 30%}}
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 @media(max-width:860px){.cols{grid-template-columns:1fr}}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:18px}
+@media(max-width:1000px){.cols3{grid-template-columns:1fr}}
+.cols3 .card h3{margin-top:0}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px}
 .card h3{margin:0 0 14px}
 ol.steps{list-style:none;padding:0;margin:0;counter-reset:i}
@@ -353,7 +356,7 @@ nav.top .links a.kon{box-shadow:inset 0 -2px 0 currentColor}
 <header class="hero"><div class="wrap">
   <div>
     <span class="pill"><b data-ver>NEW</b><span lang="ko">Windows 10 · 11 + Android 8.0 이상</span><span lang="en">Windows 10 · 11 + Android 8.0+</span></span>
-    <h1><span lang="ko"><span class="k">태블릿을</span><br><span class="g">PC의 컨트롤 데크</span><span class="k">로.</span></span><span lang="en">Your tablet,<br>now a <span class="g">control deck</span><br>for your PC.</span></h1>
+    <h1><span lang="ko"><span class="k">폰 · 태블릿을</span><br><span class="g">PC의 컨트롤 데크</span><span class="k">로.</span></span><span lang="en">Your phone or tablet,<br>now a <span class="g">control deck</span><br>for your PC.</span></h1>
     <p class="lead"><span lang="ko">DeckNow는 안드로이드 태블릿이나 폰을 <b>스트림 덱 · PC 상태 모니터 · 볼륨 믹서 · 리모컨 · 미니 모니터</b>로 바꿔 주는 Windows 컴패니언 앱입니다. 태블릿이 없으면 PC의 보조 모니터를 그대로 덱으로 씁니다.</span><span lang="en">DeckNow is a Windows companion app that turns an Android tablet or phone into a <b>stream deck, PC stats monitor, volume mixer, remote and mini monitor</b>. No tablet? It turns a secondary monitor into the deck instead.</span></p>
     <div class="cta">
       <a class="btn primary" data-asset="setup" href="https://github.com/kgy9948/DeckNow/releases/latest">⬇ <span lang="ko">Windows 설치 프로그램</span><span lang="en">Windows installer</span></a>
@@ -380,8 +383,8 @@ nav.top .links a.kon{box-shadow:inset 0 -2px 0 currentColor}
 
 <section id="tools"><div class="wrap">
   <div class="kicker">One app, many tools</div>
-  <h2><span lang="ko">책상 위 태블릿 하나로 하는 일</span><span lang="en">What one tablet on your desk can do</span></h2>
-  <p class="sub"><span lang="ko">PC에 DeckNow를, 태블릿에 앱을 깔고 PIN 한 번만 입력하면 됩니다. 메뉴는 꾹 눌러 순서를 바꾸거나 숨길 수 있습니다.</span><span lang="en">Install DeckNow on the PC and the app on the tablet, then enter a PIN once. Long-press any menu to reorder or hide it.</span></p>
+  <h2><span lang="ko">책상 위 폰 · 태블릿 하나로 하는 일</span><span lang="en">What one phone or tablet on your desk can do</span></h2>
+  <p class="sub"><span lang="ko">PC에 DeckNow를, 폰이나 태블릿에 앱을 깔고 PIN 한 번만 입력하면 됩니다. 폰은 세로 · 가로 모두 되고, 메뉴는 꾹 눌러 순서를 바꾸거나 숨길 수 있습니다.</span><span lang="en">Install DeckNow on the PC and the app on your phone or tablet, then enter a PIN once. Phones work upright or sideways, and you can long-press any menu to reorder or hide it.</span></p>
   <div class="show">
     <div class="toolist" id="toolist" role="tablist"></div>
     <div><div class="frame"><img id="toolImg" src="images/tab_deck.png" alt="" width="1600" height="1000"></div><p class="cap" id="toolCap"></p><p class="shotnote"><span lang="ko">스크린샷은 한국어 화면입니다. 앱은 한국어 / English를 지원합니다.</span><span lang="en">Screenshots show the Korean UI; the app speaks Korean and English.</span></p></div>
@@ -435,11 +438,41 @@ nav.top .links a.kon{box-shadow:inset 0 -2px 0 currentColor}
   </div>
   <table class="wtable">
     <tr><th><span lang="ko">시계 · 밴드</span><span lang="en">Watch / band</span></th><th><span lang="ko">DeckNow</span><span lang="en">DeckNow</span></th></tr>
-    <tr><td>Wear OS 3+</td><td><span lang="ko">✅ 지원 — Galaxy Watch 4 이후, Pixel Watch, Xiaomi Watch 2 / 2 Pro, TicWatch 등</span><span lang="en">✅ Supported: Galaxy Watch 4 and later, Pixel Watch, Xiaomi Watch 2 / 2 Pro, TicWatch and others</span></td></tr>
-    <tr><td>Xiaomi Watch S3 · S4 · S5, Redmi Watch 5 · 6</td><td><span lang="ko">🧪 Xiaomi Vela 앱 준비 중 (PC 직접 연결). Xiaomi 의 Vela 에뮬레이터에서 시험했고 실제 시계는 아직입니다. Xiaomi 는 개발자 설치를 Watch S4 에서만 안내합니다.</span><span lang="en">🧪 Xiaomi Vela app in progress (direct to PC). Tested on Xiaomi's Vela emulator, not yet on a real watch; Xiaomi documents developer installs only for Watch S4.</span></td></tr>
-    <tr><td>Xiaomi Smart Band 8 Pro · 9 · 10</td><td><span lang="ko">🧪 미리보기 — 밴드 앱은 인터넷을 못 써서 Mi Fitness 를 거쳐 폰의 DeckNow 앱 → PC 로 갑니다. 실제 Band 10 + Galaxy 폰에서 동작을 확인했습니다. 배포 파일은 아직 없고, 폰 쪽은 Xiaomi SDK 파일을 넣어 직접 빌드합니다.</span><span lang="en">🧪 Preview: band apps get no network, so it goes through Mi Fitness → the DeckNow phone app → the PC. Works on a real Band 10 with a Galaxy phone. No ready-made files yet; the phone side needs Xiaomi's SDK file (build it yourself).</span></td></tr>
+    <tr><td>Wear OS 3+</td><td><span lang="ko">✅ <code>DeckNow-Wear-&lt;버전&gt;.apk</code> — Galaxy Watch 4 이후, Pixel Watch, Xiaomi Watch 2 / 2 Pro, TicWatch 등</span><span lang="en">✅ <code>DeckNow-Wear-&lt;version&gt;.apk</code>: Galaxy Watch 4 and later, Pixel Watch, Xiaomi Watch 2 / 2 Pro, TicWatch and others</span></td></tr>
+    <tr><td>Xiaomi Watch S3 · S4 · S5, Redmi Watch 5 · 6</td><td><span lang="ko">🧪 미리보기 — <code>DeckNow-Watch-&lt;버전&gt;.rpk</code> (PC 직접 연결). Xiaomi 의 Vela 에뮬레이터에서 시험했고 실제 시계는 아직입니다.</span><span lang="en">🧪 Preview: <code>DeckNow-Watch-&lt;version&gt;.rpk</code> (direct to PC). Tested on Xiaomi's Vela emulator, not yet on a real watch.</span></td></tr>
+    <tr><td>Xiaomi Smart Band 8 Pro · 9 · 10</td><td><span lang="ko">✅ <code>DeckNow-Band-&lt;버전&gt;.rpk</code> — 밴드 앱은 인터넷을 못 써서 Mi Fitness 를 거쳐 폰의 DeckNow 앱 → PC 로 갑니다. 실제 Band 10 + Galaxy 폰에서 동작을 확인했습니다.</span><span lang="en">✅ <code>DeckNow-Band-&lt;version&gt;.rpk</code>: band apps get no network, so it goes through Mi Fitness → the DeckNow phone app → the PC. Works on a real Band 10 with a Galaxy phone.</span></td></tr>
     <tr><td>Mi Band 7 <span lang="ko">이하</span><span lang="en">and older</span>, Mi Watch Color · S1 · Lite</td><td><span lang="ko">❌ 서드파티 앱을 설치할 수 없는 기기라 불가능합니다.</span><span lang="en">❌ Not possible: these devices don't accept third-party apps.</span></td></tr>
   </table>
+  <h3 id="wrist" style="margin-top:40px"><span lang="ko">시계 · 밴드에 설치하고 페어링하기</span><span lang="en">Install on a watch or band, then pair</span></h3>
+  <p class="sub"><span lang="ko">시계 · 밴드 파일도 <a href="https://github.com/kgy9948/DeckNow/releases/latest">Releases</a>에 있습니다. 폰 앱 › 설정 › <b>워치 · 밴드</b>에도 같은 안내와 받기 버튼이 있습니다.</span><span lang="en">The watch and band files are on <a href="https://github.com/kgy9948/DeckNow/releases/latest">Releases</a> too. The phone app has the same guide and a download button under Settings › <b>Watch · band</b>.</span></p>
+  <div class="cols3">
+    <div class="card">
+      <h3>⌚ Wear OS</h3>
+      <ol class="steps">
+        <li><b><span lang="ko">받기</span><span lang="en">Download</span></b><span lang="ko"><code>DeckNow-Wear-&lt;버전&gt;.apk</code></span><span lang="en"><code>DeckNow-Wear-&lt;version&gt;.apk</code></span></li>
+        <li><b><span lang="ko">설치</span><span lang="en">Install</span></b><span lang="ko">시계 › 설정 › 개발자 옵션에서 'ADB 디버깅' · '무선 디버깅'을 켜고, PC 에서 <code>adb connect &lt;시계 주소&gt;</code> → <code>adb install DeckNow-Wear-&lt;버전&gt;.apk</code>.</span><span lang="en">On the watch turn on Settings › Developer options › 'ADB debugging' and 'Wireless debugging', then on the PC run <code>adb connect &lt;watch address&gt;</code> → <code>adb install DeckNow-Wear-&lt;version&gt;.apk</code>.</span></li>
+        <li><b><span lang="ko">페어링 (PC 직접)</span><span lang="en">Pair (direct)</span></b><span lang="ko">시계의 DeckNow › 연결 › PC 고르기 → PC 의 DeckNow 창에 나온 6자리 PIN. 시계와 PC 가 같은 Wi-Fi 여야 합니다.</span><span lang="en">DeckNow on the watch › Connection › pick the PC → the 6-digit PIN from the PC's DeckNow window. Same Wi-Fi as the PC.</span></li>
+        <li><b><span lang="ko">또는 폰 경유</span><span lang="en">Or through the phone</span></b><span lang="ko">폰의 DeckNow 가 PC 에 연결되어 있으면 시계는 PIN 없이 블루투스로 폰을 거쳐 그 PC 를 씁니다. '자동'은 직접 → 폰 순서.</span><span lang="en">If DeckNow on your phone is paired with the PC, the watch uses that PC through the phone over Bluetooth, no PIN. 'Auto' tries direct first, then the phone.</span></li>
+      </ol>
+    </div>
+    <div class="card">
+      <h3>📿 <span lang="ko">샤오미 스마트 밴드</span><span lang="en">Xiaomi Smart Band</span></h3>
+      <ol class="steps">
+        <li><b><span lang="ko">받기</span><span lang="en">Download</span></b><span lang="ko"><code>DeckNow-Band-&lt;버전&gt;.rpk</code> (밴드 8 Pro · 9 · 9 Pro · 10)</span><span lang="en"><code>DeckNow-Band-&lt;version&gt;.rpk</code> (Band 8 Pro · 9 · 9 Pro · 10)</span></li>
+        <li><b><span lang="ko">설치</span><span lang="en">Install</span></b><span lang="ko">Mi Fitness 에 연결된 밴드에 AstroBox 같은 설치 도구로 넣습니다 (샤오미 스토어에는 없습니다).</span><span lang="en">Put it on a band connected to Mi Fitness with an install tool such as AstroBox (it isn't in Xiaomi's store).</span></li>
+        <li><b><span lang="ko">페어링</span><span lang="en">Pair</span></b><span lang="ko">밴드에는 PIN 이 없습니다. 폰의 DeckNow 를 PC 에 연결해 두면 밴드가 <b>Mi Fitness → 폰 → PC</b> 로 이어집니다. 처음 한 번 Mi Fitness 가 기기 권한을 묻습니다.</span><span lang="en">The band has no PIN. Pair DeckNow on your phone with the PC and the band goes <b>Mi Fitness → phone → PC</b>. Mi Fitness asks for the device permission the first time.</span></li>
+        <li><b><span lang="ko">쓸 때</span><span lang="en">While using it</span></b><span lang="ko">폰의 DeckNow 앱이 켜져 있어야 합니다 (릴리스 APK 에 밴드 연결이 들어 있습니다).</span><span lang="en">Keep the DeckNow phone app running (the release APK includes the band bridge).</span></li>
+      </ol>
+    </div>
+    <div class="card">
+      <h3>⌚ <span lang="ko">샤오미 워치 (Vela)</span><span lang="en">Xiaomi watch (Vela)</span></h3>
+      <ol class="steps">
+        <li><b><span lang="ko">받기</span><span lang="en">Download</span></b><span lang="ko"><code>DeckNow-Watch-&lt;버전&gt;.rpk</code> (Watch S3 · S4 · S5, Redmi Watch 5 · 6)</span><span lang="en"><code>DeckNow-Watch-&lt;version&gt;.rpk</code> (Watch S3 · S4 · S5, Redmi Watch 5 · 6)</span></li>
+        <li><b><span lang="ko">설치</span><span lang="en">Install</span></b><span lang="ko">AIoT-IDE(Watch S4) 나 AstroBox 같은 설치 도구로 넣습니다.</span><span lang="en">Use AIoT-IDE (Watch S4) or an install tool such as AstroBox.</span></li>
+        <li><b><span lang="ko">페어링</span><span lang="en">Pair</span></b><span lang="ko">시계의 DeckNow › 연결 › PC 주소(예: 192.168.0.10) → PC 의 DeckNow 창에 나온 6자리 PIN. 같은 Wi-Fi 여야 합니다.</span><span lang="en">DeckNow on the watch › Connection › the PC's address (e.g. 192.168.0.10) → the 6-digit PIN from the PC's DeckNow window. Same Wi-Fi.</span></li>
+      </ol>
+    </div>
+  </div>
 </div></section>
 
 <section id="themes"><div class="wrap">
@@ -458,11 +491,11 @@ nav.top .links a.kon{box-shadow:inset 0 -2px 0 currentColor}
 <section id="connect"><div class="wrap">
   <div class="kicker">How it connects</div>
   <h2><span lang="ko">PIN 한 번, 그다음부턴 알아서</span><span lang="en">One PIN, then it just connects</span></h2>
-  <p class="sub"><span lang="ko">PC와 태블릿이 같은 Wi-Fi에 있으면 목록에 PC가 바로 뜹니다. 폰에서 PC 를 고르면 PC 에 PIN 과 함께 알림이 뜹니다. 밖에서는 Tailscale · ZeroTier 같은 VPN 주소로 자동 전환하고, PC가 꺼져 있으면 Wake-on-LAN으로 깨웁니다.</span><span lang="en">On the same Wi-Fi the PC shows up in the list right away. Pick the PC on your phone and the PC pops up a notification with the PIN. Away from home it switches to a VPN address (Tailscale, ZeroTier), and it can wake a sleeping PC with Wake-on-LAN.</span></p>
+  <p class="sub"><span lang="ko">PC와 폰 · 태블릿이 같은 Wi-Fi에 있으면 목록에 PC가 바로 뜹니다. 폰에서 PC 를 고르면 PC 에 PIN 과 함께 알림이 뜹니다. 밖에서는 Tailscale · ZeroTier 같은 VPN 주소로 자동 전환하고, PC가 꺼져 있으면 Wake-on-LAN으로 깨웁니다.</span><span lang="en">On the same Wi-Fi the PC shows up in the list right away. Pick the PC on your phone and the PC pops up a notification with the PIN. Away from home it switches to a VPN address (Tailscale, ZeroTier), and it can wake a sleeping PC with Wake-on-LAN.</span></p>
   <div class="diag">
     <div class="node reveal"><span class="tag">WINDOWS PC</span><h4>DeckNow.exe</h4><p><span lang="ko">단축키 · 앱 실행 · 볼륨 · 센서 값 · 화면 인코딩(NVENC · AMF · QSV) · 파일 · 클립보드. 트레이에 상주.</span><span lang="en">Hotkeys, app launching, volume, sensors, screen encoding (NVENC · AMF · QSV), files and clipboard. Lives in the tray.</span></p></div>
     <div class="link"><div class="wire"></div><small><span lang="ko">LAN ↔ VPN 자동 전환 · PIN 페어링</span><span lang="en">auto LAN ↔ VPN · PIN pairing</span></small><div class="wire rev"></div></div>
-    <div class="node reveal"><span class="tag">ANDROID 8.0+</span><h4><span lang="ko">DeckNow 앱</span><span lang="en">DeckNow app</span></h4><p><span lang="ko">태블릿 · 폰 모두. 언어 · 테마 · 메뉴 · 성능 프리셋을 처음 켤 때 안내합니다.</span><span lang="en">Tablets and phones. First launch walks you through language, theme, menus and performance preset.</span></p></div>
+    <div class="node reveal"><span class="tag">ANDROID 8.0+</span><h4><span lang="ko">DeckNow 앱</span><span lang="en">DeckNow app</span></h4><p><span lang="ko">폰 · 태블릿 모두 (폰은 세로 화면도). 언어 · 테마 · 메뉴 · 성능 프리셋을 처음 켤 때 안내합니다.</span><span lang="en">Phones and tablets (phones upright too). First launch walks you through language, theme, menus and performance preset.</span></p></div>
   </div>
   <div class="feat3" style="margin-top:24px">
     <div class="mini reveal"><b>🎬 <span lang="ko">ReNow 연동</span><span lang="en">ReNow link</span></b><span lang="ko">리플레이 저장 · 클립 재생 · 녹음 믹서를 태블릿 '클립' 탭에서.</span><span lang="en">Save replays, play clips and mix audio from the tablet's Clips tab.</span></div>
@@ -475,14 +508,14 @@ nav.top .links a.kon{box-shadow:inset 0 -2px 0 currentColor}
 <section id="install"><div class="wrap">
   <div class="kicker">Install</div>
   <h2><span lang="ko">설치</span><span lang="en">Install</span></h2>
-  <p class="sub"><span lang="ko">모든 파일은 <a href="https://github.com/kgy9948/DeckNow/releases/latest">Releases</a>에 있습니다. 설치 프로그램에는 DeckNow · ReNow(선택) · 태블릿 APK가 함께 들어 있습니다.</span><span lang="en">Everything is on <a href="https://github.com/kgy9948/DeckNow/releases/latest">Releases</a>. The installer bundles DeckNow, ReNow (optional) and the tablet APK.</span></p>
+  <p class="sub"><span lang="ko">모든 파일은 <a href="https://github.com/kgy9948/DeckNow/releases/latest">Releases</a>에 있습니다. 설치 프로그램에는 DeckNow · ReNow(선택) · 폰/태블릿 APK가 함께 들어 있고, 시계 · 밴드 파일은 <a href="#wrist">따로</a> 있습니다.</span><span lang="en">Everything is on <a href="https://github.com/kgy9948/DeckNow/releases/latest">Releases</a>. The installer bundles DeckNow, ReNow (optional) and the phone/tablet APK; the watch and band files are <a href="#wrist">separate</a>.</span></p>
   <div class="cols">
     <div class="card">
       <h3><span lang="ko">순서</span><span lang="en">Steps</span></h3>
       <ol class="steps">
         <li><b><span lang="ko">PC에 DeckNow 설치</span><span lang="en">Install DeckNow on the PC</span></b><span lang="ko"><code>DeckNow-&lt;버전&gt;-Setup.exe</code> 실행 → '나만'(관리자 권한 없이) 또는 '모든 사용자'. 설치 없이 쓰려면 <code>Portable.zip</code>을 풀고 <code>DeckNow.exe</code>.</span><span lang="en">Run <code>DeckNow-&lt;version&gt;-Setup.exe</code> → "Just me" (no admin) or "All users". No install? Extract <code>Portable.zip</code> and run <code>DeckNow.exe</code>.</span></li>
-        <li><b><span lang="ko">초기 설정 따라가기</span><span lang="en">Follow the setup wizard</span></b><span lang="ko">처음 켜면 언어 · 테마 → 방화벽 허용 → ReNow 설치 → Windows 시작 시 실행 → 태블릿 연결(PIN)을 차례로 안내합니다.</span><span lang="en">Language and theme → firewall → ReNow → start with Windows → tablet pairing (PIN), one step at a time.</span></li>
-        <li><b><span lang="ko">태블릿에 앱 설치</span><span lang="en">Install the tablet app</span></b><span lang="ko"><code>DeckNow-&lt;버전&gt;.apk</code>를 옮겨 설치합니다 ('출처를 알 수 없는 앱' 허용이 필요할 수 있습니다).</span><span lang="en">Copy <code>DeckNow-&lt;version&gt;.apk</code> over and install it (you may need to allow "unknown apps").</span></li>
+        <li><b><span lang="ko">초기 설정 따라가기</span><span lang="en">Follow the setup wizard</span></b><span lang="ko">처음 켜면 언어 · 테마 → 방화벽 허용 → ReNow 설치 → Windows 시작 시 실행 → 폰/태블릿 연결(PIN)을 차례로 안내합니다.</span><span lang="en">Language and theme → firewall → ReNow → start with Windows → phone/tablet pairing (PIN), one step at a time.</span></li>
+        <li><b><span lang="ko">폰 · 태블릿에 앱 설치</span><span lang="en">Install the phone/tablet app</span></b><span lang="ko"><code>DeckNow-&lt;버전&gt;.apk</code>를 옮겨 설치합니다 ('출처를 알 수 없는 앱' 허용이 필요할 수 있습니다).</span><span lang="en">Copy <code>DeckNow-&lt;version&gt;.apk</code> over and install it (you may need to allow "unknown apps").</span></li>
         <li><b><span lang="ko">PIN 입력</span><span lang="en">Enter the PIN</span></b><span lang="ko">앱에서 PC를 고르고 DeckNow 창에 보이는 PIN을 넣으면 끝.</span><span lang="en">Pick your PC in the app and type the PIN shown in the DeckNow window. Done.</span></li>
       </ol>
       <div class="note"><span lang="ko">Windows SmartScreen이 막으면 <b>추가 정보 → 실행</b>. 코드 서명 인증서가 없는 개인 프로젝트입니다. 방화벽 창이 뜨면 '개인 네트워크'에서 허용하세요.</span><span lang="en">If SmartScreen blocks it, click <b>More info → Run anyway</b> (a personal project without a code-signing certificate). Allow it on private networks when the firewall asks.</span></div>
@@ -492,7 +525,7 @@ nav.top .links a.kon{box-shadow:inset 0 -2px 0 currentColor}
       <ul class="req">
         <li><span lang="ko">Windows 10 (1903 이상) 또는 Windows 11, 64비트</span><span lang="en">Windows 10 (1903+) or Windows 11, 64-bit</span></li>
         <li><span lang="ko">Android 8.0 이상 태블릿 또는 폰</span><span lang="en">An Android 8.0+ tablet or phone</span></li>
-        <li><span lang="ko">PC와 태블릿이 같은 Wi-Fi / 공유기 — 또는 Tailscale 같은 VPN</span><span lang="en">PC and tablet on the same Wi-Fi / router, or a VPN such as Tailscale</span></li>
+        <li><span lang="ko">PC와 폰 · 태블릿이 같은 Wi-Fi / 공유기 — 또는 Tailscale 같은 VPN</span><span lang="en">PC and phone/tablet on the same Wi-Fi / router, or a VPN such as Tailscale</span></li>
         <li><span lang="ko">미니 모니터 · 녹화: FFmpeg (ReNow › 일반 › 자동 다운로드 한 번이면 DeckNow도 같이 씁니다)</span><span lang="en">Mini monitor and recording: FFmpeg (ReNow › General › Auto download once, and DeckNow uses it too)</span></li>
         <li><span lang="ko">게임 스트리밍(선택): PC에 Sunshine 또는 Apollo</span><span lang="en">Game streaming (optional): Sunshine or Apollo on the PC</span></li>
       </ul>

@@ -47,7 +47,7 @@ fun DeckPresetDialog(current: JSONObject?, onDismiss: () -> Unit) {
             Column(Modifier.widthIn(min = 560.dp).verticalScroll(rememberScrollState())) {
                 Opt(DeckSource.mode == "pc", "PC 공용 덱", "여러 기기가 같은 덱을 씁니다. PC 의 덱 편집기에서 여는 기본 덱입니다.") { pick("pc") }
                 Opt(DeckSource.mode == "device", "이 기기 전용 (PC 에 저장)", "'기기 · ${DeckSource.deviceName}' 프리셋을 씁니다. 처음엔 공용 덱을 복사해 만들고, PC 에서도 편집할 수 있습니다.") { pick("device") }
-                Opt(DeckSource.mode == "local", "이 태블릿에만 저장", "PC 에 저장하지 않습니다. 다른 PC 에 연결해도 같은 덱을 씁니다 (PC 덱 편집기에는 보이지 않음).") { pick("local") }
+                Opt(DeckSource.mode == "local", "이 기기에만 저장", "PC 에 저장하지 않습니다. 다른 PC 에 연결해도 같은 덱을 씁니다 (PC 덱 편집기에는 보이지 않음).") { pick("local") }
 
                 Text("PC 에 저장된 프리셋", color = TextSub, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp))
                 val profiles = status?.optJSONArray("profiles")?.objects()?.filter { it.optString("name").isNotEmpty() } ?: emptyList()

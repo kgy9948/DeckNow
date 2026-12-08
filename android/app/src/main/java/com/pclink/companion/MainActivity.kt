@@ -103,6 +103,7 @@ object UiPrefs {
         navMode = NavMode.entries.firstOrNull { it.name == p.getString("navMode", null) } ?: NavMode.Pinned
         side = MenuSide.entries.firstOrNull { it.name == p.getString("menuSide", null) } ?: MenuSide.Left
         fabX = p.getFloat("fabX", 0.02f); fabY = p.getFloat("fabY", 0.86f); handle = p.getFloat("handle", 0.5f)
+        phoneOrientation = p.getString("phoneOrientation", "auto") ?: "auto"
         loadTabs()
     }
     fun setNav(m: NavMode) { navMode = m; p.edit().putString("navMode", m.name).apply() }
@@ -110,6 +111,11 @@ object UiPrefs {
     fun saveFab() { p.edit().putFloat("fabX", fabX).putFloat("fabY", fabY).apply() }
     fun saveHandle() { p.edit().putFloat("handle", handle).apply() }
     fun lastTab(): String? = p.getString("lastTab", null)
+    /** 앱이 튕기면 다음 실행은 마지막 탭이 아니라 처음 화면에서 (같은 탭에서 다시 튕기지 않게) */
+    fun forgetTabNow() { if (::p.isInitialized) p.edit().remove("lastTab").commit() }
+    /** 폰의 화면 방향: auto(돌리는 대로) · portrait · landscape. 태블릿은 늘 가로 */
+    var phoneOrientation by mutableStateOf("auto")
+    fun choosePhoneOrientation(v: String) { phoneOrientation = v; p.edit().putString("phoneOrientation", v).apply() }
     fun saveTab(t: Tab) { p.edit().putString("lastTab", t.name).apply() }
 
     // ── 메뉴 순서 · 숨기기 (메뉴 버튼을 꾹 눌러 바꿈) ──
@@ -158,10 +164,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // 튕기면 마지막 탭을 잊는다 → 다시 켜도 같은 화면에서 또 튕기지 않음
+        val prev = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { th, e -> try { UiPrefs.forgetTabNow() } catch (_: Throwable) {}; prev?.uncaughtException(th, e) }
         PcClient.init(applicationContext)
         I18n.init(applicationContext)
         Themes.init(applicationContext)
         UiPrefs.init(applicationContext)
+        applyOrientation()
         DisplayPrefs.init(applicationContext)
         MonitorPrefs.init(applicationContext)
         Experiments.init(applicationContext)
@@ -179,6 +189,16 @@ class MainActivity : ComponentActivity() {
         val start = intent?.getStringExtra("tab")?.let { n -> Tab.entries.firstOrNull { it.name.equals(n, true) } }
             ?: UiPrefs.lastTab()?.let { n -> Tab.entries.firstOrNull { it.name == n } }
         setContent { PcTheme { App(start, this) } }
+    }
+
+    /** 태블릿(짧은 변 600dp 이상)은 가로 고정, 폰은 설정대로 (기본: 돌리는 대로 · 세로도 됨) */
+    fun applyOrientation() {
+        val phone = resources.configuration.smallestScreenWidthDp < 600
+        requestedOrientation = if (!phone) android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else when (UiPrefs.phoneOrientation) {
+            "portrait" -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT
+            "landscape" -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_USER_LANDSCAPE
+            else -> android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER
+        }
     }
 
     // 다른 앱에 있다가(또는 화면이 꺼졌다가) 돌아오면 보호기 시간을 처음부터 다시 센다.
@@ -407,7 +427,7 @@ private fun SideMenu(tab: Tab, hostName: String?, select: (Tab) -> Unit, modifie
     BoxWithConstraints(modifier.width(92.dp).background(SidebarBrush)) {
         // 메뉴 10개가 화면 높이에 다 들어가게 칸 높이를 맞춘다 (너무 낮으면 스크롤)
         val tabs = UiPrefs.menuTabs
-        val itemH = ((maxHeight - 74.dp) / tabs.size.coerceAtLeast(1)).coerceIn(44.dp, 68.dp)
+        val itemH = ((maxHeight - 74.dp) / tabs.size.coerceAtLeast(1)).coerceIn(if (maxHeight < 480.dp) 40.dp else 44.dp, 68.dp)   // 폰 가로: 조금 더 낮게
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(vertical = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally

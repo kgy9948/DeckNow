@@ -129,11 +129,11 @@ fun MixerScreen() {
     }
 
     val m = mix
-    Column(Modifier.fillMaxSize().padding(24.dp)) {
+    Column(Modifier.fillMaxSize().padding(if (isShort() || isNarrow()) 12.dp else 24.dp)) {
         PageTitle("믹서", m?.let { "출력: ${it.optString("device")}" } ?: (err?.let { "PC 에 연결하지 못했습니다 · $it" } ?: "불러오는 중…")) {
             AssistChip(onClick = { voiceOpen = true }, label = { Text("DeckNow 마이크") }, leadingIcon = { Icon(Icons.Filled.SettingsVoice, null) })
             if (Experiments.audio) {
-                FilterChip(PcAudio.on, { PcAudio.toggle() }, label = { Text(if (PcAudio.on) "PC 소리 듣는 중" else "PC 소리 태블릿으로") },
+                FilterChip(PcAudio.on, { PcAudio.toggle() }, label = { Text(if (PcAudio.on) "PC 소리 듣는 중" else "PC 소리 이 기기로") },
                     leadingIcon = { Icon(if (PcAudio.on) Icons.Filled.Headphones else Icons.Filled.HeadsetOff, null) })
             }
         }
@@ -151,7 +151,7 @@ fun MixerScreen() {
             else DevicePicker("기본 출력", Icons.Filled.Speaker, devices) { setDefault(it, false) }
             if (!inputTab) OutlinedButton(onClick = { setDefault("next", false) }) { Icon(Icons.Filled.SwapHoriz, null); Spacer(Modifier.width(4.dp)); Text("다음 출력 장치") }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(if (isShort()) 6.dp else 12.dp))
 
         // ── 페이더 (사운드보드는 따로 '사운드보드' 탭) ──
         run {
@@ -234,21 +234,38 @@ private fun Strip(name: String, sub: String, pid: Int?, icon: ImageVector, value
                   onDrag: (Float) -> Unit, onEnd: () -> Unit, onMute: (Boolean) -> Unit) {
     var bmp by remember(pid) { mutableStateOf<Bitmap?>(null) }
     LaunchedEffect(pid) { if (pid != null) bmp = PcClient.image("/api/mixer/icon?pid=$pid") }
-    Column(Modifier.width(96.dp).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(if (master) Accent.copy(alpha = 0.12f) else Surface1).padding(vertical = 10.dp, horizontal = 6.dp),
+    // 폰 가로처럼 낮은 화면: 아이콘·이름을 한 줄로, 값·음소거도 한 줄로 줄여 페이더 길이를 확보
+    val compact = isShort()
+    Column(Modifier.width(if (compact) 84.dp else 96.dp).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(if (master) Accent.copy(alpha = 0.12f) else Surface1)
+        .padding(vertical = if (compact) 4.dp else 10.dp, horizontal = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
-            bmp?.let { Image(it.asImageBitmap(), null, Modifier.size(32.dp)) } ?: Icon(icon, null, tint = if (master) Accent else TextSub, modifier = Modifier.size(28.dp))
+        if (compact) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                bmp?.let { Image(it.asImageBitmap(), null, Modifier.size(18.dp)) } ?: Icon(icon, null, tint = if (master) Accent else TextSub, modifier = Modifier.size(16.dp))
+                Text(name, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 3.dp))
+            }
+            Spacer(Modifier.height(4.dp))
+        } else {
+            Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
+                bmp?.let { Image(it.asImageBitmap(), null, Modifier.size(32.dp)) } ?: Icon(icon, null, tint = if (master) Accent else TextSub, modifier = Modifier.size(28.dp))
+            }
+            Text(name, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, lineHeight = 14.sp, modifier = Modifier.height(30.dp))
+            Text(sub, fontSize = 10.sp, color = if (sub == "재생 중") Good else if (mic) Accent else TextSub, maxLines = 1)
+            Spacer(Modifier.height(6.dp))
         }
-        Text(name, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, lineHeight = 14.sp, modifier = Modifier.height(30.dp))
-        Text(sub, fontSize = 10.sp, color = if (sub == "재생 중") Good else if (mic) Accent else TextSub, maxLines = 1)
-        Spacer(Modifier.height(6.dp))
         Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Fader(value, muted, onDrag, onEnd, Modifier.width(44.dp).fillMaxHeight())
             Meter(if (muted) 0f else peak, Modifier.width(8.dp).fillMaxHeight())
         }
-        Text("${value.toInt()}", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = if (muted) TextSub else TextMain, modifier = Modifier.padding(top = 4.dp))
-        IconToggleButton(muted, onMute) {
+        val muteIcon: @Composable () -> Unit = {
             Icon(if (mic) (if (muted) Icons.Filled.MicOff else Icons.Filled.Mic) else if (muted) Icons.Filled.VolumeOff else Icons.Filled.VolumeUp, if (muted) "음소거 해제" else "음소거", tint = if (muted) Bad else TextMain)
+        }
+        if (compact) Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("${value.toInt()}", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = if (muted) TextSub else TextMain)
+            IconToggleButton(muted, onMute, Modifier.size(36.dp)) { muteIcon() }
+        } else {
+            Text("${value.toInt()}", fontSize = 15.sp, fontWeight = FontWeight.Bold, color = if (muted) TextSub else TextMain, modifier = Modifier.padding(top = 4.dp))
+            IconToggleButton(muted, onMute) { muteIcon() }
         }
     }
 }
@@ -274,8 +291,10 @@ private fun Fader(value: Float, muted: Boolean, onDrag: (Float) -> Unit, onEnd: 
         Box(Modifier.align(Alignment.BottomCenter).width(8.dp).fillMaxHeight(value / 100f).clip(RoundedCornerShape(4.dp)).background(if (muted) TextSub else Accent))
         // 손잡이
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val y = maxHeight * (1f - value / 100f) - 11.dp
-            Box(Modifier.offset(y = y.coerceIn(0.dp, maxHeight - 22.dp)).align(Alignment.TopCenter).size(40.dp, 22.dp)
+            // 폰 가로처럼 페이더가 손잡이(22dp)보다 짧아도 범위가 뒤집히지 않게 (예전: 여기서 앱이 튕김)
+            val room = (maxHeight - 22.dp).coerceAtLeast(0.dp)
+            val y = (maxHeight * (1f - value / 100f) - 11.dp).coerceIn(0.dp, room)
+            Box(Modifier.offset(y = y).align(Alignment.TopCenter).size(40.dp, 22.dp)
                 .clip(RoundedCornerShape(6.dp)).background(TextMain).border(1.dp, BorderC, RoundedCornerShape(6.dp))) {
                 Box(Modifier.align(Alignment.Center).size(24.dp, 2.dp).background(Bg))
             }
@@ -355,7 +374,7 @@ private fun SoundBoard(devices: List<JSONObject>, modifier: Modifier, title: Str
         Column(Modifier.weight(1f, fill = false).fillMaxWidth()
             .onSizeChanged { cols = (with(density) { it.width.toDp() } / 150.dp).toInt().coerceIn(2, 8) }
             .verticalScroll(rememberScrollState())) {
-            if (sounds.isEmpty()) Text("소리가 없습니다. + 로 태블릿의 소리 파일을 넣거나, PC 의 사운드 폴더에 mp3·wav 를 넣으세요.", fontSize = 12.sp, color = TextSub)
+            if (sounds.isEmpty()) Text("소리가 없습니다. + 로 이 기기의 소리 파일을 넣거나, PC 의 사운드 폴더에 mp3·wav 를 넣으세요.", fontSize = 12.sp, color = TextSub)
             sounds.chunked(cols).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 6.dp)) {
                     row.forEach { s ->

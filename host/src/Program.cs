@@ -47,7 +47,7 @@ public static class Program
         if (args.Length > 0 && args[0] == "--send")
         {
             int sent = Extras.SendToTablet(args.Skip(1));
-            I18n.Box($"{sent}개 파일을 태블릿으로 보낼 준비가 됐습니다.\n태블릿 DeckNow 앱의 '파일' 탭에서 받으세요.", "DeckNow");
+            I18n.Box($"{sent}개 파일을 폰/태블릿으로 보낼 준비가 됐습니다.\n폰/태블릿 DeckNow 앱의 '파일' 탭에서 받으세요.", "DeckNow");
             return 0;
         }
         // 다시 시작: 이전 프로세스가 완전히 끝날 때까지 (포트 · 단일 실행 잠금이 풀리도록) 기다린다
@@ -131,8 +131,8 @@ public static class Program
             if (ScreenStream.ActiveViewers > 0 || InputClients > 0) { LastActivity = DateTime.UtcNow; return; }
             if ((DateTime.UtcNow - LastActivity).TotalMinutes < min || VirtualDisplay.Busy) return;
             if (VirtualDisplay.AttachedCount() == 0) return;
-            int n = VirtualDisplay.KillAll($"태블릿이 {min}분 동안 쓰지 않음");
-            if (n > 0) Notify(AppName, $"태블릿이 {min}분 동안 쓰지 않아 가상 모니터 {n}개를 껐습니다.");
+            int n = VirtualDisplay.KillAll($"폰/태블릿이 {min}분 동안 쓰지 않음");
+            if (n > 0) Notify(AppName, $"폰/태블릿이 {min}분 동안 쓰지 않아 가상 모니터 {n}개를 껐습니다.");
         }, null, 30_000, 30_000);
         PcLink.UI.Theme.SetFontOverride(Cfg.FontFamily);
         PcLink.UI.Theme.SetFontScale(Cfg.FontSizePercent);
@@ -206,7 +206,7 @@ public static class Program
             }
         });
 
-        app.MapGet("/", () => Results.Text($"DeckNow Host {Version} - 태블릿의 DeckNow 앱으로 연결하세요.", "text/plain; charset=utf-8"));
+        app.MapGet("/", () => Results.Text($"DeckNow Host {Version} - 폰/태블릿의 DeckNow 앱으로 연결하세요.", "text/plain; charset=utf-8"));
         app.MapGet("/api/hello", () => Results.Json(new { app = "PcLinkHost", version = Version, id = Cfg.HostId, name = Cfg.HostName, port = Cfg.Port, addrs = NetAddrs.All() }));
 
         // 앱에서 이 PC 를 골라 PIN 입력 창을 열었음 → PC 에 알림 (PIN 과 함께). 응답에는 아무 정보도 담지 않는다
@@ -328,7 +328,7 @@ public static class Program
         app.MapGet("/api/display/modes", (int monitor) => Results.Json(VirtualDisplay.Modes(monitor)));
         app.MapPost("/api/display/mode", (int monitor, int width, int height, int? hz, int? keep) => Results.Json(VirtualDisplay.SetMonitorMode(monitor, width, height, hz ?? 0, keep ?? 15)));
         app.MapPost("/api/display/keep", () => { VirtualDisplay.KeepMode(); return Results.Json(new { ok = true }); });
-        app.MapPost("/api/display/revert", () => { VirtualDisplay.RevertMode("태블릿에서 되돌리기"); return Results.Json(new { ok = true }); });
+        app.MapPost("/api/display/revert", () => { VirtualDisplay.RevertMode("폰/태블릿에서 되돌리기"); return Results.Json(new { ok = true }); });
         // 기능 허용 (태블릿은 보기만, 바꾸기는 PC 창에서만)
         app.MapGet("/api/features", () => Results.Json(Features.Status()));
         app.MapGet("/api/windows", () => Results.Json(ScreenStream.Windows()));
@@ -340,7 +340,7 @@ public static class Program
         app.MapPost("/api/vdisplay/add", async (int width, int height, int? hz) => Results.Json(new { ok = true, display = await VirtualDisplay.Add(width, height, hz ?? 60) }));
         app.MapPost("/api/vdisplay/place", (string name, string pos) => { VirtualDisplay.Place(name, pos); return Results.Json(new { ok = true }); });
         app.MapPost("/api/vdisplay/remove", (string name) => { VirtualDisplay.Remove(name); return Results.Json(new { ok = true }); });
-        app.MapPost("/api/vdisplay/killall", () => Results.Json(new { ok = true, removed = VirtualDisplay.KillAll("태블릿에서 모두 끄기") }));
+        app.MapPost("/api/vdisplay/killall", () => Results.Json(new { ok = true, removed = VirtualDisplay.KillAll("폰/태블릿에서 모두 끄기") }));
         app.MapGet("/api/vdisplay/policy", () => Results.Json(new { offOnExit = Cfg.VdOffOnExit, idleOffMinutes = Cfg.VdIdleOffMinutes }));
         app.MapPost("/api/vdisplay/policy", (bool? offOnExit, int? idleOffMinutes) =>
         {

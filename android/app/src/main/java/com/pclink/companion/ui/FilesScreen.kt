@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -217,15 +218,14 @@ fun FilesScreen() {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { send(it) }
 
     Column(Modifier.fillMaxSize().padding(24.dp)) {
-        PageTitle("파일", "태블릿 ↔ PC 파일 주고받기 · 다른 앱에서 '공유 → DeckNow' 로도 보낼 수 있습니다") {
+        PageTitle("파일", "이 기기 ↔ PC 파일 주고받기 · 다른 앱에서 '공유 → DeckNow' 로도 보낼 수 있습니다") {
             IconButton(onClick = { reload++ }) { Icon(Icons.Filled.Refresh, "새로 고침") }
         }
-        // [보내기 | 받기 | 클립보드·기록]
-        Split(Modifier.weight(1f), 14.dp, 1f, 0.0001f, first = { fm ->
-        Row(fm, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+        // 칸들: 보내기 · 받기 · 클립보드·기록 (태블릿은 나란히, 폰 세로는 위 탭으로 하나씩)
+        val sendPane: @Composable (Modifier) -> Unit = { m ->
             // ── 태블릿 → PC ──
-            Column(Modifier.weight(1f).fillMaxHeight()) {
-                SectionCard("태블릿 → PC") {
+            Column(m) {
+                SectionCard("이 기기 → PC") {
                     Text("PC 의 받은 파일 폴더에 저장됩니다." + if (paths.first.isNotEmpty()) "\n${paths.first}" else "", fontSize = 12.sp, color = TextSub)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 8.dp)) {
                         Button(onClick = { picker.launch(arrayOf("*/*")) }) { Icon(Icons.Filled.Upload, null); Spacer(Modifier.width(6.dp)); Text("파일 골라 보내기") }
@@ -237,10 +237,12 @@ fun FilesScreen() {
                     IconButton(onClick = { confirmDel = "inbox" to f.optString("name") }) { Icon(Icons.Filled.Delete, "지우기", tint = Bad) }
                 }
             }
+        }
+        val recvPane: @Composable (Modifier) -> Unit = { m ->
             // ── PC → 태블릿 ──
-            Column(Modifier.weight(1f).fillMaxHeight()) {
-                SectionCard("PC → 태블릿") {
-                    Text("PC 의 보낼 파일 폴더에 넣거나, 탐색기에서 파일 오른쪽 클릭 → 보내기 → 'DeckNow (태블릿으로)'. 받은 파일은 태블릿의 다운로드/DeckNow 폴더에 저장됩니다.", fontSize = 12.sp, color = TextSub)
+            Column(m) {
+                SectionCard("PC → 이 기기") {
+                    Text("PC 의 보낼 파일 폴더에 넣거나, 탐색기에서 파일 오른쪽 클릭 → 보내기 → 'DeckNow (폰·태블릿으로)'. 받은 파일은 이 기기의 다운로드/DeckNow 폴더에 저장됩니다.", fontSize = 12.sp, color = TextSub)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 8.dp)) {
                         Button(enabled = outbox.isNotEmpty(), onClick = { receive(outbox.map { it.optString("name") }) }) { Icon(Icons.Filled.Download, null); Spacer(Modifier.width(6.dp)); Text("모두 받기") }
                         OutlinedButton(onClick = { scope.launch { try { PcClient.post("/api/files/open?box=outbox") } catch (e: Exception) { toast.show(e.message ?: "", true) } } }) { Text("PC 에서 폴더 열기") }
@@ -254,9 +256,9 @@ fun FilesScreen() {
                 }
             }
         }
-        }, second = { sm ->
+        val sidePane: @Composable (Modifier) -> Unit = { m ->
             // ── 진행 · 클립보드 ──
-            Column(Modifier.width(300.dp).fillMaxHeight().verticalScroll(rememberScrollState())) {
+            Column(m.verticalScroll(rememberScrollState())) {
                 ClipboardCard()
                 Spacer(Modifier.height(10.dp))
                 SectionCard("전송 기록", trailing = { if (jobs.any { it.state != "진행" }) TextButton(onClick = { jobs.removeAll { it.state != "진행" } }) { Text("비우기") } }) {
@@ -264,7 +266,18 @@ fun FilesScreen() {
                     jobs.take(30).forEach { j -> JobRow(j, ctx) }
                 }
             }
-        })
+        }
+        if (isNarrow()) {
+            var pane by rememberSaveable { mutableIntStateOf(0) }
+            val labels = listOf("보내기", "받기 (${outbox.size})", "클립보드")
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+                labels.forEachIndexed { i, l -> SegmentedButton(pane == i, { pane = i }, SegmentedButtonDefaults.itemShape(i, labels.size)) { Text(l, maxLines = 1, fontSize = 13.sp) } }
+            }
+            val pm = Modifier.weight(1f).fillMaxWidth()
+            when (pane) { 0 -> sendPane(pm); 1 -> recvPane(pm); else -> sidePane(pm) }
+        } else Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            sendPane(Modifier.weight(1f).fillMaxHeight()); recvPane(Modifier.weight(1f).fillMaxHeight()); sidePane(Modifier.width(300.dp).fillMaxHeight())
+        }
     }
 
     confirmDel?.let { (box, name) ->
@@ -337,7 +350,7 @@ private fun ClipboardCard() {
     val toast = LocalToaster.current
     var pc by remember { mutableStateOf<JSONObject?>(null) }
     SectionCard("클립보드") {
-        Text("PC 와 태블릿의 복사한 글을 주고받습니다.", fontSize = 12.sp, color = TextSub)
+        Text("PC 와 이 기기의 복사한 글을 주고받습니다.", fontSize = 12.sp, color = TextSub)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 8.dp)) {
             OutlinedButton(onClick = {
                 scope.launch {
@@ -352,16 +365,16 @@ private fun ClipboardCard() {
                         }
                     } catch (e: Exception) { toast.show("클립보드: ${e.message}", true) }
                 }
-            }) { Text("PC → 태블릿") }
+            }) { Text("PC → 이 기기") }
             OutlinedButton(onClick = {
                 scope.launch {
                     val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                     val t = cm.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(ctx)?.toString()
-                    if (t.isNullOrEmpty()) { toast.show("태블릿 클립보드에 글이 없습니다", true); return@launch }
+                    if (t.isNullOrEmpty()) { toast.show("이 기기 클립보드에 글이 없습니다", true); return@launch }
                     try { PcClient.post("/api/clipboard", JSONObject().put("type", "text").put("text", t)); toast.show("PC 클립보드에 넣었습니다") }
                     catch (e: Exception) { toast.show("클립보드: ${e.message}", true) }
                 }
-            }) { Text("태블릿 → PC") }
+            }) { Text("이 기기 → PC") }
         }
         pc?.takeIf { it.optString("type") == "text" }?.let {
             Text(it.optString("text").take(200), fontSize = 12.sp, maxLines = 4, overflow = TextOverflow.Ellipsis,

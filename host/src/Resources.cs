@@ -99,8 +99,8 @@ public static class Resources
         "eco2" => "전력 · 발열 최소: 화면 30fps · 720p · 6Mbps · 2개, 효율 모드 · 효율 코어",
         "eco" => "노트북 · 저사양 PC: 60fps · 1080p · 12Mbps · 3개, 게임 우선",
         "perf" => "넉넉하게: 144fps · 4K · 80Mbps, 인코더 · GPU 우선순위 높음, 1ms 타이머",
-        "perf2" => "태블릿이 쓰는 동안 전원 '고성능', GPU 우선순위 매우 높음, 성능 코어(P) 우선",
-        "max" => "태블릿이 쓰는 동안 전원 '최고의 성능', 240fps · 150Mbps, 인코더를 게임보다 우선",
+        "perf2" => "폰/태블릿이 쓰는 동안 전원 '고성능', GPU 우선순위 매우 높음, 성능 코어(P) 우선",
+        "max" => "폰/태블릿이 쓰는 동안 전원 '최고의 성능', 240fps · 150Mbps, 인코더를 게임보다 우선",
         "custom" => "아래 값을 그대로 씁니다",
         _ => "권장: 평소엔 넉넉히, 게임 · 과부하 때 새 화면을 낮추고, 아무도 안 쓰면 효율 모드로 쉼",
     };
@@ -172,7 +172,7 @@ public static class Resources
             return new Effective("balanced", "균형 · 아낌", _busyWhy, 60, 20000, 1920, 4, 2000,
                 used ? ProcessPriorityClass.Normal : ProcessPriorityClass.BelowNormal, false, !used, used ? 2 : 1, 10, true);
         if (!used)
-            return new Effective("balanced", "균형 · 쉬는 중", "태블릿이 쓰지 않음", 120, 60000, 3840, 8, 2000, ProcessPriorityClass.Normal, true, true, 2, 20, true);
+            return new Effective("balanced", "균형 · 쉬는 중", "폰/태블릿이 쓰지 않음", 120, 60000, 3840, 8, 2000, ProcessPriorityClass.Normal, true, true, 2, 20, true);
         return new Effective("balanced", "균형 · 보통", "", 144, 80000, 3840, 8, 1000, ProcessPriorityClass.Normal, false, false, 2, 20, true);
     }
 

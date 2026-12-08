@@ -264,7 +264,7 @@ public sealed class DeckEditor : ThemedForm
         var all = DeckStore.Devices();
         _profileUsers.Text = (users.Count > 0 ? "이 프리셋을 쓰는 기기: " + string.Join(", ", users) : "이 프리셋을 쓰는 기기 없음")
             + (all.Count > 0 ? "   ·   연결된 덱 기기: " + string.Join(", ", all.Select(d => $"{d.Device}→{DeckStore.Label(d.Profile)}")) : "")
-            + "   (기기마다 태블릿의 덱 화면 → 프리셋에서 고릅니다)";
+            + "   (기기마다 폰/태블릿의 덱 화면 → 프리셋에서 고릅니다)";
         Text = "DeckNow · 덱 편집 · " + DeckStore.Label(_deck.Profile);
         _loading = was;
     }
@@ -379,7 +379,7 @@ public sealed class DeckEditor : ThemedForm
         var hide = new CheckBox { Text = "이름 숨기기", Checked = (bool?)b["hideLabel"] == true, ForeColor = Fg, AutoSize = true };
         hide.CheckedChanged += (s, e) => { if (hide.Checked) b["hideLabel"] = true; else b.Remove("hideLabel"); Dirty(); _grid.Invalidate(); };
         flow.Controls.Add(hide);
-        Combo(Icons.Select(i => new KeyValuePair<string, string>(i, i)), (string)b["icon"] ?? "bolt", v => { b["icon"] = v; Dirty(); _grid.Invalidate(); }, "아이콘 (태블릿에서 그림으로 보임)");
+        Combo(Icons.Select(i => new KeyValuePair<string, string>(i, i)), (string)b["icon"] ?? "bolt", v => { b["icon"] = v; Dirty(); _grid.Invalidate(); }, "아이콘 (폰/태블릿에서 그림으로 보임)");
         var imgRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
         var pick = new Button { Text = "이미지 고르기…", FlatStyle = FlatStyle.Flat, AutoSize = true, ForeColor = Fg };
         var noImg = new Button { Text = "이미지 빼기", FlatStyle = FlatStyle.Flat, AutoSize = true, ForeColor = Fg, Enabled = b["image"] != null };
@@ -448,7 +448,7 @@ public sealed class DeckEditor : ThemedForm
         {
             ActionRow("doubleAction", "두 번 누를 때 동작 (선택)", true);
             ActionRow("tripleAction", "세 번 누를 때 동작 (선택)", true);
-            flow.Controls.Add(new Label { Text = "두·세 번 간격은 위 막대에서 정합니다 (태블릿에서 인식).", AutoSize = true, ForeColor = Sub, MaximumSize = new Size(310, 0) });
+            flow.Controls.Add(new Label { Text = "두·세 번 간격은 위 막대에서 정합니다 (폰/태블릿에서 인식).", AutoSize = true, ForeColor = Sub, MaximumSize = new Size(310, 0) });
         }
         _props.ResumeLayout();
     }
@@ -656,7 +656,7 @@ static class ActionDialog
     {
         ("hotkey","단축키"),("text","글자 입력"),("key","키 하나 (누르기/떼기)"),("launch","프로그램 실행"),("url","웹 주소 열기"),("media","미디어"),
         ("volume","볼륨"),("app_volume","앱 볼륨"),("audio_device","출력 장치 바꾸기"),("mic","마이크 켜기/끄기"),("sound","소리 재생 (사운드보드)"),("sound_stop","소리 모두 멈춤"),
-        ("obs","OBS"),("power","전원"),("replay","리플레이 (ReNow)"),("renow_mixer","ReNow 녹음 믹서"),("macro","매크로 (여러 단계)"),("clipboard_text","클립보드에 글자 넣기"),("open_folder","받은 파일 폴더 열기"),("command","명령 실행"),("page","페이지 이동 (태블릿)")
+        ("obs","OBS"),("power","전원"),("replay","리플레이 (ReNow)"),("renow_mixer","ReNow 녹음 믹서"),("macro","매크로 (여러 단계)"),("clipboard_text","클립보드에 글자 넣기"),("open_folder","받은 파일 폴더 열기"),("command","명령 실행"),("page","페이지 이동 (폰/태블릿)")
     };
 
     static readonly Dictionary<string, (string key, string label, string hint)[]> Fields = new()

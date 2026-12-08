@@ -119,10 +119,10 @@ private fun StreamTab(wide: Boolean, monitors: List<JSONObject>) {
         }
     }
     if (m.secTarget.isEmpty()) {
-        Hint("PC 에 이 태블릿 해상도의 화면을 하나 더 만들어 옆에 붙입니다 (가상 모니터 드라이버 필요).")
+        Hint("PC 에 이 기기 해상도의 화면을 하나 더 만들어 옆에 붙입니다 (가상 모니터 드라이버 필요).")
         Label("새 가상 모니터 위치 (PC 화면 기준)")
         ChipRow { listOf("left" to "왼쪽", "right" to "오른쪽", "above" to "위", "below" to "아래").forEach { (k, l) -> FilterChip(m.secPos == k, { m.secPos = k; m.save() }, label = { Text(l) }) } }
-    } else Hint("새 화면을 만들지 않고, 고른 PC 모니터를 태블릿에 꽉 맞춰 띄우고 터치로 조작합니다 (그 모니터를 끄고 태블릿으로 대신 볼 때 등).")
+    } else Hint("새 화면을 만들지 않고, 고른 PC 모니터를 이 기기에 꽉 맞춰 띄우고 터치로 조작합니다 (그 모니터를 끄고 이 기기로 대신 볼 때 등).")
 }
 
 /** 여러 화면 보기 / 작은 창 전용 해상도·프레임·비트레이트 */
@@ -171,8 +171,8 @@ private fun BitrateSlider(value: Int, effective: Int, wide: Boolean, onChange: (
         Hint("자동"); Spacer(Modifier.weight(1f)); Hint("권장 최대 ${RECOMMENDED_MAX_KBPS / 1000}"); Spacer(Modifier.weight(1f)); Hint("150 Mbps")
     }
     if (!auto && v * 1000 > RECOMMENDED_MAX_KBPS)
-        Text("⚠ 권장 최대(${RECOMMENDED_MAX_KBPS / 1000} Mbps)보다 높습니다. 와이파이가 버티지 못하면 끊기거나 깨지고, 태블릿 발열·PC 인코더 부하가 늘어납니다. " +
-             "PC 창의 '태블릿 요청 상한'이나 리소스 제한이 더 낮으면 그 값으로 받습니다.", color = Warn, fontSize = 12.sp)
+        Text("⚠ 권장 최대(${RECOMMENDED_MAX_KBPS / 1000} Mbps)보다 높습니다. 와이파이가 버티지 못하면 끊기거나 깨지고, 이 기기 발열·PC 인코더 부하가 늘어납니다. " +
+             "PC 창의 '폰/태블릿 요청 상한'이나 리소스 제한이 더 낮으면 그 값으로 받습니다.", color = Warn, fontSize = 12.sp)
     else Hint("와이파이가 약하면 낮추세요. 끊기거나 깨지면 비트레이트를 줄이거나 PC 인코더 탭에서 키프레임 간격을 줄여 보세요.")
 }
 
@@ -230,7 +230,7 @@ private fun EncoderTab() {
 
     SwitchRow("마우스 커서 보이기", "PC 마우스 포인터를 화면에 함께 그립니다.", o.optBoolean("cursor", true)) { v -> save { put("cursor", v) } }
 
-    Label("태블릿이 요청할 수 있는 상한 (PC 부하 제한)")
+    Label("이 기기가 요청할 수 있는 상한 (PC 부하 제한)")
     val lims = listOf(Triple(1920, 60, 20000), Triple(2560, 120, 40000), Triple(3840, 120, 60000), Triple(3840, 240, 100000))
     val names = listOf("1080p · 60fps · 20Mbps", "1440p · 120fps · 40Mbps", "4K · 120fps · 60Mbps", "4K · 240fps · 100Mbps")
     ChipRow {
