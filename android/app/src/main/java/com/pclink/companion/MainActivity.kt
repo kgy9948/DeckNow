@@ -164,6 +164,8 @@ class MainActivity : ComponentActivity() {
         MonitorPrefs.init(applicationContext)
         Experiments.init(applicationContext)
         ResLimit.init(applicationContext)
+        com.pclink.companion.net.UpdateCheck.init(applicationContext)
+        devUpdate(intent)
         com.pclink.companion.ui.SetupState.init(applicationContext)
         // adb shell am start -n com.pclink.companion/.MainActivity --ez setup true → 초기 설정 다시 열기 (확인용)
         if (intent?.getBooleanExtra("setup", false) == true) com.pclink.companion.ui.SetupState.open()
@@ -188,6 +190,15 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         if (FileShare.take(intent)) FileShare.openTab = "Files"
         else intent.getStringExtra("tab")?.let { FileShare.openTab = it }
+        devUpdate(intent)
+    }
+
+    /** 개발용: adb shell am start -n com.pclink.companion/.MainActivity --es dev_update_as 1.0.0
+     *  → 지금 버전을 1.0.0 으로 여기고 바로 확인 (새 버전 알림 카드 · 받아서 설치 시험) */
+    private fun devUpdate(i: android.content.Intent?) {
+        val v = i?.getStringExtra("dev_update_as") ?: return
+        com.pclink.companion.net.UpdateCheck.devCurrent = v
+        com.pclink.companion.net.UpdateCheck.checkRequest++
     }
 
     /** 터치마다 화면 보호기 타이머를 되돌린다. 보호기가 켜져 있으면 그 터치는 깨우기만 하고 앱에 보내지 않는다. */
@@ -241,6 +252,28 @@ fun App(startTab: Tab?, activity: ComponentActivity) {
         } else c.show(WindowInsetsCompat.Type.systemBars())
     }
     ResLimitWatcher(activity)
+    // 업데이트 확인: 켤 때 하루 한 번 (조금 뒤에 · 시작을 느리게 하지 않게). 개발용 요청이면 바로
+    val appCtx = activity.applicationContext
+    LaunchedEffect(com.pclink.companion.net.UpdateCheck.checkRequest) {
+        val force = com.pclink.companion.net.UpdateCheck.checkRequest > 0
+        if (!force) kotlinx.coroutines.delay(5_000)
+        com.pclink.companion.net.UpdateCheck.autoCheck(appCtx, force)
+    }
+    // PC 의 DeckNow 와 버전 맞춤: 연결된 PC 가 바뀌면 바로, 아니면 2분마다 (PC 를 업데이트하면 안내가 사라지게)
+    LaunchedEffect(Unit) {
+        var lastId: String? = null; var lastAt = 0L
+        while (true) {
+            val h = PcClient.host
+            val now = System.currentTimeMillis()
+            if (h == null) { lastId = null; com.pclink.companion.net.VersionMatch.pc = null }
+            else if (h.id != lastId || now - lastAt > (if (com.pclink.companion.net.VersionMatch.pc == null) 15_000L else 120_000L)) {
+                if (h.id != lastId) com.pclink.companion.net.VersionMatch.pc = null
+                lastId = h.id; lastAt = now
+                com.pclink.companion.net.VersionMatch.refresh()
+            }
+            kotlinx.coroutines.delay(5_000)
+        }
+    }
     // 이 기기의 밝은/어두운 모드
     val sysDark = androidx.compose.foundation.isSystemInDarkTheme()
     SideEffect { if (Themes.systemDark != sysDark) Themes.systemDark = sysDark }
@@ -306,6 +339,8 @@ fun App(startTab: Tab?, activity: ComponentActivity) {
                 // 처음 실행: 초기 설정 (언어 · 테마 · 메뉴 · PC 연결)
                 if (com.pclink.companion.ui.SetupState.show) com.pclink.companion.ui.SetupWizard(onConnected)
                 if (UiPrefs.menuEditing) MenuEditDialog { UiPrefs.menuEditing = false }
+                // 새 버전 알림 카드 (초기 설정 · 전체 화면 중에는 숨김 → 끝나면 보임)
+                if (!com.pclink.companion.ui.SetupState.show && !immersive) com.pclink.companion.ui.TopNotices(Modifier.align(Alignment.TopCenter))
                 toaster.Host(Modifier.align(Alignment.BottomCenter))
             }
             if (Idle.saverOn) ScreenSaver()
