@@ -110,6 +110,12 @@ public sealed class HostWindow : ThemedForm
         Program.RequestReNowInstall += () => { try { BeginInvoke(new Action(() => { ShowMe(); AskReNowInstall(true); })); } catch { } };
         _timer.Start();
         SetupWizard.Opened = w => TrackWizard(w);
+        // ReNow 와 테마 맞추기: ReNow 에서 바꾸면 여기도 바로
+        ThemeSync.Watch(st => { try { BeginInvoke(new Action(() => ApplyThemeSync(st))); } catch { } });
+        // 시작하고 20초 뒤 (트레이로 시작해도) 하루 한 번 새 버전 확인
+        var ut = new System.Windows.Forms.Timer { Interval = 20000 };
+        ut.Tick += (s, e) => { ut.Stop(); ut.Dispose(); AutoCheckUpdate(); };
+        ut.Start();
         if (DevShots.Dir != null)
         {
             StartPosition = FormStartPosition.Manual; Location = DevShots.OffscreenPoint; ShowInTaskbar = false;
@@ -310,7 +316,10 @@ public sealed class HostWindow : ThemedForm
         restart.Click += (s, e) => RestartApp(true);
         var quit = new TButton("강제 종료", BtnKind.Danger, "");
         quit.Click += (s, e) => ForceQuit();
-        var btns = new List<Control> { help, log };
+        var lastU = UpdateCheck.Last;
+        var upd = new TButton(lastU?.Newer == true ? I18n.T("새 버전 v") + lastU.Ver.ToString(3) : I18n.T("업데이트 확인"), lastU?.Newer == true ? BtnKind.Primary : BtnKind.Normal, "");
+        upd.Click += (s, e) => ShowUpdate(lastU?.Newer == true ? lastU : null);
+        var btns = new List<Control> { help, log, upd };
         string gh = Program.GitHubRepo;
         if (gh != null)
         {
@@ -483,9 +492,12 @@ public sealed class HostWindow : ThemedForm
         Row(c4, "픽셀 이동", L.Stack(
             Pick(260, new[] { "off", "weak", "normal", "strong" }, new[] { "끔", "약하게 (3px)", "보통 (6px)", "강하게 (10px)" }, o.PixelShift ?? "normal", v => o.PixelShift = v),
             Sub("3분마다 화면 전체를 9곳으로 돌아가며 조금씩 옮깁니다 · 누르는 위치는 그대로 맞습니다")));
+        int[] hideV = { 5, 10, 15, 20 };
         Row(c4, "위쪽 탭", L.Stack(
-            Check("20초 동안 안 만지면 위쪽 탭 숨기기", o.HideTabs, v => o.HideTabs = v),
-            Sub("마우스를 움직이거나 누르면 다시 나옵니다 · 화면 배치는 그대로라 누를 곳이 움직이지 않습니다")));
+            L.Row(Check("안 만지면 위쪽 탭 숨기기", o.HideTabs, v => o.HideTabs = v),
+                  Pick(150, hideV, hideV.Select(v => I18n.En ? $"after {v} s" : $"{v}초 뒤").ToArray(), hideV.Contains(o.HideTabsSeconds) ? o.HideTabsSeconds : 20, v => o.HideTabsSeconds = v)),
+            Check("숨기면 빈 자리 채우기 (화면을 위까지 늘림)", o.HideTabsFill, v => o.HideTabsFill = v),
+            Sub("마우스를 움직이거나 누르면 다시 나옵니다 · '빈 자리 채우기' 를 끄면 배치가 그대로라 누를 곳이 움직이지 않고, 켜면 숨긴 동안 화면이 위까지 늘어나며 첫 누름은 탭만 다시 띄웁니다")));
         int[] minV = { 0, 1, 2, 5, 10, 15, 30, 60 };
         string[] MinNames() => minV.Select(v => v == 0 ? I18n.T("끔") : v == 60 ? I18n.T("1시간 뒤") : (I18n.En ? $"{v} min" : $"{v}분 뒤")).ToArray();
         int[] lvV = { 10, 20, 30, 40, 50, 60 };
@@ -901,6 +913,43 @@ public sealed class HostWindow : ThemedForm
             { SelectedIndex = Math.Max(0, Array.IndexOf(StartupManager.Views, Program.Cfg.StartupView)) };
         view.SelectedIndexChanged += (s, e) => { Program.Cfg.StartupView = StartupManager.Views[Math.Max(0, view.SelectedIndex)]; Program.Cfg.Save(); };
         Row(c2, "시작할 때", L.Stack(view, Sub("Windows 시작 시 자동으로 켜질 때 창을 띄울지, 트레이로 최소화해 둘지 정합니다. 알림 ON 이면 백그라운드에서 실행 중이라고 한 번 알려 줍니다.")));
+
+        var c3 = Card(f, "업데이트", "GitHub 저장소의 최신 릴리스와 비교합니다 · " + UpdateCheck.RepoUrl);
+        var now = new TButton("지금 확인", BtnKind.Primary, "");
+        now.Click += (s, e) => ShowUpdate();
+        var last = UpdateCheck.Last;
+        string lastText = last == null ? I18n.T("지금 버전: v") + UpdateCheck.CurrentText
+            : last.Error != null ? I18n.T("지난 확인 실패: ") + I18n.T(last.Error)
+            : last.Newer ? I18n.T("새 버전이 있습니다: v") + last.Ver.ToString(3) : I18n.T("최신 버전입니다") + " (v" + UpdateCheck.CurrentText + ")";
+        Row(c3, "최신 버전", L.Stack(now, Sub(lastText)));
+        var auto = new TCheck("시작할 때 새 버전 확인 (하루 한 번)") { Checked = Program.Cfg.AutoUpdateCheck };
+        auto.CheckedChanged += (s, e) => { Program.Cfg.AutoUpdateCheck = auto.Checked; Program.Cfg.Save(); };
+        Row(c3, "자동 확인", L.Stack(auto, Sub("새 버전이 있으면 트레이 알림으로 알려 줍니다 · 누르면 변경 내역과 '받아서 설치' 가 나옵니다")));
+    }
+
+    /// <summary>업데이트 창 (확인 결과가 있으면 그대로 보여 줌)</summary>
+    void ShowUpdate(UpdateCheck.Release known = null)
+    {
+        ShowMe();
+        using var uf = new UpdateForm(known);
+        uf.ShowDialog(this);
+        if (!IsDisposed && (_page == "general" || _page == "home")) ShowPage(_page);
+    }
+
+    /// <summary>시작할 때 (하루 한 번) GitHub 최신 릴리스 확인 → 새 버전이면 트레이 알림</summary>
+    async void AutoCheckUpdate()
+    {
+        if (!Program.Cfg.AutoUpdateCheck || DevShots.Dir != null || !UpdateCheck.Due(Program.Cfg.LastUpdateCheckUtc)) return;
+        var r = await UpdateCheck.Latest();
+        if (IsDisposed) return;
+        if (r.Error == null) { Program.Cfg.LastUpdateCheckUtc = DateTime.UtcNow; Program.Cfg.Save(); }
+        Log.Write(r.Error != null ? "업데이트 확인 실패: " + r.Error : r.Newer ? $"새 버전 있음: {r.Tag} (지금 v{UpdateCheck.CurrentText})" : $"최신 버전 (v{UpdateCheck.CurrentText})");
+        if (r.Newer)
+        {
+            _balloonClick = () => ShowUpdate(r);
+            _tray.ShowBalloonTip(6000, Program.AppName, I18n.T("새 버전이 있습니다: v") + r.Ver.ToString(3) + " · " + I18n.T("눌러서 변경 내역 보기 · 받아서 설치"), ToolTipIcon.Info);
+            if (_page == "home") ShowPage("home");
+        }
     }
 
     // ─────────────────────────────────────────────
@@ -914,7 +963,7 @@ public sealed class HostWindow : ThemedForm
         string cur = T.Cur.Name;
         foreach (var th in Theme.All) grid.Controls.Add(new ThemePreview(th, th.Name == cur, () =>
         {
-            Program.Cfg.Theme = th.Name; Program.Cfg.Save();
+            Program.Cfg.Theme = th.Name; Program.Cfg.Save(); ThemeSync.Push(Program.Cfg.Theme, Program.Cfg.ThemeFollowSystem);
             BeginInvoke(new Action(() => { ThemeKit.Set(Program.ActiveTheme); Build(); SubMonitorForm.Current?.Invalidate(); }));
         }));
         void LayGrid()
@@ -937,12 +986,16 @@ public sealed class HostWindow : ThemedForm
         var follow = new TCheck("Windows 밝은/어두운 모드 따라가기") { Checked = Program.Cfg.ThemeFollowSystem };
         follow.CheckedChanged += (s, e) =>
         {
-            Program.Cfg.ThemeFollowSystem = follow.Checked; Program.Cfg.Save();
+            Program.Cfg.ThemeFollowSystem = follow.Checked; Program.Cfg.Save(); ThemeSync.Push(Program.Cfg.Theme, Program.Cfg.ThemeFollowSystem);
             BeginInvoke(new Action(() => { ThemeKit.Set(Program.ActiveTheme); Build(); SubMonitorForm.Current?.Invalidate(); }));
         };
         Span(c2, follow);
         Span(c2, L.Text("켜면 Windows 설정 → 개인 설정 → 색의 '앱 모드'에 맞춰 짝 테마로 바뀝니다: 심플 라이트 ↔ 심플 다크, 기본 ↔ 기본 다크, 라이트 ↔ 라이트 다크, 리퀴드 ↔ 리퀴드 다크, 오픈소스 ↔ 오픈소스 다크. 짝이 없는 테마(올드·클래식)는 그대로입니다." +
             (Program.Cfg.ThemeFollowSystem ? $"\n지금 Windows: {I18n.T(Theme.SystemDark() ? "어두움" : "밝음")} → {Program.ActiveTheme}" : ""), true, 760));
+        var syncOn = new TCheck("ReNow 와 테마 맞추기") { Checked = ThemeSync.Read().On, Margin = new Padding(0, T.Dpi(12), 0, 0) };
+        syncOn.CheckedChanged += (s, e) => ThemeSync.Write(syncOn.Checked, Program.Cfg.Theme, Program.Cfg.ThemeFollowSystem);
+        Span(c2, syncOn);
+        Span(c2, L.Text("켜면 ReNow 도 지금 이 테마(와 따라가기 설정)로 바뀌고, 그다음엔 어느 쪽에서 바꿔도 다른 쪽이 바로 따라 바뀝니다. ReNow 의 테마 페이지에서 켜고 꺼도 같습니다.", true, 760));
         BuildFontCard(f);
     }
 
@@ -1155,6 +1208,20 @@ public sealed class HostWindow : ThemedForm
     }
 
     void ShowMe() { Show(); WindowState = FormWindowState.Normal; Activate(); }
+
+    void ApplyThemeSync(ThemeSync.State st)
+    {
+        if (IsDisposed) return;
+        string n = Theme.Canon(st.Theme);
+        bool change = st.On && Theme.All.Any(x => x.Name == n) && (Program.Cfg.Theme != n || Program.Cfg.ThemeFollowSystem != st.Follow);
+        if (change)
+        {
+            Program.Cfg.Theme = n; Program.Cfg.ThemeFollowSystem = st.Follow; Program.Cfg.Save();
+            Log.Write("ReNow 와 테마 맞추기: " + n);
+            ThemeKit.Set(Program.ActiveTheme); Build(); SubMonitorForm.Current?.Invalidate();
+        }
+        else if (_page == "theme") ShowPage("theme");   // 켜고 끈 것만 바뀜 → 체크 상태 갱신
+    }
 
     protected override bool ShowWithoutActivation => DevShots.Dir != null;
     // 개발용 스크린샷

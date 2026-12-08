@@ -203,7 +203,7 @@ public sealed class SetupWizard : ThemedForm
         {
             var name = Theme.All[Math.Max(0, theme.SelectedIndex)].Name;
             if (name == Program.Cfg.Theme) return;
-            Program.Cfg.Theme = name; Program.Cfg.Save();
+            Program.Cfg.Theme = name; Program.Cfg.Save(); ThemeSync.Push(Program.Cfg.Theme, Program.Cfg.ThemeFollowSystem);
             BeginInvoke(new Action(() => { ThemeKit.Set(Program.ActiveTheme); _lookChanged?.Invoke(); Restart(); }));
         };
         Row(c, "PC 창 테마", L.Stack(theme, Sub("태블릿 앱의 테마는 앱에서 따로 고릅니다.")));

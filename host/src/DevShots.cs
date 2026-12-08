@@ -36,6 +36,30 @@ static class DevShots
                 {
                     foreach (var key in PageFilter)
                     {
+                        if (key == "themesync")
+                        {
+                            File.WriteAllText(ThemeSync.FilePath, "{ \"on\": true, \"theme\": \"라이트\", \"follow\": false, \"from\": \"ReNow\" }");
+                            await Task.Delay(1800);
+                            Log.Write("테마 맞추기 시험: 받은 뒤 Cfg.Theme=" + Program.Cfg.Theme + " · T.Cur=" + T.Cur.Name);
+                            w.ShowPage("theme"); await Task.Delay(600); if (w.ScrollToEnd()) await Task.Delay(400);
+                            Capture(w, $"themesync_{i}.png");
+                            ThemeSync.Push("오픈소스 다크", false);
+                            var st = ThemeSync.Read();
+                            Log.Write("테마 맞추기 시험: 보낸 뒤 파일 theme=" + st.Theme + " from=" + st.From + " on=" + st.On);
+                            continue;
+                        }
+                        if (key == "update")
+                        {
+                            // 업데이트 창: 가짜 새 버전 (네트워크 없이) · 실제 GitHub 확인
+                            var fake = new UpdateCheck.Release { Ver = new Version(9, 9, 9), Tag = "v9.9.9", SetupUrl = "about:blank", SetupName = "DeckNow-9.9.9-Setup.exe",
+                                Notes = "## 새 기능\n- **업데이트 확인**: GitHub 저장소의 최신 릴리스와 비교\n- ReNow 와 테마 맞추기\n\n## 고친 버그\n- 서브 모니터 글자가 도형과 어긋남" };
+                            foreach (var (rel, nm) in new[] { (fake, "newer"), ((UpdateCheck.Release)null, "live") })
+                            {
+                                using var uf = new UpdateForm(rel) { StartPosition = FormStartPosition.Manual, ShowInTaskbar = false, Location = Off };
+                                uf.Show(); await Task.Delay(rel == null ? 6000 : 800); CapturePW(uf, $"update_{i}_{nm}.png"); uf.Close();
+                            }
+                            continue;
+                        }
                         w.ShowPage(key); await Task.Delay(700);
                         int n = 0; Capture(w, $"host_{i}_{key}_{n}.png");
                         while (n < 15 && w.ScrollDown()) { await Task.Delay(350); n++; Capture(w, $"host_{i}_{key}_{n}.png"); }
@@ -99,6 +123,15 @@ static class DevShots
     {
         using var bmp = new Bitmap(f.Width, f.Height, PixelFormat.Format24bppRgb);
         f.DrawToBitmap(bmp, new Rectangle(Point.Empty, f.Size));
+        bmp.Save(Path.Combine(Dir, name), ImageFormat.Png);
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
+    /// <summary>실제 화면 그리기로 캡처 (RichTextBox 처럼 DrawToBitmap 에 안 그려지는 컨트롤용)</summary>
+    static void CapturePW(Form f, string name)
+    {
+        using var bmp = new Bitmap(f.Width, f.Height, PixelFormat.Format32bppArgb);
+        using (var g = Graphics.FromImage(bmp)) { var dc = g.GetHdc(); PrintWindow(f.Handle, dc, 2); g.ReleaseHdc(dc); }
         bmp.Save(Path.Combine(Dir, name), ImageFormat.Png);
     }
 

@@ -497,9 +497,12 @@ public sealed partial class SubMonitorForm : Form
     Color CardC => Th.Dark ? Theme.Mix(Th.Surface, Th.Window, 0.35f) : Th.Surface;
     Color Card2 => Th.Dark ? Theme.Mix(Th.Surface2, Th.Window, 0.2f) : Th.Surface2;
 
+    // 글자 그리기 (서브 모니터는 Graphics 이동을 쓰지 않으므로 TextRenderer 그대로)
+    static void TR(Graphics g, string s, Font f, Rectangle r, Color c, TextFormatFlags fl) => TextRenderer.DrawText(g, s, f, r, c, fl);
+    static void TR(Graphics g, string s, Font f, Point p, Color c, TextFormatFlags fl) => TextRenderer.DrawText(g, s, f, p, c, fl);
     static void Txt(Graphics g, string s, Font f, RectangleF r, Color c, TextFormatFlags fl = TextFormatFlags.Left | TextFormatFlags.VerticalCenter)
-        => TextRenderer.DrawText(g, s ?? "", f, Rectangle.Round(r), c, fl | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
-    static void Txt(Graphics g, string s, Font f, float x, float y, Color c) => TextRenderer.DrawText(g, s ?? "", f, new Point((int)x, (int)y), c, TextFormatFlags.NoPadding);
+        => TR(g, s ?? "", f, Rectangle.Round(r), c, fl | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
+    static void Txt(Graphics g, string s, Font f, float x, float y, Color c) => TR(g, s ?? "", f, new Point((int)x, (int)y), c, TextFormatFlags.NoPadding);
     static Size Measure(string s, Font f) => TextRenderer.MeasureText(s ?? "", f, Size.Empty, TextFormatFlags.NoPadding);
 
     void Box(Graphics g, RectangleF r, Color fill, float rad = 18, Color? border = null)
@@ -545,10 +548,15 @@ public sealed partial class SubMonitorForm : Form
     // ─────────────────────────────────────────────
     // 화면 돌리기: 글자(TextRenderer · GDI)는 회전을 따르지 않으므로
     // 돌린 크기(VS) 그대로 비트맵에 그린 뒤 그 비트맵을 돌려서 붙인다
+    // 번인 방지 픽셀 이동도 같은 방식: Graphics 이동(TranslateTransform)은 TextRenderer 글자와 도형이 다르게 움직이므로
+    // (화면 · 캡처에 따라 0배 또는 2배) 이동 없이 비트맵에 그린 뒤 그 비트맵을 옮겨 붙인다 → 글자 · 도형이 늘 같이 움직임
     Bitmap _rotBuf;
     protected override void OnPaint(PaintEventArgs e)
     {
-        if (Rot == 0) { _rotBuf?.Dispose(); _rotBuf = null; PaintAll(e.Graphics); return; }
+        _shiftNow = _saverNow != null ? PointF.Empty : Shift;
+        int dx = (int)Math.Round(_shiftNow.X), dy = (int)Math.Round(_shiftNow.Y);
+        _shiftNow = new PointF(dx, dy);
+        if (Rot == 0 && dx == 0 && dy == 0) { _rotBuf?.Dispose(); _rotBuf = null; PaintAll(e.Graphics); return; }
         var vs = VS;
         if (_rotBuf == null || _rotBuf.Size != vs) { _rotBuf?.Dispose(); _rotBuf = new Bitmap(Math.Max(1, vs.Width), Math.Max(1, vs.Height), System.Drawing.Imaging.PixelFormat.Format32bppPArgb); }
         using (var bg = Graphics.FromImage(_rotBuf)) { bg.Clear(Color.Black); PaintAll(bg); }
@@ -556,7 +564,13 @@ public sealed partial class SubMonitorForm : Form
         ApplyRotation(g);
         g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.NearestNeighbor;
         g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.Half;
-        g.DrawImage(_rotBuf, new Rectangle(0, 0, vs.Width, vs.Height));
+        int w = vs.Width, h = vs.Height;
+        g.DrawImage(_rotBuf, new Rectangle(dx, dy, w, h));
+        // 옮겨서 빈 가장자리는 그 가장자리 한 줄을 늘려 채움 (위쪽 탭 색 · 배경이 끊기지 않게)
+        if (dy > 0) g.DrawImage(_rotBuf, new Rectangle(dx, 0, w, dy), new Rectangle(0, 0, w, 1), GraphicsUnit.Pixel);
+        if (dy < 0) g.DrawImage(_rotBuf, new Rectangle(dx, h + dy, w, -dy), new Rectangle(0, h - 1, w, 1), GraphicsUnit.Pixel);
+        if (dx > 0) g.DrawImage(_rotBuf, new Rectangle(0, 0, dx, h), new Rectangle(0, 0, 1, h), GraphicsUnit.Pixel);
+        if (dx < 0) g.DrawImage(_rotBuf, new Rectangle(w + dx, 0, -dx, h), new Rectangle(w - 1, 0, 1, h), GraphicsUnit.Pixel);
     }
 
     void PaintAll(Graphics g)
@@ -567,15 +581,15 @@ public sealed partial class SubMonitorForm : Form
         PaintBack(g, new RectangleF(0, 0, VS.Width, VS.Height));
         var pressKey = _press;
         _hits.Clear();
-        float bar = P(84);
+        // 탭을 숨긴 동안: 기본은 자리를 그대로 두고(누를 곳이 안 움직임), '빈 자리 채우기' 면 위까지 늘림
+        float bar = BarFilled ? 0 : P(84);
         // 위쪽 탭 자동 숨기기: 자리는 그대로 두고 (누를 곳이 움직이지 않게) 그리지만 않는다
-        if (!_barHidden) PaintTopBar(g, new RectangleF(0, 0, VS.Width, bar));
-        // 번인 방지: 몇 분마다 화면 전체를 몇 픽셀씩 옮김 (누른 위치도 같이 되돌림)
-        _shiftNow = Shift;
+        if (!_barHidden && !_hideFillPreview) PaintTopBar(g, new RectangleF(0, 0, VS.Width, bar));
+        // 번인 방지: 몇 분마다 화면 전체를 몇 픽셀씩 옮김 — OnPaint 에서 그린 그림째 옮긴다 (누른 위치도 같이 되돌림)
         var saved = g.Save();
-        g.TranslateTransform(_shiftNow.X, _shiftNow.Y);
-        if (!_barHidden) DrawTop(g, new RectangleF(0, 0, VS.Width, bar));
-        var body = new RectangleF(P(28), bar + P(8), VS.Width - P(56), VS.Height - bar - P(36));
+        if (!_barHidden && !_hideFillPreview) DrawTop(g, new RectangleF(0, 0, VS.Width, bar));
+        float top = bar > 0 ? bar + P(8) : P(28);
+        var body = new RectangleF(P(28), top, VS.Width - P(56), VS.Height - top - P(28));
         try
         {
             switch (_page)
@@ -852,12 +866,12 @@ public sealed partial class SubMonitorForm : Form
             string glyph = Glyph(ic);
             var ir = new RectangleF(r.X, r.Y + r.Height * (hideLabel ? 0.18f : 0.1f), r.Width, r.Height * iconArea);
             if (glyph != null)
-                TextRenderer.DrawText(g, glyph, F(r.Height * 0.3f / S, FontStyle.Regular, true), Rectangle.Round(ir), Color.FromArgb(235, fg), TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+                TR(g, glyph, F(r.Height * 0.3f / S, FontStyle.Regular, true), Rectangle.Round(ir), Color.FromArgb(235, fg), TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
             else
             {
                 string label0 = (string)b["label"] ?? ic;
                 string letter = string.IsNullOrEmpty(label0) ? "" : char.ToUpper(label0[0]).ToString();
-                TextRenderer.DrawText(g, letter, FA(r.Height * 0.26f, FontStyle.Bold, false, DeckFam), Rectangle.Round(ir), Color.FromArgb(200, fg), TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+                TR(g, letter, FA(r.Height * 0.26f, FontStyle.Bold, false, DeckFam), Rectangle.Round(ir), Color.FromArgb(200, fg), TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
             }
         }
         if (kind == "slider")
@@ -865,13 +879,13 @@ public sealed partial class SubMonitorForm : Form
             int v; lock (_sliderVals) v = _sliderVals.TryGetValue((string)b["id"] ?? "", out var x) ? x : -1;
             var sr = new RectangleF(r.X + r.Width * 0.12f, r.Y + r.Height * 0.56f, r.Width * 0.76f, Math.Max(4, r.Height * 0.06f));
             Bar(g, sr, v < 0 ? 0 : v / 100f, Color.FromArgb(240, fg), Color.FromArgb(70, 0, 0, 0));
-            if (v >= 0) TextRenderer.DrawText(g, v + "%", FA(r.Height * 0.09f, FontStyle.Bold, false, DeckFam), new Point((int)(sr.Right - P(2)), (int)(sr.Y - r.Height * 0.14f)), fg, TextFormatFlags.Right | TextFormatFlags.NoPadding);
+            if (v >= 0) TR(g, v + "%", FA(r.Height * 0.09f, FontStyle.Bold, false, DeckFam), new Point((int)(sr.Right - P(2)), (int)(sr.Y - r.Height * 0.14f)), fg, TextFormatFlags.Right | TextFormatFlags.NoPadding);
         }
         if (kind == "dial")
         {
             var f = F(r.Height * 0.12f / S, FontStyle.Bold);
-            TextRenderer.DrawText(g, "⟲", f, Rectangle.Round(new RectangleF(r.X, r.Y + r.Height * 0.1f, r.Width * 0.3f, r.Height * 0.3f)), Color.FromArgb(180, fg), TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
-            TextRenderer.DrawText(g, "⟳", f, Rectangle.Round(new RectangleF(r.Right - r.Width * 0.3f, r.Y + r.Height * 0.1f, r.Width * 0.3f, r.Height * 0.3f)), Color.FromArgb(180, fg), TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            TR(g, "⟲", f, Rectangle.Round(new RectangleF(r.X, r.Y + r.Height * 0.1f, r.Width * 0.3f, r.Height * 0.3f)), Color.FromArgb(180, fg), TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+            TR(g, "⟳", f, Rectangle.Round(new RectangleF(r.Right - r.Width * 0.3f, r.Y + r.Height * 0.1f, r.Width * 0.3f, r.Height * 0.3f)), Color.FromArgb(180, fg), TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         }
         if (!hideLabel)
         {
@@ -883,7 +897,7 @@ public sealed partial class SubMonitorForm : Form
             // Windows 10 라이브 타일: 이름은 왼쪽 아래
             var lf = Ch == Chrome.Win10 ? TextFormatFlags.Left | TextFormatFlags.Bottom : TextFormatFlags.HorizontalCenter | TextFormatFlags.Top;
             if (Ch == Chrome.Win10) lr = new RectangleF(r.X + r.Width * 0.07f, r.Y + r.Height * 0.6f, r.Width * 0.86f, r.Height * 0.34f);
-            TextRenderer.DrawText(g, I18n.T(label), f, Rectangle.Round(lr), fg, lf | TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
+            TR(g, I18n.T(label), f, Rectangle.Round(lr), fg, lf | TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
         }
         if (b["longAction"] != null) { float d = Math.Max(5, r.Width * 0.045f); using var dot = new SolidBrush(Color.FromArgb(200, 255, 255, 255)); g.FillEllipse(dot, r.Right - d * 2.4f, r.Y + d * 1.4f, d, d); }
     }
@@ -1249,6 +1263,7 @@ public sealed partial class SubMonitorForm : Form
     // ─────────────────────────────────────────────
     //  개발용 스크린샷: 화면 밖에 띄워 페이지별로 캡처
     // ─────────────────────────────────────────────
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool PrintWindow(IntPtr h, IntPtr dc, uint flags);
     internal static async Task Shots(string dir, int theme, Point off)
     {
         foreach (var size in DevShots.SubSize is Size one ? new[] { one } : new[] { new Size(1920, 1080), new Size(1080, 1920) })
@@ -1291,6 +1306,21 @@ public sealed partial class SubMonitorForm : Form
                 Save($"tabs_{tk}_{tsz}");
             }
             f._tabPreview = null; f._tsPreview = null; f._hoverTab = null;
+            // 탭 숨김 + 빈 자리 채우기
+            f._hideFillPreview = true;
+            foreach (var pk in new[] { "stats", "clock", "clocknotif", "deck", "media" }) { f.Go(pk); f.Invalidate(); await Task.Delay(pk == "stats" ? 2500 : 900); Save("hidefill_" + pk); }
+            f._hideFillPreview = false; f.Go("deck");
+            // 픽셀 이동: 글자도 도형과 같이 움직이는지 (크게 옮겨서)
+            f._shiftPreview = new PointF(f.P(30), -f.P(30));
+            foreach (var pk in new[] { "deck", "stats", "clocknotif" })
+            {
+                f.Go(pk); f.Invalidate(); await Task.Delay(pk == "stats" ? 2500 : 900); Save("shift_" + pk);
+                // 실제 화면 그리기 경로(WM_PAINT) 그대로: PrintWindow 로도 캡처 (DrawToBitmap 과 글자 처리가 다를 수 있음)
+                using var pw = new Bitmap(f.ClientSize.Width, f.ClientSize.Height);
+                using (var pg = Graphics.FromImage(pw)) { var hdc = pg.GetHdc(); PrintWindow(f.Handle, hdc, 3); pg.ReleaseHdc(hdc); }
+                pw.Save(Path.Combine(dir, $"sub_{theme}_shiftpw_{pk}{tail}.png"), System.Drawing.Imaging.ImageFormat.Png);
+            }
+            f._shiftPreview = null; f.Go("deck");
             // 배치 방향 · 화면 돌리기 (가로 모니터에서)
             if (size.Width > size.Height)
             {

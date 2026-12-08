@@ -62,8 +62,11 @@ public sealed class HostConfig
     public bool SetupPending { get; set; } = false;
     /// <summary>서브 모니터 모드: PC 의 보조 모니터에 덱 · PC 상태 · 믹서 · 시계를 전체 화면으로 (태블릿 없이)</summary>
     public SubMonitorOptions SubMonitor { get; set; } = new();
-    /// <summary>GitHub 저장소 주소 (https://github.com/이름/저장소). 비어 있으면 창 위쪽 'GitHub' 버튼을 숨긴다</summary>
+    /// <summary>(예전 설정 · 쓰지 않음) 업데이트 확인 · GitHub 버튼은 늘 빌드에 넣은 저장소(UpdateCheck.Repo)</summary>
     public string GitHubRepo { get; set; } = "";
+    /// <summary>시작할 때 GitHub 에서 새 버전 확인 (하루 한 번)</summary>
+    public bool AutoUpdateCheck { get; set; } = true;
+    public DateTime LastUpdateCheckUtc { get; set; }
 
     static readonly JsonSerializerOptions Opt = new() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
     public static string Dir
@@ -245,6 +248,10 @@ public sealed class SubMonitorOptions
     public string PixelShift { get; set; } = "normal";
     /// <summary>안 만지면 위쪽 탭 숨기기</summary>
     public bool HideTabs { get; set; } = false;
+    /// <summary>안 만지고 이만큼(초, 5~20) 지나면 위쪽 탭 숨기기</summary>
+    public int HideTabsSeconds { get; set; } = 20;
+    /// <summary>탭이 숨는 동안 화면을 위까지 늘려 빈 자리를 채움 (숨긴 상태의 첫 누름은 탭만 다시 띄움)</summary>
+    public bool HideTabsFill { get; set; } = false;
     /// <summary>안 만지면 이 분 뒤 어둡게 (0 = 끔)</summary>
     public int DimMinutes { get; set; } = 0;
     /// <summary>어둡게 할 때 남길 밝기 (퍼센트)</summary>

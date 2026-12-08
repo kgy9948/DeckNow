@@ -240,6 +240,33 @@ fun SettingsScreen() {
             val ver = remember { try { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName } catch (_: Exception) { null } ?: "?" }
             Text("DeckNow $ver", color = TextMain)
             Text("연결된 PC: ${PcClient.host?.let { "${it.name} (${it.address})" } ?: "없음"}", color = TextSub, fontSize = 13.sp)
+            // 업데이트 확인: 늘 GitHub 저장소의 최신 릴리스 (태블릿 APK 는 DeckNow 릴리스에 같이 올라감)
+            val scope = rememberCoroutineScope()
+            var upd by remember { mutableStateOf<com.pclink.companion.net.UpdateCheck.Release?>(null) }
+            var checking by remember { mutableStateOf(false) }
+            fun open(url: String) { try { ctx.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {} }
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(enabled = !checking, onClick = {
+                    checking = true
+                    scope.launch { upd = com.pclink.companion.net.UpdateCheck.latest(ver); checking = false }
+                }) { Icon(Icons.Filled.Refresh, null); Spacer(Modifier.width(8.dp)); Text(if (checking) "확인 중…" else "업데이트 확인") }
+                TextButton(onClick = { open(com.pclink.companion.net.UpdateCheck.REPO_URL + "/releases") }) { Text("GitHub") }
+            }
+            upd?.let { r ->
+                when {
+                    r.error != null -> Text(tr("업데이트를 확인하지 못했습니다") + ": " + tr(r.error), color = TextSub, fontSize = 13.sp)
+                    r.newerThan(ver) -> {
+                        Text(tr("새 버전이 있습니다: v") + r.versionText, color = Accent, fontWeight = FontWeight.Bold)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (r.apkUrl != null) Button(onClick = { open(r.apkUrl) }) { Icon(Icons.Filled.Download, null); Spacer(Modifier.width(8.dp)); Text("APK 받기") }
+                            OutlinedButton(onClick = { open(r.url) }) { Text("변경 내역 보기") }
+                        }
+                        Text("PC 의 DeckNow 도 같은 버전으로 올려 주세요 (PC 앱의 '업데이트 확인').", color = TextSub, fontSize = 12.sp)
+                    }
+                    else -> Text(tr("최신 버전입니다") + " (v$ver · GitHub v${r.versionText})", color = TextSub, fontSize = 13.sp)
+                }
+            }
         }
     }
 }

@@ -33,7 +33,7 @@ public sealed partial class SubMonitorForm
     {
         var fl = TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine
                | (al == StringAlignment.Far ? TextFormatFlags.Right : al == StringAlignment.Center ? TextFormatFlags.HorizontalCenter : TextFormatFlags.Left);
-        TextRenderer.DrawText(g, s ?? "", FD(sp, w, mono), Rectangle.Round(r), c, fl);
+        TR(g, s ?? "", FD(sp, w, mono), Rectangle.Round(r), c, fl);
     }
     float TW(string s, float sp, Wt w = Wt.Reg, bool mono = false) => Measure(s, FD(sp, w, mono)).Width;
 

@@ -303,7 +303,9 @@ public sealed partial class SubMonitorForm
     string _saverForce;      // '미리 보기' · 스크린샷
     DateTime _saverSince;
     bool _dimNow;
-    bool _barHidden;
+    bool _barHidden, _hideFillPreview;
+    /// <summary>탭을 숨기고 그 자리까지 화면을 늘린 상태 (설정 '빈 자리 채우기')</summary>
+    bool BarFilled => _hideFillPreview || (_barHidden && Opt.HideTabsFill);
     DateTime _lastMove = DateTime.Now;
     Point _lastMovePt;
     readonly Random _rnd = new();
@@ -322,7 +324,7 @@ public sealed partial class SubMonitorForm
         if (saver != _saverNow) { _saverNow = saver; _saverSince = DateTime.Now; InitSaver(); Invalidate(); }
         bool dim = !_shot && _saverNow == null && o.DimMinutes > 0 && idle >= o.DimMinutes * 60;
         if (dim != _dimNow) { _dimNow = dim; Invalidate(); }
-        bool hide = !_shot && o.HideTabs && idle >= 20 && _press == null;
+        bool hide = !_shot && o.HideTabs && idle >= Math.Clamp(o.HideTabsSeconds <= 0 ? 20 : o.HideTabsSeconds, 5, 20) && _press == null;
         if (hide != _barHidden) { _barHidden = hide; Invalidate(); }
 
         // 타이머 간격: 화면 보호기 · 절약 · 게임 중엔 느리게
@@ -342,10 +344,12 @@ public sealed partial class SubMonitorForm
     double Slow => _level switch { Level.Eco => 2, Level.Game => 4, _ => 1 };
 
     /// <summary>번인 방지 픽셀 이동: 몇 분마다 9곳을 돌아가며 화면 전체를 조금씩 옮김</summary>
+    PointF? _shiftPreview;
     PointF Shift
     {
         get
         {
+            if (_shiftPreview is PointF sp) return sp;
             if (_shot) return PointF.Empty;
             float amp = Opt.PixelShift switch { "off" => 0, "weak" => 3, "strong" => 10, _ => 6 } * S;
             if (amp <= 0) return PointF.Empty;
@@ -393,10 +397,12 @@ public sealed partial class SubMonitorForm
         bool wasSaver = _saverNow != null;
         if (press) _lastTouch = DateTime.Now; else _lastMove = DateTime.Now;
         if (_shot) return false;
-        if (wasSaver) _wokeAt = DateTime.Now;
+        // 화면 보호기 · 늘려 채운 화면을 깨우면 배치가 바뀌므로 잠깐 동안의 누름은 버튼으로 보내지 않는다
+        bool wasFilled = BarFilled;
+        if (wasSaver || wasFilled) _wokeAt = DateTime.Now;
         _saverForce = null;
         if (wasSaver || _dimNow || _barHidden) { UpdateLook(); Invalidate(); }
-        return wasSaver && press;
+        return (wasSaver || wasFilled) && press;
     }
 
     // ── 화면 보호기 그리기 ──

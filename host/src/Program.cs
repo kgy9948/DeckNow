@@ -14,7 +14,8 @@ namespace PcLink;
 
 public static class Program
 {
-    public const string Version = "1.1.0";
+    /// <summary>실행 파일 버전 = 설치 프로그램 · GitHub 릴리스 태그와 같은 번호 (PcLinkHost.csproj 의 Version)</summary>
+    public static string Version => UpdateCheck.CurrentText;
     public const string AppName = "DeckNow";
     public static string Profile = "";
     public static bool Dev;
@@ -134,6 +135,10 @@ public static class Program
         }, null, 30_000, 30_000);
         PcLink.UI.Theme.SetFontOverride(Cfg.FontFamily);
         PcLink.UI.Theme.SetFontScale(Cfg.FontSizePercent);
+        // ReNow 와 테마 맞추기: 꺼져 있는 동안 ReNow 에서 바꾼 테마를 따라감
+        var sync = ThemeSync.Read();
+        if (sync.On && PcLink.UI.Theme.All.Any(x => x.Name == PcLink.UI.Theme.Canon(sync.Theme)) && (Cfg.Theme != PcLink.UI.Theme.Canon(sync.Theme) || Cfg.ThemeFollowSystem != sync.Follow))
+        { Cfg.Theme = PcLink.UI.Theme.Canon(sync.Theme); Cfg.ThemeFollowSystem = sync.Follow; Cfg.Save(); }
         PcLink.UI.T.Cur = PcLink.UI.Theme.Get(ActiveTheme);
         // Windows 밝은/어두운 모드가 바뀌면 (자동 따라가기 켠 때만) 짝 테마로 바꾼다
         Microsoft.Win32.SystemEvents.UserPreferenceChanged += (s, e) =>
@@ -366,7 +371,7 @@ public static class Program
             if (name != null && !PcLink.UI.Theme.All.Any(t => t.Name == name)) return Results.Json(new { error = "알 수 없는 테마: " + name, themes = PcLink.UI.Theme.All.Select(t => t.Name) }, statusCode: 400);
             if (name != null) Cfg.Theme = name;
             if (follow != null) Cfg.ThemeFollowSystem = follow.Value;
-            Cfg.Save(); ThemeChanged?.Invoke(ActiveTheme);
+            Cfg.Save(); ThemeSync.Push(Cfg.Theme, Cfg.ThemeFollowSystem); ThemeChanged?.Invoke(ActiveTheme);
             return Results.Json(new { ok = true, name = Cfg.Theme, active = ActiveTheme, followSystem = Cfg.ThemeFollowSystem });
         });
 
@@ -452,16 +457,15 @@ public static class Program
     public static Action<string> ThemeChanged;
     public static Action ResourcesChanged;
     /// <summary>시작 방식 등록 이름 · 인자</summary>
-    /// <summary>GitHub 저장소: 빌드에 넣은 주소 (비어 있으면 설정의 gitHubRepo) — 둘 다 없으면 버튼을 숨김</summary>
-    public const string BuiltInGitHubRepo = "";
+    /// <summary>GitHub 저장소: 늘 이 주소 (업데이트 확인 · GitHub 버튼)</summary>
+    public const string BuiltInGitHubRepo = UpdateCheck.RepoUrl;
     /// <summary>개발용 스크린샷: 처음 실행이어도 초기 설정 창을 띄우지 않음</summary>
     public static bool NoFirstRunUi;
     public static string GitHubRepo
     {
         get
         {
-            string u = string.IsNullOrWhiteSpace(Cfg?.GitHubRepo) ? BuiltInGitHubRepo : Cfg.GitHubRepo.Trim();
-            return Uri.TryCreate(u, UriKind.Absolute, out var x) && x.Host.EndsWith("github.com", StringComparison.OrdinalIgnoreCase) ? u : null;
+            return BuiltInGitHubRepo;
         }
     }
 
