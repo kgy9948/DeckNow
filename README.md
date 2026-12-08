@@ -101,7 +101,7 @@ Wear OS 시계용 DeckNow (`android/wear`). 원형 · 사각 화면 모두 맞�
 |---|---|
 | Wear OS 3+ (Galaxy Watch 4 이후, Pixel Watch, Xiaomi Watch 2 / 2 Pro, TicWatch 등) | ✅ `android/wear` |
 | Xiaomi Watch S3 · S4 · S5, Redmi Watch 5 · 6 (Xiaomi Vela) | 🧪 `android/vela` (PC 직접 연결). Xiaomi 의 Vela 에뮬레이터에서 시험함, 실제 시계는 아직 · 배포 파일 없음 (직접 빌드) |
-| Xiaomi Smart Band 8 Pro · 9 · 10 | 🧪 계획: 밴드 앱은 인터넷을 못 써서 폰 앱 경유만 가능 (Xiaomi 웨어러블 SDK 필요) |
+| Xiaomi Smart Band 8 Pro · 9 · 10 | 🧪 `android/vela` band (Mi Fitness → 폰의 DeckNow 앱 → PC). Band 10 크기 에뮬레이터에서 화면 · 동작 확인, 실제 밴드는 시험 중 · 폰 쪽은 Xiaomi SDK 파일을 넣고 직접 빌드 (`BUILD.md`) |
 | Mi Band 7 이하, Mi Watch Color · S1 · Lite | ❌ 서드파티 앱을 설치할 수 없음 |
 
 **시계에 설치**: 시계 APK 는 다음 릴리스부터 Releases 에 올라갑니다. 지금은 직접 빌드(`./gradlew :wear:assembleRelease`)한 뒤 시계의 개발자 옵션 › 무선 디버깅으로 `adb install` 하세요. 폰 경유를 쓰려면 폰 앱도 같은 버전 · 같은 서명이어야 합니다.
