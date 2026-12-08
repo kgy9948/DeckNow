@@ -12,6 +12,7 @@ DeckNow Android app
   - AndroidX, Jetpack Compose, Material 3, Media3 ExoPlayer — Apache License 2.0, (c) The Android Open Source Project
   - OkHttp 4.12.0 — Apache License 2.0, (c) Square, Inc.
   - Kotlin, kotlinx.coroutines — Apache License 2.0, (c) JetBrains s.r.o.
+  - Xiaomi xms-wearable SDK 1.4 (Mi Fitness interconnect, for the Xiaomi Smart Band bridge) — proprietary, (c) Xiaomi; Xiaomi's own terms apply. Not part of the DeckNow source repository.
 
 Downloaded at runtime only when the user asks (not included in this package)
   - FFmpeg (BtbN FFmpeg-Builds, GPL build) — https://github.com/BtbN/FFmpeg-Builds , https://ffmpeg.org/legal.html
