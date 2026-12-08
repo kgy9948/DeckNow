@@ -75,9 +75,49 @@ public static class VoiceMix
 
     // ───────────────────────── 장치 찾기 ─────────────────────────
 
-    static bool IsCable(MMDevice d) { try { return d.DeviceFriendlyName?.Contains(CableAdapter, StringComparison.OrdinalIgnoreCase) == true; } catch { return false; } }
+    // 장치 이름 캐시. NAudio 의 FriendlyName · DeviceFriendlyName 은 읽을 때마다 속성을 전부 훑어 장치 하나에 ~45ms 라,
+    // 장치 16개면 상태 한 번에 몇 초 → PC 창이 멈췄다. 장치 ID 로 기억하고 Windows 가 장치가 바뀌었다고 알리면 비운다
+    sealed record DevInfo(string Name, string Adapter);
+    static readonly Dictionary<string, DevInfo> _info = new();
+    static DevNotify _notify;
+    static MMDeviceEnumerator _notifyEn;
+    static DevInfo Info(MMDevice d)
+    {
+        string id; try { id = d.ID; } catch { return new DevInfo("", ""); }
+        lock (_info) if (_info.TryGetValue(id, out var x)) return x;
+        WatchDevices();
+        string n, a;
+        try { n = d.FriendlyName; } catch { n = id; }
+        try { a = d.DeviceFriendlyName; } catch { a = ""; }
+        var v = new DevInfo(n ?? id, a ?? "");
+        lock (_info) _info[id] = v;
+        return v;
+    }
+    /// <summary>캐시한 장치 이름 버리기 (설치 · 이름 바꾸기 · 장치 변경)</summary>
+    public static void ForgetDevices() { lock (_info) _info.Clear(); }
+    static void WatchDevices()
+    {
+        if (_notify != null) return;
+        _notify = new DevNotify();
+        // 알림은 COM 스레드에서 옴 → MTA 스레드에서 만든 열거자에 등록 (UI 스레드(STA)가 바쁠 때 막히지 않게)
+        Task.Run(() =>
+        {
+            try { _notifyEn = new MMDeviceEnumerator(); _notifyEn.RegisterEndpointNotificationCallback(_notify); }
+            catch (Exception ex) { Log.Write("장치 변경 알림 등록: " + ex.Message); }
+        });
+    }
+    sealed class DevNotify : NAudio.CoreAudioApi.Interfaces.IMMNotificationClient
+    {
+        public void OnDeviceStateChanged(string deviceId, DeviceState newState) => ForgetDevices();
+        public void OnDeviceAdded(string pwstrDeviceId) => ForgetDevices();
+        public void OnDeviceRemoved(string deviceId) => ForgetDevices();
+        public void OnDefaultDeviceChanged(DataFlow flow, Role role, string defaultDeviceId) { }
+        public void OnPropertyValueChanged(string pwstrDeviceId, PropertyKey key) { if (pwstrDeviceId != null) lock (_info) _info.Remove(pwstrDeviceId); }
+    }
+
+    static bool IsCable(MMDevice d) => Info(d).Adapter.Contains(CableAdapter, StringComparison.OrdinalIgnoreCase);
     // VB-CABLE 4.5 는 재생 끝점이 둘: 'CABLE Input' (2채널) 과 'CABLE In 16ch'. 16ch 가 아닌 쪽을 씀
-    static bool Is16ch(MMDevice d) { try { return d.FriendlyName.Contains("16ch", StringComparison.OrdinalIgnoreCase); } catch { return false; } }
+    static bool Is16ch(MMDevice d) => Info(d).Name.Contains("16ch", StringComparison.OrdinalIgnoreCase);
     static MMDevice CableRender() { try { return En.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active).Where(IsCable).OrderBy(d => Is16ch(d) ? 1 : 0).FirstOrDefault(); } catch { return null; } }
     static MMDevice CableCapture() { try { return En.EnumerateAudioEndPoints(DataFlow.Capture, DeviceState.Active).FirstOrDefault(IsCable); } catch { return null; } }
     public static bool CableInstalled => CableRender() != null && CableCapture() != null;
@@ -88,7 +128,7 @@ public static class VoiceMix
     public static bool IsCableId(string id) => !string.IsNullOrEmpty(id) && (id == CableRender()?.ID || id == CableCapture()?.ID);
 
     static string DefaultId(DataFlow f, Role r) { try { return En.GetDefaultAudioEndpoint(f, r).ID; } catch { return null; } }
-    static string Name(MMDevice d) { try { return d.FriendlyName; } catch { return d.ID; } }
+    static string Name(MMDevice d) => Info(d).Name;
 
     // ───────────────────────── 상태 ─────────────────────────
 
@@ -502,7 +542,7 @@ public static class VoiceMix
         Audio.SetEndpointName(c.ID, restore ? "CABLE Output" : CaptureName);
         Audio.SetEndpointName(r.ID, restore ? "CABLE Input" : RenderName);
         O.Renamed = !restore; Program.Cfg.Save();
-        Audio.ForgetNames();
+        Audio.ForgetNames(); ForgetDevices();
         return restore ? "이름을 원래대로 (CABLE Output · CABLE Input)" : $"이름: {CaptureName} (마이크) · {RenderName} (스피커)";
     }
 
@@ -534,12 +574,17 @@ public static class VoiceMix
     /// <summary>시작할 때 (Program): 저장된 모드로 엔진 · 기본 장치</summary>
     public static void Start()
     {
-        try
+        // 장치 이름을 처음 읽는 데 1~2초 걸려서 (장치 수에 따라) 창이 뜨는 것을 막지 않게 뒤에서. 이때 이름 캐시도 채워진다
+        Task.Run(() =>
         {
-            if (O.Mode != "off" && CableInstalled) ApplyDefaults("off");
-            Restart();
-        }
-        catch (Exception ex) { Log.Write("마이크 믹서 시작: " + ex.Message); }
+            try
+            {
+                if (O.Mode != "off" && CableInstalled) ApplyDefaults("off");
+                Restart();
+                Status();
+            }
+            catch (Exception ex) { Log.Write("마이크 믹서 시작: " + ex.Message); }
+        });
         // 장치가 빠졌다 다시 꽂히거나 오류로 멈추면 다시 만든다
         _watch ??= new System.Threading.Timer(_ => Watchdog(), null, 5000, 5000);
     }

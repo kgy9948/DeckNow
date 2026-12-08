@@ -8,6 +8,15 @@ namespace PcLink;
 /// <summary>PC 창 › 마이크 · 사운드보드: 가상 케이블 'DeckNow' · 모드 · 마이크 여러 개 · 같이 듣기 · 사운드보드 · 음성 변조</summary>
 public sealed partial class HostWindow
 {
+    // 설정 바꾸기는 오디오 엔진을 다시 만들 수 있어(장치에 따라 오래 걸림) UI 스레드 밖에서, 누른 순서대로 하나씩
+    static Task _voiceQ = Task.CompletedTask;
+    static Task ApplyVoice(JsonObject o)
+    {
+        var t = _voiceQ.ContinueWith(_ => { VoiceMix.Apply(o); }, TaskScheduler.Default);
+        _voiceQ = t;
+        return t;
+    }
+
     void BuildVoice(FlowLayoutPanel f)
     {
         var t = T.Cur;
@@ -70,11 +79,12 @@ public sealed partial class HostWindow
         // ── 2. 모드 + Windows 기본 장치 ──
         var mc = Card(f, "모드", "가상 케이블이 하나라서 두 모드 중 하나만 쓸 수 있습니다");
         var seg = new TSegment("끔", "Discord 마이크", "태블릿을 PC 스피커로") { SelectedIndex = mode == "mic" ? 1 : mode == "speaker" ? 2 : 0, Enabled = installed };
-        seg.SelectedIndexChanged += (s, e) =>
+        seg.SelectedIndexChanged += async (s, e) =>
         {
             string m = seg.SelectedIndex switch { 1 => "mic", 2 => "speaker", _ => "off" };
             if (m == mode) return;
-            try { VoiceMix.Apply(new JsonObject { ["mode"] = m }); } catch (Exception ex) { I18n.Box(this, ex.Message, Program.AppName); }
+            seg.Enabled = false;
+            try { await ApplyVoice(new JsonObject { ["mode"] = m }); } catch (Exception ex) { I18n.Box(this, ex.GetBaseException().Message, Program.AppName); }
             Reload();
         };
         Row(mc, "모드", seg);
@@ -90,7 +100,12 @@ public sealed partial class HostWindow
         if (mode == "mic")
         {
             var defRec = new TCheck("Windows 기본 녹음 장치를 DeckNow 로") { Checked = (bool)st["defaultRecording"] };
-            defRec.CheckedChanged += (s, e) => { VoiceMix.Apply(new JsonObject { ["defaultRecording"] = defRec.Checked }); Reload(); };
+            defRec.CheckedChanged += async (s, e) =>
+            {
+                defRec.Enabled = false;
+                try { await ApplyVoice(new JsonObject { ["defaultRecording"] = defRec.Checked }); } catch (Exception ex) { I18n.Box(this, ex.GetBaseException().Message, Program.AppName); }
+                Reload();
+            };
             Span(mc, defRec);
             Span(mc, Sub("마이크를 고를 수 없는 앱(브라우저 · 일부 게임)도 DeckNow 를 쓰게 합니다. 끄면 원래 마이크로 되돌립니다. 기본 '재생' 장치는 절대 DeckNow 케이블로 두지 마세요 — PC 소리가 전부 마이크로 들어갑니다."));
         }
@@ -99,7 +114,7 @@ public sealed partial class HostWindow
         if (warns.Count > 0 || (bool)defs["saved"])
         {
             var rb = new TButton("기본 장치 되돌리기");
-            rb.Click += (s, e) => { VoiceMix.RestoreDefaults(); Reload(); };
+            rb.Click += async (s, e) => { rb.Enabled = false; try { await Task.Run(VoiceMix.RestoreDefaults); } catch { } Reload(); };
             Span(mc, rb);
         }
 
@@ -108,6 +123,12 @@ public sealed partial class HostWindow
         var mics = (st["mics"] as JsonArray).Select(x => (id: (string)x["id"], name: (string)x["name"], def: (bool)x["default"])).ToList();
         var ic = Card(f, "마이크 (여러 개 고를 수 있음)", "고른 마이크를 모두 섞어 DeckNow 마이크로 보냅니다 · 음량 0~200%");
         var meters = new List<(string id, TProgress bar)>();
+        var micRows = new List<(string id, TCheck cb, TSlider sl)>();
+        void SendInputs() => _ = ApplyVoice(new JsonObject
+        {
+            ["inputs"] = JsonSerializer.SerializeToNode(micRows.Where(r => r.cb.Checked)
+                .Select(r => new { id = r.id, gain = r.sl.Value, muted = ins.FirstOrDefault(x => x.id == r.id).muted }).ToList())
+        });
         foreach (var m in mics)
         {
             var cur = ins.FirstOrDefault(x => x.id == m.id);
@@ -116,14 +137,8 @@ public sealed partial class HostWindow
             var sl = new TSlider(0, 200, 180) { Value = on ? cur.gain : 100, Enabled = on };
             var bar = new TProgress(110) { Value = 0 };
             meters.Add((m.id, bar));
-            cb.CheckedChanged += (s, e) =>
-            {
-                var list = JsonSerializer.SerializeToNode(VoiceMix.Status())["inputs"].AsArray().Select(x => new { id = (string)x["id"], gain = (int)x["gain"], muted = (bool)x["muted"] }).ToList();
-                list.RemoveAll(x => x.id == m.id);
-                if (cb.Checked) list.Add(new { id = m.id, gain = sl.Value, muted = false });
-                VoiceMix.Apply(new JsonObject { ["inputs"] = JsonSerializer.SerializeToNode(list) });
-                sl.Enabled = cb.Checked;
-            };
+            micRows.Add((m.id, cb, sl));
+            cb.CheckedChanged += (s, e) => { sl.Enabled = cb.Checked; SendInputs(); };
             sl.ValueChanged += (s, e) => VoiceMix.Tune(o => { var x = o.Inputs.FirstOrDefault(i => i.Id == m.id); if (x != null) x.Gain = sl.Value; });
             cb.Width = T.Dpi(300);
             Span(ic, L.Row(cb, sl, bar));
@@ -140,15 +155,12 @@ public sealed partial class HostWindow
         var outs = (st["outputs"] as JsonArray).Select(x => (id: (string)x["id"], name: (string)x["name"], def: (bool)x["default"])).ToList();
         var oc = Card(f, "같이 듣기 (출력 장치, 여러 개)", mode == "speaker" ? "태블릿 스피커 모드에서 PC 소리를 이 장치에서도 듣기" : "사운드보드 소리를 이 장치에서도 듣기 (나도 들을 수 있게)");
         var outChecks = new List<Control>();
+        var outRows = new List<(string id, TCheck cb)>();
         foreach (var o in outs)
         {
             var cb = new TCheck(o.name + (o.def ? I18n.T(" (기본)") : "")) { Checked = mons.Contains(o.id) };
-            cb.CheckedChanged += (s, e) =>
-            {
-                var cur = JsonSerializer.SerializeToNode(VoiceMix.Status())["monitors"].AsArray().Select(x => (string)x).ToList();
-                cur.Remove(o.id); if (cb.Checked) cur.Add(o.id);
-                VoiceMix.Apply(new JsonObject { ["monitors"] = JsonSerializer.SerializeToNode(cur) });
-            };
+            outRows.Add((o.id, cb));
+            cb.CheckedChanged += (s, e) => _ = ApplyVoice(new JsonObject { ["monitors"] = JsonSerializer.SerializeToNode(outRows.Where(r => r.cb.Checked).Select(r => r.id).ToList()) });
             outChecks.Add(cb);
         }
         // 이름이 긴 장치가 있으면 (예: '4 - BOE105HDR(AMD High Definition Audio Device) (기본)') 두 칸에 넣으면 잘리므로 한 칸
@@ -164,7 +176,7 @@ public sealed partial class HostWindow
         if (mode != "speaker")
         {
             var self = new TCheck("내 목소리도 듣기 (변조 확인용 · 지연이 있음)") { Checked = (bool)st["monitorSelf"] };
-            self.CheckedChanged += (s, e) => VoiceMix.Apply(new JsonObject { ["monitorSelf"] = self.Checked });
+            self.CheckedChanged += (s, e) => _ = ApplyVoice(new JsonObject { ["monitorSelf"] = self.Checked });
             Span(oc, self);
         }
 
@@ -188,11 +200,11 @@ public sealed partial class HostWindow
         var names = new List<object> { "끔 (기본)" }; names.AddRange(presets.Select(p => (object)p.name)); names.Add("사용자 지정");
         string fx = (string)st["fx"];
         var combo = new TCombo(T.Dpi(260), names.ToArray()) { SelectedIndex = Math.Max(0, keys.IndexOf(fx)) };
-        combo.SelectedIndexChanged += (s, e) => { VoiceMix.Apply(new JsonObject { ["fx"] = keys[combo.SelectedIndex] }); Reload(); };
+        combo.SelectedIndexChanged += async (s, e) => { try { await ApplyVoice(new JsonObject { ["fx"] = keys[combo.SelectedIndex] }); } catch { } Reload(); };
         Row(fc, "효과", combo);
         if (fx == "custom")
         {
-            var c = JsonSerializer.SerializeToNode(VoiceMix.Status())["custom"];
+            var c = st["custom"];
             void Sl(string label, string key, int min, int max, Func<int, string> fmt, Action<VoiceFxParams, int> set)
             {
                 var sl = new TSlider(min, max, 260) { Value = (int)c[key], Format = fmt };
