@@ -5,22 +5,37 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DeckNow — 태블릿을 PC의 컨트롤 데크로</title>
 <meta name="description" content="안드로이드 태블릿 · 폰을 스트림 덱, PC 상태 모니터, 볼륨 믹서, 리모컨, 미니 모니터로 바꿔 주는 Windows 컴패니언 앱. 태블릿이 없으면 PC 보조 모니터를 덱으로.">
-<meta property="og:title" content="DeckNow — 태블릿을 PC의 컨트롤 데크로">
-<meta property="og:description" content="스트림 덱 · PC 상태 · 믹서 · 리모컨 · 미니 모니터 · 파일 · 서브 모니터 모드">
+<meta property="og:title" content="DeckNow — turn a tablet into your PC's control deck">
+<meta property="og:description" content="Stream deck · PC stats · mixer · remote · mini monitor · files · sub-monitor mode">
 <meta property="og:image" content="https://kgy9948.github.io/DeckNow/images/tab_deck.png">
 <meta name="theme-color" content="#0a0e1a">
+<!--KIT:BOOT--><script>/* theme + language before first paint */(()=>{const d=document.documentElement,g=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const th=g('kgy.theme')||'auto',lg=g('kgy.lang')||'auto',q=new URLSearchParams(location.search).get('lang');
+d.dataset.themePref=th;d.dataset.theme=(th==='dark'||(th==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))?'dark':'light';
+d.lang=(q==='ko'||q==='en')?q:lg!=='auto'?lg:((navigator.languages||[navigator.language||'']).some(l=>/^ko/i.test(l))?'ko':'en');})();</script><!--/KIT:BOOT-->
 <link rel="icon" href="images/logo.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
 <style>
+/* DeckNow: a tactile control deck. Dark = night desk in navy, light = the app's Windows 11 light theme. */
 :root{
   --bg:#0a0e1a; --bg2:#0f1424; --card:#141a2e; --card2:#1a2139; --line:#232b45; --line2:#2f3a5c;
   --tx:#eef1fb; --tx2:#a6aecb; --tx3:#6c7596;
-  --red:#e5484d; --teal:#12a594; --purple:#7c5cff; --gray:#8b8fa3; --orange:#f76b15; --blue:#3e63dd;
-  --accent:#8b7bff;
-  --disp:'Space Grotesk','Pretendard Variable',sans-serif;
-  --mono:'JetBrains Mono',ui-monospace,Consolas,monospace;
+  --red:#e5484d; --teal:#12a594; --purple:#7c5cff; --gray:#8b8fa3; --orange:#f76b15; --blue:#3e63dd; --accent:#8b7bff;
+  --navbg:rgba(10,14,26,.82); --code:#0b1020; --gridl:rgba(255,255,255,.035); --pillbg:rgba(20,26,46,.7); --note:#17131a; --pre:#070a14; --pretx:#d5dbf0;
+  --h1a:#ff6b6f; --h1b:#b18cff; --h1c:#2fd1bd; --g1:rgba(124,92,255,.22); --g2:rgba(18,165,148,.14); --g3:rgba(229,72,77,.10);
+  --dev:#05070d; --devline:#2a324f; --appbg:#0d1120; --rail:#0a0d19; --railline:#1a2036; --raili:#1a2036; --foot:#1a2036; --logbg:rgba(20,26,46,.8); --shadow:rgba(0,0,0,.9);
+  --kf-bg:#070a14; --kf-tx:#8c94b4; --kf-hi:#fff; --kf-hov:rgba(139,123,255,.12); --kf-act:rgba(139,123,255,.24); --kf-line:#1a2036; --kf-r:9px;
+  --disp:'Space Grotesk','Pretendard Variable',sans-serif; --mono:'JetBrains Mono',ui-monospace,Consolas,monospace;
+}
+html[data-theme=light]{
+  --bg:#f3f4fa; --bg2:#eceef7; --card:#ffffff; --card2:#f6f5ff; --line:#e1e4f0; --line2:#cdd2e6;
+  --tx:#131833; --tx2:#4b5274; --tx3:#828aa8; --accent:#5b45f0;
+  --navbg:rgba(243,244,250,.86); --code:#eceef7; --gridl:rgba(20,24,51,.05); --pillbg:rgba(255,255,255,.8); --note:#fff5ee; --pre:#141a2e; --pretx:#dfe4f7;
+  --h1a:#e5484d; --h1b:#7c5cff; --h1c:#0e9384; --g1:rgba(124,92,255,.16); --g2:rgba(18,165,148,.12); --g3:rgba(229,72,77,.08);
+  --dev:#dfe2ee; --devline:#c4c9dc; --appbg:#f7f8fc; --rail:#eef0f7; --railline:#dfe2ee; --raili:#d9dcea; --foot:#e7e9f3; --logbg:rgba(255,255,255,.9); --shadow:rgba(40,40,90,.28);
+  --kf-bg:#e8e9f4; --kf-tx:#5d6487; --kf-hi:#131833; --kf-hov:rgba(91,69,240,.08); --kf-act:rgba(91,69,240,.14); --kf-line:#d8dbea;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -28,72 +43,76 @@ body{margin:0;background:var(--bg);color:var(--tx);font-family:'Pretendard Varia
 a{color:inherit}
 img{max-width:100%;height:auto;display:block}
 .wrap{max-width:1180px;margin:0 auto;padding:0 20px}
-code{font-family:var(--mono);font-size:.92em;background:#0b1020;border:1px solid var(--line);padding:1px 6px;border-radius:5px}
-nav{position:sticky;top:0;z-index:30;background:rgba(10,14,26,.8);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
-nav .wrap{display:flex;align-items:center;gap:22px;height:60px}
+code{font-family:var(--mono);font-size:.92em;background:var(--code);border:1px solid var(--line);padding:1px 6px;border-radius:5px}
+nav.top{position:sticky;top:0;z-index:30;background:var(--navbg);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+nav.top .wrap{display:flex;align-items:center;gap:18px;height:60px}
 .brand{display:flex;align-items:center;gap:10px;font:700 20px var(--disp);text-decoration:none;letter-spacing:-.02em}
 .brand img{width:28px;height:28px;border-radius:7px}
-nav .links{display:flex;gap:18px;margin-left:auto;font-size:14px;color:var(--tx2)}
-nav .links a{text-decoration:none}nav .links a:hover{color:var(--tx)}
+nav.top .links{display:flex;gap:18px;margin-left:auto;font-size:14px;color:var(--tx2)}
+nav.top .links a{text-decoration:none}nav.top .links a:hover{color:var(--tx)}
 .gh{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);padding:6px 12px;border-radius:999px;font-size:13px;text-decoration:none}
-@media(max-width:820px){nav .links{display:none}.gh{margin-left:auto}}
+/* switches = two deck keys */
+.kctl button{height:32px;padding:0 11px;border-radius:9px;border:0;color:#fff;font:700 12px var(--disp);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),inset 0 -3px 0 rgba(0,0,0,.25),0 4px 10px -4px rgba(0,0,0,.5);transition:transform .08s,filter .15s}
+.kctl .th{background:linear-gradient(#8c70ff,#6a4ae8)}
+.kctl .lg{background:linear-gradient(#1bb8a5,#0e8f80)}
+.kctl button:hover{filter:brightness(1.1)}
+.kctl button:active{transform:translateY(2px) scale(.96)}
+.kctl .lg b{opacity:.55}
+html[lang=ko] .kctl .lg .lk,html[lang=en] .kctl .lg .le{opacity:1;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:900px){nav.top .links{display:none}.kctl{margin-left:auto}}
+@media(max-width:420px){.kctl .tl{display:none}.gh span{display:none}}
 /* hero */
 .hero{position:relative;overflow:hidden;padding:76px 0 70px}
-.hero:before{content:"";position:absolute;inset:0;background:
-  radial-gradient(700px 380px at 78% 30%,rgba(124,92,255,.22),transparent 65%),
-  radial-gradient(500px 300px at 95% 90%,rgba(18,165,148,.14),transparent 60%),
-  radial-gradient(500px 300px at 10% 0%,rgba(229,72,77,.10),transparent 60%);pointer-events:none}
-.hero:after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:44px 44px;mask-image:radial-gradient(ellipse at 60% 40%,#000 20%,transparent 70%);pointer-events:none}
+.hero:before{content:"";position:absolute;inset:0;background:radial-gradient(700px 380px at 78% 30%,var(--g1),transparent 65%),radial-gradient(500px 300px at 95% 90%,var(--g2),transparent 60%),radial-gradient(500px 300px at 10% 0%,var(--g3),transparent 60%);pointer-events:none}
+.hero:after{content:"";position:absolute;inset:0;background-image:linear-gradient(var(--gridl) 1px,transparent 1px),linear-gradient(90deg,var(--gridl) 1px,transparent 1px);background-size:44px 44px;-webkit-mask-image:radial-gradient(ellipse at 60% 40%,#000 20%,transparent 70%);mask-image:radial-gradient(ellipse at 60% 40%,#000 20%,transparent 70%);pointer-events:none}
 .hero .wrap{position:relative;z-index:1;display:grid;grid-template-columns:.95fr 1.1fr;gap:56px;align-items:center}
 .hero .wrap>*,.show>*,.diag>*{min-width:0}
 @media(max-width:980px){.hero .wrap{grid-template-columns:1fr}}
-.pill{display:inline-flex;gap:8px;align-items:center;font-size:13px;color:var(--tx2);border:1px solid var(--line2);background:rgba(20,26,46,.7);padding:5px 12px 5px 6px;border-radius:999px}
+.pill{display:inline-flex;gap:8px;align-items:center;font-size:13px;color:var(--tx2);border:1px solid var(--line2);background:var(--pillbg);padding:5px 12px 5px 6px;border-radius:999px}
 .pill b{font:700 11px var(--mono);background:var(--purple);color:#fff;padding:2px 8px;border-radius:999px}
-h1{font:700 clamp(40px,5.6vw,68px)/1.04 var(--disp);letter-spacing:-.04em;margin:20px 0 18px}
+h1{font:700 clamp(40px,5.6vw,68px)/1.06 var(--disp);letter-spacing:-.04em;margin:20px 0 18px}
 h1 .k{font-family:'Pretendard Variable',sans-serif;font-weight:800;letter-spacing:-.045em}
-h1 .g{background:linear-gradient(90deg,#ff6b6f,#b18cff 45%,#2fd1bd);-webkit-background-clip:text;background-clip:text;color:transparent}
+h1 .g{background:linear-gradient(90deg,var(--h1a),var(--h1b) 45%,var(--h1c));-webkit-background-clip:text;background-clip:text;color:transparent}
 .lead{font-size:18px;color:var(--tx2);max-width:33em;margin:0 0 30px}
 .cta{display:flex;flex-wrap:wrap;gap:10px}
 .btn{display:inline-flex;align-items:center;gap:10px;padding:13px 18px;border-radius:12px;font-weight:700;font-size:15px;text-decoration:none;background:var(--card2);border:1px solid var(--line2);transition:transform .15s,box-shadow .15s}
 .btn:hover{transform:translateY(-2px)}
-.btn.primary{background:linear-gradient(135deg,#7c5cff,#5b3df5);border-color:#8f78ff;box-shadow:0 14px 34px -12px rgba(124,92,255,.8)}
-.btn small{font-weight:500;opacity:.7;font-size:12px}
+.btn.primary{background:linear-gradient(135deg,#7c5cff,#5b3df5);border-color:#8f78ff;color:#fff;box-shadow:0 14px 34px -12px rgba(124,92,255,.8)}
 .meta{margin-top:18px;font-size:13px;color:var(--tx3)}
-/* tablet */
-.tablet{position:relative;background:#05070d;border-radius:30px;padding:16px;border:1px solid #2a324f;box-shadow:0 50px 90px -30px rgba(0,0,0,.9),inset 0 0 0 2px #121829,0 0 0 8px rgba(255,255,255,.015);transform:perspective(1600px) rotateY(-9deg) rotateX(4deg);transition:transform .6s}
+/* tablet demo: follows the site theme like the real app */
+.tablet{position:relative;background:var(--dev);border-radius:30px;padding:16px;border:1px solid var(--devline);box-shadow:0 50px 90px -30px var(--shadow),inset 0 0 0 2px rgba(127,127,160,.12);transform:perspective(1600px) rotateY(-9deg) rotateX(4deg);transition:transform .6s}
 .tablet:hover{transform:perspective(1600px) rotateY(-3deg) rotateX(1deg)}
-@media(max-width:980px){.tablet{transform:none}.tablet:hover{transform:none}}
-.tablet .cam{position:absolute;left:50%;top:6px;width:6px;height:6px;border-radius:50%;background:#1b2238;transform:translateX(-50%)}
-.app{background:#0d1120;border-radius:16px;overflow:hidden;display:grid;grid-template-columns:52px 1fr;min-height:330px}
-.rail{background:#0a0d19;border-right:1px solid #1a2036;display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px 0}
-.rail i{width:22px;height:22px;border-radius:6px;background:#1a2036;display:block}
+@media(max-width:980px){.tablet,.tablet:hover{transform:none}}
+.tablet .cam{position:absolute;left:50%;top:6px;width:6px;height:6px;border-radius:50%;background:var(--devline);transform:translateX(-50%)}
+.app{background:var(--appbg);border-radius:16px;overflow:hidden;display:grid;grid-template-columns:52px 1fr;min-height:330px}
+.rail{background:var(--rail);border-right:1px solid var(--railline);display:flex;flex-direction:column;align-items:center;gap:12px;padding:14px 0}
+.rail i{width:22px;height:22px;border-radius:6px;background:var(--raili);display:block}
 .rail i.on{background:var(--purple)}
 .deckwrap{padding:16px 18px 14px}
 .deckhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .deckhead b{font-size:15px}
 .deckhead span{font:500 11px var(--mono);color:var(--tx3)}
-.deck{display:grid;grid-template-columns:repeat(5,1fr);gap:9px}
-.key{all:unset;cursor:pointer;aspect-ratio:1.18;border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:#fff;font-size:10.5px;font-weight:600;text-align:center;line-height:1.15;position:relative;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -3px 0 rgba(0,0,0,.25),0 6px 14px -6px rgba(0,0,0,.7);transition:transform .08s,filter .15s,box-shadow .15s}
+.deck{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+.key{all:unset;cursor:pointer;aspect-ratio:1.18;border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;color:#fff;font-size:10.5px;font-weight:600;text-align:center;line-height:1.15;position:relative;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -3px 0 rgba(0,0,0,.25),0 6px 14px -6px rgba(0,0,0,.6);transition:transform .08s,filter .15s,box-shadow .15s}
 .key svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .key:hover{filter:brightness(1.12)}
 .key.down{transform:translateY(2px) scale(.96);filter:brightness(1.35);box-shadow:inset 0 2px 6px rgba(0,0,0,.35),0 0 26px -2px currentColor}
-.key:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.key:focus-visible{outline:2px solid var(--tx);outline-offset:2px}
 .r{background:linear-gradient(#ee5a5f,#d63b40);color:var(--red)}.t{background:linear-gradient(#1bb8a5,#0e8f80);color:var(--teal)}.p{background:linear-gradient(#8c70ff,#6a4ae8);color:var(--purple)}.g{background:linear-gradient(#9a9eb2,#787c90);color:var(--gray)}.o{background:linear-gradient(#ff8236,#e85d0c);color:var(--orange)}
 .key>span{color:#fff}
 .deckfoot{display:flex;gap:6px;margin-top:12px}
-.deckfoot span{font-size:11px;padding:3px 10px;border-radius:6px;background:#1a2036;color:var(--tx2)}
+.deckfoot span{font-size:11px;padding:3px 10px;border-radius:6px;background:var(--foot);color:var(--tx2)}
 .deckfoot span.on{background:var(--blue);color:#fff}
-.log{margin-top:16px;display:flex;align-items:center;gap:12px;font-size:13.5px;color:var(--tx2);background:rgba(20,26,46,.8);border:1px solid var(--line);border-radius:12px;padding:11px 14px;min-height:46px}
-.log .pc{flex:none;font-size:11px;padding:3px 8px;border-radius:6px;background:#0b1020;border:1px solid var(--line2);color:var(--tx3)}
+.log{margin-top:16px;display:flex;align-items:center;gap:12px;font-size:13.5px;color:var(--tx2);background:var(--logbg);border:1px solid var(--line);border-radius:12px;padding:11px 14px;min-height:46px}
+.log .pc{flex:none;font-size:11px;padding:3px 8px;border-radius:6px;background:var(--code);border:1px solid var(--line2);color:var(--tx3)}
 .log .arrow{color:var(--accent)}
-.log b{color:#fff;font-weight:500}
+.log b{color:var(--tx);font-weight:600}
 /* sections */
 section{padding:92px 0;border-top:1px solid var(--line)}
 .kicker{display:inline-flex;align-items:center;gap:8px;font:700 12px var(--mono);letter-spacing:.14em;color:var(--accent);text-transform:uppercase}
 .kicker:before{content:"";width:10px;height:10px;border-radius:3px;background:currentColor}
 h2{font-size:clamp(28px,3.5vw,42px);letter-spacing:-.035em;line-height:1.18;margin:12px 0 14px}
 .sub{color:var(--tx2);max-width:46em;margin:0 0 40px;font-size:17px}
-/* tools showcase */
 .show{display:grid;grid-template-columns:280px 1fr;gap:28px;align-items:start}
 @media(max-width:900px){.show{grid-template-columns:1fr}}
 .toolist{display:flex;flex-direction:column;gap:6px}
@@ -101,50 +120,47 @@ h2{font-size:clamp(28px,3.5vw,42px);letter-spacing:-.035em;line-height:1.18;marg
 .tool{all:unset;cursor:pointer;display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;border:1px solid transparent;transition:background .15s}
 .tool:hover{background:var(--card)}
 .tool[aria-selected=true]{background:var(--card2);border-color:var(--line2)}
-.tool .sw{flex:none;width:14px;height:14px;border-radius:4px;margin-top:5px}
+.tool .sw{flex:none;width:14px;height:14px;border-radius:4px;margin-top:5px;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}
 .tool b{display:block;font-size:15px}
 .tool small{display:block;color:var(--tx3);font-size:13px;line-height:1.5;margin-top:2px}
 @media(max-width:900px){.tool small{display:none}.tool{padding:8px 12px;border-color:var(--line)}}
-.frame{background:#05070d;border-radius:24px;padding:12px;border:1px solid #2a324f;box-shadow:0 40px 80px -40px #000}
+.frame{background:#05070d;border-radius:24px;padding:12px;border:1px solid #2a324f;box-shadow:0 40px 80px -40px var(--shadow)}
 .frame img{border-radius:14px;width:100%;height:auto}
 .cap{margin-top:16px;color:var(--tx2);font-size:15px;min-height:3em}
-/* monitor */
+.shotnote{font-size:13px;color:var(--tx3);margin:6px 0 0}
 .monitor{max-width:980px;margin:0 auto}
-.monitor .scr{background:#000;border:10px solid #10131d;border-radius:14px;box-shadow:0 0 0 1px #2a324f,0 50px 90px -40px #000;overflow:hidden;position:relative;aspect-ratio:16/9}
+.monitor .scr{background:#000;border:10px solid #10131d;border-radius:14px;box-shadow:0 0 0 1px #2a324f,0 50px 90px -40px var(--shadow);overflow:hidden;position:relative;aspect-ratio:16/9}
 .monitor .scr img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .6s}
 .monitor .scr img.on{opacity:1}
-.monitor .stand{width:120px;height:44px;margin:0 auto;background:linear-gradient(#151a28,#0c0f18);clip-path:polygon(30% 0,70% 0,82% 100%,18% 100%)}
-.monitor .base{width:240px;height:8px;margin:0 auto;border-radius:6px;background:#151a28}
+.monitor .stand{width:120px;height:44px;margin:0 auto;background:linear-gradient(#20263a,#0c0f18);clip-path:polygon(30% 0,70% 0,82% 100%,18% 100%)}
+.monitor .base{width:240px;height:8px;margin:0 auto;border-radius:6px;background:#1b2133}
 .dots{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:24px}
 .dots button{all:unset;cursor:pointer;font-size:13px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);color:var(--tx2)}
-.dots button[aria-selected=true]{background:var(--tx);color:#000;font-weight:700;border-color:var(--tx)}
+.dots button[aria-selected=true]{background:var(--tx);color:var(--bg);font-weight:700;border-color:var(--tx)}
 .feat3{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:40px}
 @media(max-width:900px){.feat3{grid-template-columns:1fr 1fr}}
 .mini{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px}
 .mini b{display:block;margin-bottom:4px}
 .mini span{color:var(--tx2);font-size:14px}
-/* themes */
 .themes{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
 @media(max-width:900px){.themes{grid-template-columns:1fr 1fr}}
 .themes figure{margin:0}
 .themes img{border-radius:10px;border:1px solid var(--line2)}
 .themes figcaption{font-size:13px;color:var(--tx3);margin-top:8px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:-16px 0 32px}
-.chips span{font-size:13px;padding:5px 12px;border-radius:999px;border:1px solid var(--line2);color:var(--tx2)}
-/* connect diagram */
-.diag{display:grid;grid-template-columns:1fr 1.1fr 1fr;align-items:center;gap:0}
+.chips span{font-size:13px;padding:5px 12px;border-radius:999px;border:1px solid var(--line2);color:var(--tx2);background:var(--card)}
+.diag{display:grid;grid-template-columns:1fr 1.1fr 1fr;align-items:center}
 .node{background:var(--card);border:1px solid var(--line2);border-radius:18px;padding:22px}
 .node h4{margin:0 0 6px;font-size:17px}
 .node p{margin:0;color:var(--tx2);font-size:14px}
 .node .tag{display:inline-block;font:500 11px var(--mono);color:var(--tx3);margin-bottom:8px}
 .link{position:relative;height:120px;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:0 10px}
 .wire{position:relative;height:2px;background:linear-gradient(90deg,var(--purple),var(--teal));border-radius:2px;overflow:hidden}
-.wire:after{content:"";position:absolute;top:-2px;width:40px;height:6px;border-radius:3px;background:#fff;box-shadow:0 0 12px #fff;animation:flow 2.2s linear infinite}
+.wire:after{content:"";position:absolute;top:-2px;width:40px;height:6px;border-radius:3px;background:var(--tx);box-shadow:0 0 12px var(--accent);animation:flow 2.2s linear infinite}
 .wire.rev:after{animation-direction:reverse;animation-delay:-1.1s}
 @keyframes flow{from{left:-40px}to{left:100%}}
 .link small{font:500 11.5px var(--mono);color:var(--tx3);text-align:center}
 @media(max-width:860px){.diag{grid-template-columns:1fr}.link{height:auto;padding:16px 30%}}
-/* install */
 .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 @media(max-width:860px){.cols{grid-template-columns:1fr}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px}
@@ -155,17 +171,17 @@ ol.steps li:before{content:counter(i);position:absolute;left:0;top:1px;width:28p
 ol.steps li:nth-child(2):before{background:var(--teal)}ol.steps li:nth-child(3):before{background:var(--orange)}ol.steps li:nth-child(4):before{background:var(--red)}
 ol.steps b{display:block}
 ol.steps span{color:var(--tx2);font-size:14.5px}
-.note{border:1px solid var(--line);border-left:3px solid var(--orange);background:#17131a;padding:13px 16px;border-radius:10px;color:var(--tx2);font-size:14px;margin-top:8px}
+.note{border:1px solid var(--line);border-left:3px solid var(--orange);background:var(--note);padding:13px 16px;border-radius:10px;color:var(--tx2);font-size:14px;margin-top:8px}
 ul.req{margin:0;padding-left:18px;color:var(--tx2);font-size:14.5px}
 ul.req li{margin-bottom:6px}
-pre{margin:0;background:#070a14;border:1px solid var(--line);border-radius:14px;padding:18px;overflow:auto;font:500 13.5px/1.7 var(--mono);color:#d5dbf0}
-pre .c{color:var(--tx3)}
+pre{margin:0;background:var(--pre);border:1px solid var(--line);border-radius:14px;padding:18px;overflow:auto;font:500 13.5px/1.7 var(--mono);color:var(--pretx)}
+pre .c{color:#7880a3}
 details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 18px;margin-bottom:10px}
 summary{cursor:pointer;padding:16px 0;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:12px}
+summary::-webkit-details-marker{display:none}
 summary:after{content:"+";font:500 18px var(--mono);color:var(--tx3)}
 details[open] summary:after{content:"−"}
 details p{margin:0 0 16px;color:var(--tx2);font-size:14.5px}
-.en{background:var(--bg2)}.en p{color:var(--tx2);max-width:52em}
 footer{padding:48px 0 60px;color:var(--tx3);font-size:13.5px;border-top:1px solid var(--line)}
 footer .ai{display:flex;gap:14px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin-bottom:28px;color:var(--tx2)}
 footer .ai .b{flex:none;font:700 11px var(--mono);letter-spacing:.1em;padding:4px 8px;border-radius:6px;background:var(--purple);color:#fff}
@@ -174,21 +190,29 @@ footer a{color:var(--tx2)}
 .reveal{opacity:0;transform:translateY(18px);transition:opacity .6s,transform .6s}.reveal.in{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
 .cols>*,.app>*,.themes>*{min-width:0}
-.deck{grid-template-columns:repeat(5,minmax(0,1fr))}
 @media(max-width:560px){.deck{gap:6px}.key{font-size:8.5px;border-radius:8px;gap:3px}.key svg{width:17px;height:17px}.tablet{padding:10px;border-radius:22px}.app{grid-template-columns:34px 1fr}.rail i{width:16px;height:16px}.deckwrap{padding:12px 10px}.deckhead span{display:none}}
-
-/* ── kgy9948 app family bar + image viewer (shared across sites) ── */
-.kfam{position:relative;z-index:40;background:#08090b;color:#9a9ea8;border-bottom:1px solid rgba(255,255,255,.08);font:500 12.5px/1 Pretendard,"Pretendard Variable",system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:0}
+/*KIT:CSS*/
+/* ── shared kit: language, app bar, switches, viewer ── */
+html[lang=en] body [lang=ko],html[lang=ko] body [lang=en]{display:none!important}
+html.kgy-tt,html.kgy-tt *,html.kgy-tt *:before,html.kgy-tt *:after{transition:background-color .35s,color .35s,border-color .35s,fill .35s!important}
+.kfam{position:relative;z-index:40;background:var(--kf-bg);color:var(--kf-tx);border-bottom:1px solid var(--kf-line);font:var(--kf-font,500 12.5px/1 Pretendard,"Pretendard Variable",system-ui,sans-serif)}
 .kfam-in{max-width:1180px;margin:0 auto;padding:0 16px;height:36px;display:flex;align-items:center;gap:2px;overflow-x:auto;scrollbar-width:none;white-space:nowrap}
 .kfam-in::-webkit-scrollbar{display:none}
-.kfam a{color:inherit;text-decoration:none;padding:7px 10px;border-radius:7px;display:inline-flex;align-items:center;gap:7px;transition:background .15s,color .15s}
-.kfam a:hover{color:#fff;background:rgba(255,255,255,.07)}
-.kfam a.cur{color:#fff;background:rgba(255,255,255,.1)}
-.kfam a.home{color:#e9eaee;font-weight:700}
+.kfam a{color:inherit;text-decoration:none;padding:7px 10px;border-radius:var(--kf-r,7px);display:inline-flex;align-items:center;gap:7px;transition:background .15s,color .15s}
+.kfam a:hover{color:var(--kf-hi);background:var(--kf-hov)}
+.kfam a.cur{color:var(--kf-hi);background:var(--kf-act)}
+.kfam a.home{color:var(--kf-hi);font-weight:700}
 .kfam a.home svg{width:14px;height:14px}
 .kfam i{width:7px;height:7px;border-radius:50%;flex:none}
-.kfam .sep{width:1px;height:14px;background:rgba(255,255,255,.14);margin:0 6px;flex:none}
-.kfam .gh{margin-left:auto;color:#6f7380}
+.kfam .sep{width:1px;height:14px;background:var(--kf-line);margin:0 6px;flex:none}
+.kfam .ghl{margin-left:auto;opacity:.7}
+.kctl{display:inline-flex;align-items:center;gap:6px;flex:none}
+.kctl button{cursor:pointer;font:inherit;display:inline-flex;align-items:center;justify-content:center;gap:6px;-webkit-tap-highlight-color:transparent}
+.kctl svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.kctl .ti{display:none}
+html[data-theme-pref=auto] .kctl .ti-auto,html[data-theme-pref=light] .kctl .ti-light,html[data-theme-pref=dark] .kctl .ti-dark{display:block}
+.kctl .lg b{opacity:.42;font-weight:inherit}
+html[lang=ko] .kctl .lg .lk,html[lang=en] .kctl .lg .le{opacity:1}
 img.zoomable{cursor:zoom-in}
 .lbx{position:fixed;inset:0;z-index:999;background:rgba(6,7,9,.92);display:none;align-items:center;justify-content:center;padding:28px;cursor:zoom-out;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .lbx.open{display:flex;animation:lbxIn .18s ease-out}
@@ -196,11 +220,11 @@ img.zoomable{cursor:zoom-in}
 .lbx .x{position:absolute;top:14px;right:16px;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font:400 22px/1 system-ui;cursor:pointer}
 .lbx .cap{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#c9ccd3;font:500 13px/1.4 Pretendard,system-ui,sans-serif;padding:0 20px}
 @keyframes lbxIn{from{opacity:0}to{opacity:1}}
-/* kfam-end */
+/*/KIT:CSS*/
 </style>
 </head>
-<body>
-<div class="kfam"><nav class="kfam-in" aria-label="kgy9948 apps"><a class="home" href="https://kgy9948.github.io/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/></svg>전체 앱</a><span class="sep"></span><a href="https://kgy9948.github.io/ReNow/"><i style="background:#ff3b3b"></i>ReNow</a><a href="https://kgy9948.github.io/DeckNow/" class=cur aria-current=page><i style="background:#8b7bff"></i>DeckNow</a><a href="https://kgy9948.github.io/RealCam/"><i style="background:#ff5f1f"></i>RealCam</a><a href="https://kgy9948.github.io/#ironsight"><i style="background:#36e0ff"></i>IRONSIGHT</a><a class="gh" href="https://github.com/kgy9948">github.com/kgy9948</a></nav></div>
+<body data-app="DeckNow">
+<!--KIT:BAR--><div class="kfam"><nav class="kfam-in" aria-label="kgy9948 apps"><a class="home" href="https://kgy9948.github.io/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/></svg><b>NAMU.LABS</b></a><span class="sep"></span><a href="https://kgy9948.github.io/ReNow/"><i style="background:#ff3b3b"></i>ReNow</a><a href="https://kgy9948.github.io/DeckNow/" class=cur aria-current=page><i style="background:#8b7bff"></i>DeckNow</a><a href="https://kgy9948.github.io/RealCam/"><i style="background:#ff5f1f"></i>RealCam</a><a href="https://kgy9948.github.io/#ironsight"><i style="background:#36e0ff"></i>IRONSIGHT</a><a class="ghl" href="https://github.com/kgy9948">github.com/kgy9948</a></nav></div><!--/KIT:BAR-->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-rec" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><circle cx="12" cy="12" r="2.5" fill="#fff"/></symbol>
   <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></symbol>
@@ -219,23 +243,32 @@ img.zoomable{cursor:zoom-in}
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
 </svg>
 
-<nav><div class="wrap">
+<nav class="top"><div class="wrap">
   <a class="brand" href="#"><img src="images/logo.png" alt="">DeckNow</a>
-  <div class="links"><a href="#tools">기능</a><a href="#submon">서브 모니터</a><a href="#themes">테마</a><a href="#connect">연결 방식</a><a href="#install">설치</a><a href="#build">직접 빌드</a><a href="#faq">FAQ</a><a href="#english">English</a></div>
-  <a class="gh" href="https://github.com/kgy9948/DeckNow"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>GitHub</a>
+  <div class="links">
+    <a href="#tools"><span lang="ko">기능</span><span lang="en">Features</span></a>
+    <a href="#submon"><span lang="ko">서브 모니터</span><span lang="en">Sub-monitor</span></a>
+    <a href="#themes"><span lang="ko">테마</span><span lang="en">Themes</span></a>
+    <a href="#connect"><span lang="ko">연결 방식</span><span lang="en">Connecting</span></a>
+    <a href="#install"><span lang="ko">설치</span><span lang="en">Install</span></a>
+    <a href="#build"><span lang="ko">직접 빌드</span><span lang="en">Build</span></a>
+    <a href="#faq">FAQ</a>
+  </div>
+  <!--KIT:CTL--><div class="kctl"><button type="button" class="th" data-kctl="theme" aria-label="Theme"><svg class="ti ti-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17a8.5 8.5 0 0 0 0-17z" fill="currentColor" stroke="none"/></svg><svg class="ti ti-light" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8 6 18M18 6l1.8-1.8"/></svg><svg class="ti ti-dark" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg><span class="tl"></span></button><button type="button" class="lg" data-kctl="lang" aria-label="Language"><b class="lk">KO</b><b class="le">EN</b></button></div><!--/KIT:CTL-->
+  <a class="gh" href="https://github.com/kgy9948/DeckNow"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>GitHub</span></a>
 </div></nav>
 
 <header class="hero"><div class="wrap">
   <div>
-    <span class="pill"><b data-ver>NEW</b>Windows 10 · 11 + Android 8.0 이상</span>
-    <h1><span class="k">태블릿을</span><br><span class="g">PC의 컨트롤 데크</span><span class="k">로.</span></h1>
-    <p class="lead">DeckNow는 안드로이드 태블릿이나 폰을 <b>스트림 덱 · PC 상태 모니터 · 볼륨 믹서 · 리모컨 · 미니 모니터</b>로 바꿔 주는 Windows 컴패니언 앱입니다. 태블릿이 없으면 PC의 보조 모니터를 그대로 덱으로 씁니다.</p>
+    <span class="pill"><b data-ver>NEW</b><span lang="ko">Windows 10 · 11 + Android 8.0 이상</span><span lang="en">Windows 10 · 11 + Android 8.0+</span></span>
+    <h1><span lang="ko"><span class="k">태블릿을</span><br><span class="g">PC의 컨트롤 데크</span><span class="k">로.</span></span><span lang="en">Your tablet,<br>now a <span class="g">control deck</span><br>for your PC.</span></h1>
+    <p class="lead"><span lang="ko">DeckNow는 안드로이드 태블릿이나 폰을 <b>스트림 덱 · PC 상태 모니터 · 볼륨 믹서 · 리모컨 · 미니 모니터</b>로 바꿔 주는 Windows 컴패니언 앱입니다. 태블릿이 없으면 PC의 보조 모니터를 그대로 덱으로 씁니다.</span><span lang="en">DeckNow is a Windows companion app that turns an Android tablet or phone into a <b>stream deck, PC stats monitor, volume mixer, remote and mini monitor</b>. No tablet? It turns a secondary monitor into the deck instead.</span></p>
     <div class="cta">
-      <a class="btn primary" data-asset="setup" href="https://github.com/kgy9948/DeckNow/releases/latest">⬇ Windows 설치 프로그램</a>
-      <a class="btn" data-asset="apk" href="https://github.com/kgy9948/DeckNow/releases/latest">🤖 안드로이드 앱 (APK)</a>
-      <a class="btn" data-asset="portable" href="https://github.com/kgy9948/DeckNow/releases/latest">포터블 zip</a>
+      <a class="btn primary" data-asset="setup" href="https://github.com/kgy9948/DeckNow/releases/latest">⬇ <span lang="ko">Windows 설치 프로그램</span><span lang="en">Windows installer</span></a>
+      <a class="btn" data-asset="apk" href="https://github.com/kgy9948/DeckNow/releases/latest">🤖 <span lang="ko">안드로이드 앱 (APK)</span><span lang="en">Android app (APK)</span></a>
+      <a class="btn" data-asset="portable" href="https://github.com/kgy9948/DeckNow/releases/latest"><span lang="ko">포터블 zip</span><span lang="en">Portable zip</span></a>
     </div>
-    <div class="meta">무료 · 오픈소스(MIT) · 같은 Wi-Fi 또는 Tailscale 같은 VPN으로 연결 · 리플레이 녹화기 <a href="https://kgy9948.github.io/ReNow/">ReNow</a> 포함</div>
+    <div class="meta"><span lang="ko">무료 · 오픈소스(MIT) · 같은 Wi-Fi 또는 Tailscale 같은 VPN으로 연결 · 리플레이 녹화기 <a href="https://kgy9948.github.io/ReNow/">ReNow</a> 포함</span><span lang="en">Free · open source (MIT) · connects over the same Wi-Fi or a VPN like Tailscale · includes the <a href="https://kgy9948.github.io/ReNow/">ReNow</a> replay recorder</span></div>
   </div>
   <div>
     <div class="tablet reveal in">
@@ -243,231 +276,264 @@ img.zoomable{cursor:zoom-in}
       <div class="app">
         <div class="rail"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <div class="deckwrap">
-          <div class="deckhead"><b>스트림 덱</b><span>누르면 PC에서 바로 실행</span></div>
+          <div class="deckhead"><b><span lang="ko">스트림 덱</span><span lang="en">Stream deck</span></b><span><span lang="ko">누르면 PC에서 바로 실행</span><span lang="en">tap → runs on the PC</span></span></div>
           <div class="deck" id="deck"></div>
-          <div class="deckfoot"><span class="on">기본</span><span>작업</span></div>
+          <div class="deckfoot"><span class="on"><span lang="ko">기본</span><span lang="en">Main</span></span><span><span lang="ko">작업</span><span lang="en">Work</span></span></div>
         </div>
       </div>
     </div>
-    <div class="log" aria-live="polite"><span class="pc">PC</span><span id="log">키를 눌러 보세요 — 태블릿에서 누르면 PC가 바로 실행합니다.</span></div>
+    <div class="log" aria-live="polite"><span class="pc">PC</span><span id="log"></span></div>
   </div>
 </div></header>
 
 <section id="tools"><div class="wrap">
   <div class="kicker">One app, many tools</div>
-  <h2>책상 위 태블릿 하나로 하는 일</h2>
-  <p class="sub">PC에 DeckNow를, 태블릿에 앱을 깔고 PIN 한 번만 입력하면 됩니다. 메뉴는 꾹 눌러 순서를 바꾸거나 숨길 수 있습니다.</p>
+  <h2><span lang="ko">책상 위 태블릿 하나로 하는 일</span><span lang="en">What one tablet on your desk can do</span></h2>
+  <p class="sub"><span lang="ko">PC에 DeckNow를, 태블릿에 앱을 깔고 PIN 한 번만 입력하면 됩니다. 메뉴는 꾹 눌러 순서를 바꾸거나 숨길 수 있습니다.</span><span lang="en">Install DeckNow on the PC and the app on the tablet, then enter a PIN once. Long-press any menu to reorder or hide it.</span></p>
   <div class="show">
     <div class="toolist" id="toolist" role="tablist"></div>
-    <div><div class="frame"><img id="toolImg" src="images/tab_deck.png" alt="" width="1600" height="1000"></div><p class="cap" id="toolCap"></p></div>
+    <div><div class="frame"><img id="toolImg" src="images/tab_deck.png" alt="" width="1600" height="1000"></div><p class="cap" id="toolCap"></p><p class="shotnote"><span lang="ko">스크린샷은 한국어 화면입니다. 앱은 한국어 / English를 지원합니다.</span><span lang="en">Screenshots show the Korean UI; the app speaks Korean and English.</span></p></div>
   </div>
 </div></section>
 
 <section id="submon"><div class="wrap">
   <div class="kicker">Sub-monitor mode</div>
-  <h2>태블릿이 없어도 — 보조 모니터를 덱으로</h2>
-  <p class="sub">PC에 연결된 보조 모니터(작은 터치 모니터도 좋습니다)를 전체 화면으로 써서 덱 · PC 상태 · 미디어 · 시계 · 알림 · ReNow 화면을 띄웁니다. 눌러도 포커스를 가져가지 않아 단축키가 게임으로 그대로 갑니다.</p>
+  <h2><span lang="ko">태블릿이 없어도 — 보조 모니터를 덱으로</span><span lang="en">No tablet? Use a spare monitor as the deck</span></h2>
+  <p class="sub"><span lang="ko">PC에 연결된 보조 모니터(작은 터치 모니터도 좋습니다)를 전체 화면으로 써서 덱 · PC 상태 · 미디어 · 시계 · 알림 · ReNow 화면을 띄웁니다. 눌러도 포커스를 가져가지 않아 단축키가 게임으로 그대로 갑니다.</span><span lang="en">A secondary monitor (a small touch screen is perfect) runs full-screen with the deck, PC stats, media, clocks, notifications and ReNow. Pressing it never steals focus, so hotkeys still go to your game.</span></p>
   <div class="monitor reveal">
     <div class="scr" id="scr"></div>
     <div class="stand"></div><div class="base"></div>
   </div>
   <div class="dots" id="dots" role="tablist"></div>
   <div class="feat3">
-    <div class="mini reveal"><b>🕐 시계 5가지</b><span>디지털 · 아날로그 · 스탠바이 · 플립 · 미니멀. 테마에 맞춰 자동으로 고를 수도 있습니다.</span></div>
-    <div class="mini reveal"><b>🛡️ 번인 방지</b><span>3분마다 픽셀 이동, 위쪽 탭 자동 숨기기, 안 만지면 어둡게.</span></div>
-    <div class="mini reveal"><b>🌌 화면 보호기</b><span>떠다니는 시계 · 검은 화면 · 별 · 오로라. 누르면 바로 돌아옵니다.</span></div>
-    <div class="mini reveal"><b>🎮 게임 중 아끼기</b><span>전체 화면 게임 · 영상이 앞에 있으면 다시 그리기와 정보 갱신을 줄입니다.</span></div>
+    <div class="mini reveal"><b>🕐 <span lang="ko">시계 5가지</span><span lang="en">5 clock styles</span></b><span lang="ko">디지털 · 아날로그 · 스탠바이 · 플립 · 미니멀. 테마에 맞춰 자동으로 고를 수도 있습니다.</span><span lang="en">Digital, analog, standby, flip and minimal, or let the theme pick one.</span></div>
+    <div class="mini reveal"><b>🛡️ <span lang="ko">번인 방지</span><span lang="en">Burn-in protection</span></b><span lang="ko">3분마다 픽셀 이동, 위쪽 탭 자동 숨기기, 안 만지면 어둡게.</span><span lang="en">Pixel shift every 3 minutes, auto-hiding tabs, dimming when idle.</span></div>
+    <div class="mini reveal"><b>🌌 <span lang="ko">화면 보호기</span><span lang="en">Screensavers</span></b><span lang="ko">떠다니는 시계 · 검은 화면 · 별 · 오로라. 누르면 바로 돌아옵니다.</span><span lang="en">Floating clock, black, stars or aurora. One tap brings the deck back.</span></div>
+    <div class="mini reveal"><b>🎮 <span lang="ko">게임 중 아끼기</span><span lang="en">Game saver</span></b><span lang="ko">전체 화면 게임 · 영상이 앞에 있으면 다시 그리기와 정보 갱신을 줄입니다.</span><span lang="en">With a full-screen game or video in front, it redraws and polls less.</span></div>
   </div>
 </div></section>
 
 <section id="themes"><div class="wrap">
   <div class="kicker">Themes</div>
-  <h2>익숙한 Windows · macOS · Ubuntu 느낌 그대로</h2>
-  <p class="sub">테마 12종(6가지 스타일 × 밝게/어둡게). PC 창 · 서브 모니터 · 태블릿 앱이 같은 테마를 따라가고, 테마마다 PC 상태 화면이 그 OS의 작업 관리자처럼 바뀝니다. 글꼴과 글자 크기(80–150%)도 고를 수 있습니다.</p>
-  <div class="chips"><span>심플</span><span>기본 · Windows 11</span><span>라이트 · Windows 10</span><span>올드 · Windows 7</span><span>클래식 · Windows XP</span><span>리퀴드 · macOS</span><span>오픈소스 · Ubuntu</span></div>
+  <h2><span lang="ko">익숙한 Windows · macOS · Ubuntu 느낌 그대로</span><span lang="en">Feels like Windows, macOS or Ubuntu — your pick</span></h2>
+  <p class="sub"><span lang="ko">테마 12종(6가지 스타일 × 밝게/어둡게). PC 창 · 서브 모니터 · 태블릿 앱이 같은 테마를 따라가고, 테마마다 PC 상태 화면이 그 OS의 작업 관리자처럼 바뀝니다. 글꼴과 글자 크기(80–150%)도 고를 수 있습니다.</span><span lang="en">12 themes (6 styles × light/dark). The PC window, sub-monitor and tablet app all follow it, and the PC stats screen turns into that OS's task manager. Font and text size (80–150%) are yours to choose.</span></p>
+  <div class="chips"><span lang="ko">심플</span><span lang="en">Simple</span><span lang="ko">기본 · Windows 11</span><span lang="en">Default · Windows 11</span><span lang="ko">라이트 · Windows 10</span><span lang="en">Light · Windows 10</span><span lang="ko">올드 · Windows 7</span><span lang="en">Old · Windows 7</span><span lang="ko">클래식 · Windows XP</span><span lang="en">Classic · Windows XP</span><span lang="ko">리퀴드 · macOS</span><span lang="en">Liquid · macOS</span><span lang="ko">오픈소스 · Ubuntu</span><span lang="en">Open source · Ubuntu</span></div>
   <div class="themes">
-    <figure class="reveal"><img src="images/pc_theme.png" alt="DeckNow 테마 고르기" loading="lazy" width="1096" height="799"><figcaption>테마 고르기 — 누르면 바로 바뀝니다</figcaption></figure>
-    <figure class="reveal"><img src="images/pc_theme_liquid.png" alt="리퀴드 테마" loading="lazy" width="1096" height="799"><figcaption>리퀴드 (macOS 풍)</figcaption></figure>
-    <figure class="reveal"><img src="images/pc_submon.png" alt="서브 모니터 설정" loading="lazy" width="1096" height="799"><figcaption>서브 모니터 설정</figcaption></figure>
-    <figure class="reveal"><img src="images/pc_perf.png" alt="성능 프리셋" loading="lazy" width="1096" height="799"><figcaption>성능 프리셋 7단계</figcaption></figure>
+    <figure class="reveal"><img src="images/pc_theme.png" alt="DeckNow 테마 고르기" data-en-alt="DeckNow theme picker" loading="lazy" width="1096" height="799"><figcaption><span lang="ko">테마 고르기 — 누르면 바로 바뀝니다</span><span lang="en">Theme picker, applied instantly</span></figcaption></figure>
+    <figure class="reveal"><img src="images/pc_theme_liquid.png" alt="리퀴드 테마" data-en-alt="Liquid theme" loading="lazy" width="1096" height="799"><figcaption><span lang="ko">리퀴드 (macOS 풍)</span><span lang="en">Liquid (macOS style)</span></figcaption></figure>
+    <figure class="reveal"><img src="images/pc_submon.png" alt="서브 모니터 설정" data-en-alt="Sub-monitor settings" loading="lazy" width="1096" height="799"><figcaption><span lang="ko">서브 모니터 설정</span><span lang="en">Sub-monitor settings</span></figcaption></figure>
+    <figure class="reveal"><img src="images/pc_perf.png" alt="성능 프리셋" data-en-alt="Performance presets" loading="lazy" width="1096" height="799"><figcaption><span lang="ko">성능 프리셋 7단계</span><span lang="en">7 performance presets</span></figcaption></figure>
   </div>
 </div></section>
 
 <section id="connect"><div class="wrap">
   <div class="kicker">How it connects</div>
-  <h2>PIN 한 번, 그다음부턴 알아서</h2>
-  <p class="sub">PC와 태블릿이 같은 Wi-Fi에 있으면 목록에 PC가 바로 뜹니다. 밖에서는 Tailscale · ZeroTier 같은 VPN 주소로 자동 전환하고, PC가 꺼져 있으면 Wake-on-LAN으로 깨웁니다.</p>
+  <h2><span lang="ko">PIN 한 번, 그다음부턴 알아서</span><span lang="en">One PIN, then it just connects</span></h2>
+  <p class="sub"><span lang="ko">PC와 태블릿이 같은 Wi-Fi에 있으면 목록에 PC가 바로 뜹니다. 밖에서는 Tailscale · ZeroTier 같은 VPN 주소로 자동 전환하고, PC가 꺼져 있으면 Wake-on-LAN으로 깨웁니다.</span><span lang="en">On the same Wi-Fi the PC shows up in the list right away. Away from home it switches to a VPN address (Tailscale, ZeroTier), and it can wake a sleeping PC with Wake-on-LAN.</span></p>
   <div class="diag">
-    <div class="node reveal"><span class="tag">WINDOWS PC</span><h4>DeckNow.exe</h4><p>단축키 · 앱 실행 · 볼륨 · 센서 값 · 화면 인코딩(NVENC · AMF · QSV) · 파일 · 클립보드. 트레이에 상주.</p></div>
-    <div class="link"><div class="wire"></div><small>LAN ↔ VPN 자동 전환 · PIN 페어링</small><div class="wire rev"></div></div>
-    <div class="node reveal"><span class="tag">ANDROID 8.0+</span><h4>DeckNow 앱</h4><p>태블릿 · 폰 모두. 언어 · 테마 · 메뉴 · 성능 프리셋을 처음 켤 때 안내합니다.</p></div>
+    <div class="node reveal"><span class="tag">WINDOWS PC</span><h4>DeckNow.exe</h4><p><span lang="ko">단축키 · 앱 실행 · 볼륨 · 센서 값 · 화면 인코딩(NVENC · AMF · QSV) · 파일 · 클립보드. 트레이에 상주.</span><span lang="en">Hotkeys, app launching, volume, sensors, screen encoding (NVENC · AMF · QSV), files and clipboard. Lives in the tray.</span></p></div>
+    <div class="link"><div class="wire"></div><small><span lang="ko">LAN ↔ VPN 자동 전환 · PIN 페어링</span><span lang="en">auto LAN ↔ VPN · PIN pairing</span></small><div class="wire rev"></div></div>
+    <div class="node reveal"><span class="tag">ANDROID 8.0+</span><h4><span lang="ko">DeckNow 앱</span><span lang="en">DeckNow app</span></h4><p><span lang="ko">태블릿 · 폰 모두. 언어 · 테마 · 메뉴 · 성능 프리셋을 처음 켤 때 안내합니다.</span><span lang="en">Tablets and phones. First launch walks you through language, theme, menus and performance preset.</span></p></div>
   </div>
   <div class="feat3" style="margin-top:24px">
-    <div class="mini reveal"><b>🎬 ReNow 연동</b><span>리플레이 저장 · 클립 재생 · 녹음 믹서를 태블릿 '클립' 탭에서.</span></div>
-    <div class="mini reveal"><b>📺 OBS 연동</b><span>OBS Studio WebSocket으로 장면 전환 · 녹화 · 방송 버튼.</span></div>
-    <div class="mini reveal"><b>🎮 게임 스트리밍</b><span>Sunshine · Apollo 상태 확인과 GNow · Moonlight · Artemis 바로 열기.</span></div>
-    <div class="mini reveal"><b>🖥️ 가상 모니터</b><span>Virtual Display Driver로 태블릿을 진짜 두 번째 모니터처럼.</span></div>
+    <div class="mini reveal"><b>🎬 <span lang="ko">ReNow 연동</span><span lang="en">ReNow link</span></b><span lang="ko">리플레이 저장 · 클립 재생 · 녹음 믹서를 태블릿 '클립' 탭에서.</span><span lang="en">Save replays, play clips and mix audio from the tablet's Clips tab.</span></div>
+    <div class="mini reveal"><b>📺 <span lang="ko">OBS 연동</span><span lang="en">OBS control</span></b><span lang="ko">OBS Studio WebSocket으로 장면 전환 · 녹화 · 방송 버튼.</span><span lang="en">Scene, record and stream buttons via OBS Studio WebSocket.</span></div>
+    <div class="mini reveal"><b>🎮 <span lang="ko">게임 스트리밍</span><span lang="en">Game streaming</span></b><span lang="ko">Sunshine · Apollo 상태 확인과 GNow · Moonlight · Artemis 바로 열기.</span><span lang="en">Sunshine / Apollo status, one tap into GNow, Moonlight or Artemis.</span></div>
+    <div class="mini reveal"><b>🖥️ <span lang="ko">가상 모니터</span><span lang="en">Virtual display</span></b><span lang="ko">Virtual Display Driver로 태블릿을 진짜 두 번째 모니터처럼.</span><span lang="en">With Virtual Display Driver the tablet becomes a real second monitor.</span></div>
   </div>
 </div></section>
 
 <section id="install"><div class="wrap">
   <div class="kicker">Install</div>
-  <h2>설치</h2>
-  <p class="sub">모든 파일은 <a href="https://github.com/kgy9948/DeckNow/releases/latest">Releases</a>에 있습니다. 설치 프로그램에는 DeckNow · ReNow(선택) · 태블릿 APK가 함께 들어 있습니다.</p>
+  <h2><span lang="ko">설치</span><span lang="en">Install</span></h2>
+  <p class="sub"><span lang="ko">모든 파일은 <a href="https://github.com/kgy9948/DeckNow/releases/latest">Releases</a>에 있습니다. 설치 프로그램에는 DeckNow · ReNow(선택) · 태블릿 APK가 함께 들어 있습니다.</span><span lang="en">Everything is on <a href="https://github.com/kgy9948/DeckNow/releases/latest">Releases</a>. The installer bundles DeckNow, ReNow (optional) and the tablet APK.</span></p>
   <div class="cols">
     <div class="card">
-      <h3>순서</h3>
+      <h3><span lang="ko">순서</span><span lang="en">Steps</span></h3>
       <ol class="steps">
-        <li><b>PC에 DeckNow 설치</b><span><code>DeckNow-&lt;버전&gt;-Setup.exe</code> 실행 → '나만'(관리자 권한 없이) 또는 '모든 사용자'. 설치 없이 쓰려면 <code>Portable.zip</code>을 풀고 <code>DeckNow.exe</code>.</span></li>
-        <li><b>초기 설정 따라가기</b><span>처음 켜면 언어 · 테마 → 방화벽 허용 → ReNow 설치 → Windows 시작 시 실행 → 태블릿 연결(PIN)을 차례로 안내합니다.</span></li>
-        <li><b>태블릿에 앱 설치</b><span><code>DeckNow-&lt;버전&gt;.apk</code>를 옮겨 설치합니다 ('출처를 알 수 없는 앱' 허용이 필요할 수 있습니다).</span></li>
-        <li><b>PIN 입력</b><span>앱에서 PC를 고르고 DeckNow 창에 보이는 PIN을 넣으면 끝.</span></li>
+        <li><b><span lang="ko">PC에 DeckNow 설치</span><span lang="en">Install DeckNow on the PC</span></b><span lang="ko"><code>DeckNow-&lt;버전&gt;-Setup.exe</code> 실행 → '나만'(관리자 권한 없이) 또는 '모든 사용자'. 설치 없이 쓰려면 <code>Portable.zip</code>을 풀고 <code>DeckNow.exe</code>.</span><span lang="en">Run <code>DeckNow-&lt;version&gt;-Setup.exe</code> → "Just me" (no admin) or "All users". No install? Extract <code>Portable.zip</code> and run <code>DeckNow.exe</code>.</span></li>
+        <li><b><span lang="ko">초기 설정 따라가기</span><span lang="en">Follow the setup wizard</span></b><span lang="ko">처음 켜면 언어 · 테마 → 방화벽 허용 → ReNow 설치 → Windows 시작 시 실행 → 태블릿 연결(PIN)을 차례로 안내합니다.</span><span lang="en">Language and theme → firewall → ReNow → start with Windows → tablet pairing (PIN), one step at a time.</span></li>
+        <li><b><span lang="ko">태블릿에 앱 설치</span><span lang="en">Install the tablet app</span></b><span lang="ko"><code>DeckNow-&lt;버전&gt;.apk</code>를 옮겨 설치합니다 ('출처를 알 수 없는 앱' 허용이 필요할 수 있습니다).</span><span lang="en">Copy <code>DeckNow-&lt;version&gt;.apk</code> over and install it (you may need to allow "unknown apps").</span></li>
+        <li><b><span lang="ko">PIN 입력</span><span lang="en">Enter the PIN</span></b><span lang="ko">앱에서 PC를 고르고 DeckNow 창에 보이는 PIN을 넣으면 끝.</span><span lang="en">Pick your PC in the app and type the PIN shown in the DeckNow window. Done.</span></li>
       </ol>
-      <div class="note">Windows SmartScreen이 막으면 <b>추가 정보 → 실행</b>. 코드 서명 인증서가 없는 개인 프로젝트입니다. 방화벽 창이 뜨면 '개인 네트워크'에서 허용하세요.</div>
+      <div class="note"><span lang="ko">Windows SmartScreen이 막으면 <b>추가 정보 → 실행</b>. 코드 서명 인증서가 없는 개인 프로젝트입니다. 방화벽 창이 뜨면 '개인 네트워크'에서 허용하세요.</span><span lang="en">If SmartScreen blocks it, click <b>More info → Run anyway</b> (a personal project without a code-signing certificate). Allow it on private networks when the firewall asks.</span></div>
     </div>
     <div class="card">
-      <h3>필요한 것</h3>
+      <h3><span lang="ko">필요한 것</span><span lang="en">Requirements</span></h3>
       <ul class="req">
-        <li>Windows 10 (1903 이상) 또는 Windows 11, 64비트</li>
-        <li>Android 8.0 이상 태블릿 또는 폰</li>
-        <li>PC와 태블릿이 같은 Wi-Fi / 공유기 — 또는 Tailscale 같은 VPN</li>
-        <li>미니 모니터 · 녹화: FFmpeg (ReNow › 일반 › 자동 다운로드 한 번이면 DeckNow도 같이 씁니다)</li>
-        <li>게임 스트리밍(선택): PC에 Sunshine 또는 Apollo</li>
+        <li><span lang="ko">Windows 10 (1903 이상) 또는 Windows 11, 64비트</span><span lang="en">Windows 10 (1903+) or Windows 11, 64-bit</span></li>
+        <li><span lang="ko">Android 8.0 이상 태블릿 또는 폰</span><span lang="en">An Android 8.0+ tablet or phone</span></li>
+        <li><span lang="ko">PC와 태블릿이 같은 Wi-Fi / 공유기 — 또는 Tailscale 같은 VPN</span><span lang="en">PC and tablet on the same Wi-Fi / router, or a VPN such as Tailscale</span></li>
+        <li><span lang="ko">미니 모니터 · 녹화: FFmpeg (ReNow › 일반 › 자동 다운로드 한 번이면 DeckNow도 같이 씁니다)</span><span lang="en">Mini monitor and recording: FFmpeg (ReNow › General › Auto download once, and DeckNow uses it too)</span></li>
+        <li><span lang="ko">게임 스트리밍(선택): PC에 Sunshine 또는 Apollo</span><span lang="en">Game streaming (optional): Sunshine or Apollo on the PC</span></li>
       </ul>
-      <h3 style="margin-top:22px">지우기</h3>
-      <p style="color:var(--tx2);font-size:14.5px;margin:0">Windows 설정 › 앱 › DeckNow › 제거에서 <b>사용자 데이터 유지 / 전부 삭제 / 다시 설치</b> 중에 고릅니다. 시작 프로그램 · 보내기 메뉴 · 방화벽 규칙도 같이 정리합니다. 포터블은 폴더만 지우면 됩니다(설정은 <code>%APPDATA%\PCLink</code>).</p>
-      <p style="color:var(--tx3);font-size:13px;margin:14px 0 0">명령줄 설치: <code>/S</code> 조용히 · <code>/allusers</code> · <code>/D=폴더</code> · <code>/noextra</code>(ReNow 빼기) · <code>/noapk</code></p>
+      <h3 style="margin-top:22px"><span lang="ko">지우기</span><span lang="en">Uninstall</span></h3>
+      <p style="color:var(--tx2);font-size:14.5px;margin:0"><span lang="ko">Windows 설정 › 앱 › DeckNow › 제거에서 <b>사용자 데이터 유지 / 전부 삭제 / 다시 설치</b> 중에 고릅니다. 시작 프로그램 · 보내기 메뉴 · 방화벽 규칙도 같이 정리합니다. 포터블은 폴더만 지우면 됩니다(설정은 <code>%APPDATA%\PCLink</code>).</span><span lang="en">Windows Settings › Apps › DeckNow › Uninstall, then choose <b>keep user data / delete everything / reinstall</b>. Startup entries, the Send-to menu and firewall rules are cleaned up too. For the portable build just delete the folder (settings are in <code>%APPDATA%\PCLink</code>).</span></p>
+      <p style="color:var(--tx3);font-size:13px;margin:14px 0 0"><span lang="ko">명령줄 설치:</span><span lang="en">Command line:</span> <code>/S</code> · <code>/allusers</code> · <code>/D=…</code> · <code>/noextra</code> <span lang="ko">(ReNow 빼기)</span><span lang="en">(skip ReNow)</span> · <code>/noapk</code></p>
     </div>
   </div>
 </div></section>
 
 <section id="build"><div class="wrap">
   <div class="kicker">Build from source</div>
-  <h2>직접 빌드</h2>
-  <p class="sub">PC 앱은 .NET 10 (WinForms + ASP.NET Core), 태블릿 앱은 Kotlin + Jetpack Compose입니다. 설치 프로그램은 작은 .NET Framework 껍데기 + zip입니다.</p>
+  <h2><span lang="ko">직접 빌드</span><span lang="en">Build it yourself</span></h2>
+  <p class="sub"><span lang="ko">PC 앱은 .NET 10 (WinForms + ASP.NET Core), 태블릿 앱은 Kotlin + Jetpack Compose입니다. 설치 프로그램은 작은 .NET Framework 껍데기 + zip입니다.</span><span lang="en">The PC app is .NET 10 (WinForms + ASP.NET Core), the tablet app is Kotlin + Jetpack Compose, and the installer is a small .NET Framework stub plus a zip.</span></p>
   <div class="cols">
-<pre><span class="c"># PC 호스트 (.NET 10 SDK) → 단일 exe</span>
+<pre><span class="c"># <span lang="ko">PC 호스트 (.NET 10 SDK) → 단일 exe</span><span lang="en">PC host (.NET 10 SDK) → single exe</span></span>
 git clone https://github.com/kgy9948/DeckNow.git
 cd DeckNow
 dotnet publish host/PcLinkHost.csproj -c Release -o dist/host
 
-<span class="c"># ReNow는 별도 저장소</span>
+<span class="c"># <span lang="ko">ReNow는 별도 저장소</span><span lang="en">ReNow lives in its own repo</span></span>
 <span class="c"># https://github.com/kgy9948/ReNow</span></pre>
-<pre><span class="c"># 안드로이드 앱 (JDK 17 + Android SDK 35)</span>
+<pre><span class="c"># <span lang="ko">안드로이드 앱</span><span lang="en">Android app</span> (JDK 17 + Android SDK 35)</span>
 cd android
 ./gradlew assembleDebug
-<span class="c"># 릴리스 서명: android/signing/keystore.properties</span>
-<span class="c"># (저장소에는 없음 — 없으면 debug 키로 서명)</span>
+<span class="c"># <span lang="ko">릴리스 서명 키는 저장소에 없음 (없으면 debug 키)</span><span lang="en">release signing key not in the repo (falls back to debug)</span></span>
 
-<span class="c"># 설치 프로그램 / 포터블 묶기</span>
-<span class="c"># tools/package.ps1 참고</span></pre>
+<span class="c"># <span lang="ko">설치 프로그램 / 포터블 묶기</span><span lang="en">installer + portable packages</span></span>
+<span class="c"># tools/build.ps1 → tools/package.ps1</span></pre>
   </div>
 </div></section>
 
 <section id="faq"><div class="wrap">
   <div class="kicker">FAQ</div>
-  <h2>자주 묻는 것</h2>
-  <details><summary>태블릿 목록에 PC가 안 보여요</summary><p>DeckNow 창의 'Windows 방화벽에서 허용…'을 누르고, PC와 태블릿이 같은 공유기에 있는지 확인하세요. 게스트 Wi-Fi는 기기끼리 통신을 막는 경우가 많습니다. 목록에 없으면 '주소로 연결'에 DeckNow 창에 보이는 주소를 직접 넣으세요.</p></details>
-  <details><summary>밖에서도 쓸 수 있나요?</summary><p>PC와 태블릿에 Tailscale 같은 VPN을 켜 두면 됩니다. DeckNow가 VPN 주소도 태블릿에 알려 주고, 집 LAN이 안 되면 자동으로 VPN 주소로 바꿉니다.</p></details>
-  <details><summary>미니 모니터가 안 켜져요</summary><p>화면 스트리밍에는 FFmpeg가 필요합니다. ReNow 창 › 일반 › 자동 다운로드를 한 번 누르면 DeckNow도 같은 파일을 씁니다.</p></details>
-  <details><summary>게임 스트리밍(GNow)은 어떻게 쓰나요?</summary><p>PC에 Sunshine 또는 Apollo를 설치하면 태블릿 '게임패드' 탭에서 상태를 보여 주고 GNow · Moonlight · Artemis를 바로 엽니다. 이 스트리밍 앱들은 DeckNow와 따로 페어링합니다. (GNow는 Artemis/Moonlight 포크로 GPLv3이며, 이 릴리스에는 들어 있지 않습니다.)</p></details>
-  <details><summary>CPU · 배터리를 얼마나 쓰나요?</summary><p>성능 프리셋 7단계(고효율 ~ 최고 · 사용자 지정)로 화면 상한 · 갱신 간격 · 우선순위 · 전원 관리를 한 번에 바꿉니다. 기본은 '균형'이고, 서브 모니터는 게임 중에 자동으로 갱신을 줄입니다.</p></details>
-</div></section>
-
-<section id="english" class="en"><div class="wrap">
-  <div class="kicker">English</div>
-  <h2>DeckNow in English</h2>
-  <p><b>DeckNow</b> turns an Android tablet or phone into a control deck for your Windows PC: a stream deck (buttons, toggles, folders, sliders, dials), a PC stats dashboard, a per-app volume mixer, a remote touchpad and keyboard, a gamepad, a hardware-encoded mini monitor and virtual display, file and clipboard transfer, and ReNow replay clips. No tablet? <b>Sub-monitor mode</b> turns a secondary monitor into the same deck, with clocks, notifications, burn-in protection and screensavers.</p>
-  <p>Pair once with a PIN on the same Wi-Fi; DeckNow also shares VPN addresses (Tailscale, ZeroTier) and switches automatically, and can wake the PC with Wake-on-LAN. 12 themes (Windows 11/10/7/XP, macOS and Ubuntu styles, light and dark), Korean and English.</p>
-  <p><b>Install:</b> run <code>DeckNow-&lt;version&gt;-Setup.exe</code> from <a href="https://github.com/kgy9948/DeckNow/releases/latest">Releases</a> (or the portable zip), install the APK on the tablet, and enter the PIN shown on the PC. Requires Windows 10 1903+/11 (64-bit) and Android 8.0+.</p>
+  <h2><span lang="ko">자주 묻는 것</span><span lang="en">Frequently asked</span></h2>
+  <details><summary><span lang="ko">태블릿 목록에 PC가 안 보여요</span><span lang="en">My PC doesn't show up on the tablet</span></summary><p><span lang="ko">DeckNow 창의 'Windows 방화벽에서 허용…'을 누르고, PC와 태블릿이 같은 공유기에 있는지 확인하세요. 게스트 Wi-Fi는 기기끼리 통신을 막는 경우가 많습니다. 목록에 없으면 '주소로 연결'에 DeckNow 창에 보이는 주소를 직접 넣으세요.</span><span lang="en">Click "Allow in Windows Firewall…" in DeckNow and check that both devices are on the same router; guest Wi-Fi often blocks device-to-device traffic. You can also type the address shown in the DeckNow window into "Connect by address".</span></p></details>
+  <details><summary><span lang="ko">밖에서도 쓸 수 있나요?</span><span lang="en">Does it work away from home?</span></summary><p><span lang="ko">PC와 태블릿에 Tailscale 같은 VPN을 켜 두면 됩니다. DeckNow가 VPN 주소도 태블릿에 알려 주고, 집 LAN이 안 되면 자동으로 VPN 주소로 바꿉니다.</span><span lang="en">Yes, with a VPN such as Tailscale on both. DeckNow shares its VPN address with the tablet and switches to it automatically when the home LAN isn't reachable.</span></p></details>
+  <details><summary><span lang="ko">미니 모니터가 안 켜져요</span><span lang="en">The mini monitor won't start</span></summary><p><span lang="ko">화면 스트리밍에는 FFmpeg가 필요합니다. ReNow 창 › 일반 › 자동 다운로드를 한 번 누르면 DeckNow도 같은 파일을 씁니다.</span><span lang="en">Screen streaming needs FFmpeg. Press ReNow › General › Auto download once and DeckNow uses the same files.</span></p></details>
+  <details><summary><span lang="ko">게임 스트리밍(GNow)은 어떻게 쓰나요?</span><span lang="en">How does game streaming (GNow) work?</span></summary><p><span lang="ko">PC에 Sunshine 또는 Apollo를 설치하면 태블릿 '게임패드' 탭에서 상태를 보여 주고 GNow · Moonlight · Artemis를 바로 엽니다. 이 스트리밍 앱들은 DeckNow와 따로 페어링합니다. (GNow는 Artemis/Moonlight 포크로 GPLv3이며, 이 릴리스에는 들어 있지 않습니다.)</span><span lang="en">Install Sunshine or Apollo on the PC; the tablet's Gamepad tab shows its status and opens GNow, Moonlight or Artemis. Those apps pair separately. (GNow is a GPLv3 fork of Artemis/Moonlight and is not part of this release.)</span></p></details>
+  <details><summary><span lang="ko">CPU · 배터리를 얼마나 쓰나요?</span><span lang="en">How much CPU and battery does it use?</span></summary><p><span lang="ko">성능 프리셋 7단계(고효율 ~ 최고 · 사용자 지정)로 화면 상한 · 갱신 간격 · 우선순위 · 전원 관리를 한 번에 바꿉니다. 기본은 '균형'이고, 서브 모니터는 게임 중에 자동으로 갱신을 줄입니다.</span><span lang="en">Seven performance presets (max efficiency → max performance, plus custom) set stream limits, refresh intervals, priorities and power plans in one go. The default is "Balanced", and the sub-monitor slows down during games automatically.</span></p></details>
 </div></section>
 
 <footer><div class="wrap">
-  <div class="ai"><span class="b">AI-MADE</span><div><b style="color:var(--tx)">AI로 만든 프로젝트입니다.</b> 이 앱의 코드 · 문서 · 이 웹사이트는 Anthropic의 AI 모델 Claude(Claude Code)를 사용해 만들었고, 작성자가 방향을 정하고 직접 써 보며 다듬었습니다.<br><span style="color:var(--tx3)">Built with AI: the code, docs and this site were created with Claude (Claude Code) by Anthropic, directed and tested by the author.</span></div></div>
+  <div class="ai"><span class="b">AI-MADE</span><div><span lang="ko"><b style="color:var(--tx)">AI로 만든 프로젝트입니다.</b> 이 앱의 코드 · 문서 · 이 웹사이트는 Anthropic의 AI 모델 Claude(Claude Code)를 사용해 만들었고, 작성자가 방향을 정하고 직접 써 보며 다듬었습니다.</span><span lang="en"><b style="color:var(--tx)">Made with AI.</b> The code, docs and this website were created with Claude (Claude Code) by Anthropic; the author set the direction and tested and refined it in daily use.</span></div></div>
   <div class="row">
-    <div>© 2026 kgy9948 · <a href="https://github.com/kgy9948/DeckNow/blob/main/LICENSE">MIT License</a> · <a href="https://github.com/kgy9948/DeckNow/blob/main/host/CHANGELOG.md">변경 사항</a> · <a href="https://github.com/kgy9948/DeckNow/blob/main/THIRD-PARTY-NOTICES.txt">오픈소스 고지</a> · <a href="https://github.com/kgy9948/DeckNow/issues">문제 신고</a></div>
-    <div>함께 쓰기 좋은 앱: <a href="https://kgy9948.github.io/ReNow/">ReNow</a> · <a href="https://kgy9948.github.io/RealCam/">RealCam</a></div>
+    <div>© 2026 kgy9948 · <a href="https://github.com/kgy9948/DeckNow/blob/main/LICENSE">MIT License</a> · <a href="https://github.com/kgy9948/DeckNow/blob/main/host/CHANGELOG.md"><span lang="ko">변경 사항</span><span lang="en">Changelog</span></a> · <a href="https://github.com/kgy9948/DeckNow/blob/main/THIRD-PARTY-NOTICES.txt"><span lang="ko">오픈소스 고지</span><span lang="en">Third-party notices</span></a> · <a href="https://github.com/kgy9948/DeckNow/issues"><span lang="ko">문제 신고</span><span lang="en">Report an issue</span></a></div>
+    <div><span lang="ko">함께 쓰기 좋은 앱:</span><span lang="en">Goes well with:</span> <a href="https://kgy9948.github.io/ReNow/">ReNow</a> · <a href="https://kgy9948.github.io/RealCam/">RealCam</a></div>
   </div>
-  <p style="margin-top:18px">Windows, macOS, Ubuntu, OBS Studio, Tailscale, Discord, Stream Deck은 각 소유자의 상표입니다. 이 프로젝트는 그들과 관련이 없습니다.</p>
+  <p style="margin-top:18px"><span lang="ko">Windows, macOS, Ubuntu, OBS Studio, Tailscale, Discord, Stream Deck은 각 소유자의 상표입니다. 이 프로젝트는 그들과 관련이 없습니다.</span><span lang="en">Windows, macOS, Ubuntu, OBS Studio, Tailscale, Discord and Stream Deck are trademarks of their owners. This project is not affiliated with them.</span></p>
 </div></footer>
 
 <script>
+window.KIT = {
+  title: ['DeckNow — 태블릿을 PC의 컨트롤 데크로', 'DeckNow — turn a tablet into your PC\'s control deck'],
+  desc: ['안드로이드 태블릿 · 폰을 스트림 덱, PC 상태 모니터, 볼륨 믹서, 리모컨, 미니 모니터로 바꿔 주는 Windows 컴패니언 앱.', 'A Windows companion app that turns an Android tablet or phone into a stream deck, PC stats monitor, volume mixer, remote and mini monitor.'],
+  tc: { dark: '#0a0e1a', light: '#f3f4fa' }
+};
 (() => {
   const REPO = 'kgy9948/DeckNow';
-  // --- interactive deck ---
+  const k = () => document.documentElement.lang === 'en' ? 1 : 0;
+  // --- interactive deck: [colour, icon, label ko/en, action ko/en] ---
   const keys = [
-    ['r','i-rec','리플레이 저장','ReNow: 지난 30초 저장 → 동영상\\ReNow'],['r','i-timer','최근 15초','ReNow: 최근 15초만 저장'],['p','i-cam','스크린샷','Win+Shift+S → 클립보드'],['p','i-act','작업 관리자','Ctrl+Shift+Esc'],['p','i-mon','바탕 화면','Win+D'],
-    ['t','i-prev','이전 곡','미디어 키: 이전 트랙'],['t','i-play','재생/일시정지','미디어 키: 재생 / 일시정지'],['t','i-next','다음 곡','미디어 키: 다음 트랙'],['t','i-mute','음소거','시스템 소리 음소거 토글'],['p','i-mic','디스코드 마이크','Ctrl+Shift+M (디스코드 음소거)'],
-    ['g','i-calc','계산기','실행: calc.exe'],['g','i-web','유튜브','브라우저로 열기: youtube.com'],['g','i-copy','복사','Ctrl+C'],['g','i-paste','붙여넣기','Ctrl+V'],['o','i-lock','PC 잠금','Win+L (화면 잠금)']
+    ['r','i-rec',['리플레이 저장','Save replay'],['ReNow: 지난 30초 저장 → 동영상\\ReNow','ReNow: save the last 30 s → Videos\\ReNow']],
+    ['r','i-timer',['최근 15초','Last 15 s'],['ReNow: 최근 15초만 저장','ReNow: save just the last 15 s']],
+    ['p','i-cam',['스크린샷','Screenshot'],['Win+Shift+S → 클립보드','Win+Shift+S → clipboard']],
+    ['p','i-act',['작업 관리자','Task Manager'],['Ctrl+Shift+Esc','Ctrl+Shift+Esc']],
+    ['p','i-mon',['바탕 화면','Desktop'],['Win+D','Win+D']],
+    ['t','i-prev',['이전 곡','Previous'],['미디어 키: 이전 트랙','Media key: previous track']],
+    ['t','i-play',['재생/일시정지','Play/Pause'],['미디어 키: 재생 / 일시정지','Media key: play / pause']],
+    ['t','i-next',['다음 곡','Next'],['미디어 키: 다음 트랙','Media key: next track']],
+    ['t','i-mute',['음소거','Mute'],['시스템 소리 음소거 토글','Toggle system mute']],
+    ['p','i-mic',['디스코드 마이크','Discord mic'],['Ctrl+Shift+M (디스코드 음소거)','Ctrl+Shift+M (Discord mute)']],
+    ['g','i-calc',['계산기','Calculator'],['실행: calc.exe','Launch: calc.exe']],
+    ['g','i-web',['유튜브','YouTube'],['브라우저로 열기: youtube.com','Open in browser: youtube.com']],
+    ['g','i-copy',['복사','Copy'],['Ctrl+C','Ctrl+C']],
+    ['g','i-paste',['붙여넣기','Paste'],['Ctrl+V','Ctrl+V']],
+    ['o','i-lock',['PC 잠금','Lock PC'],['Win+L (화면 잠금)','Win+L (lock screen)']]
   ];
   const deck = document.getElementById('deck'), log = document.getElementById('log');
-  let user = false;
-  const press = (b, k) => {
-    b.classList.add('down'); setTimeout(() => b.classList.remove('down'), 220);
-    log.innerHTML = `<span class="arrow">→</span> <b>${k[2]}</b> &nbsp;·&nbsp; ${k[3]}`;
-  };
-  const btns = keys.map(k => {
-    const b = document.createElement('button'); b.className = 'key ' + k[0]; b.setAttribute('aria-label', k[2]);
-    b.innerHTML = `<svg><use href="#${k[1]}"/></svg><span>${k[2]}</span>`;
-    b.addEventListener('click', () => { user = true; press(b, k); });
+  let user = false, last = -1;
+  const idle = () => { log.textContent = ['키를 눌러 보세요 — 태블릿에서 누르면 PC가 바로 실행합니다.', 'Press a key: on the tablet, the PC runs it instantly.'][k()]; };
+  const say = i => { const x = keys[i]; log.innerHTML = `<span class="arrow">→</span> <b>${x[2][k()]}</b> &nbsp;·&nbsp; ${x[3][k()]}`; };
+  const press = (b, i) => { b.classList.add('down'); setTimeout(() => b.classList.remove('down'), 220); last = i; say(i); };
+  const btns = keys.map((x, i) => {
+    const b = document.createElement('button'); b.className = 'key ' + x[0];
+    b.innerHTML = `<svg><use href="#${x[1]}"/></svg><span></span>`;
+    b.addEventListener('click', () => { user = true; press(b, i); });
     deck.appendChild(b); return b;
   });
+  const labelKeys = () => btns.forEach((b, i) => { b.querySelector('span').textContent = keys[i][2][k()]; b.setAttribute('aria-label', keys[i][2][k()]); });
+  labelKeys(); idle();
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const seq = [0, 6, 2, 8, 1, 9, 4];
-    let i = 0;
-    const auto = setInterval(() => { if (user) return clearInterval(auto); const n = seq[i++ % seq.length]; press(btns[n], keys[n]); }, 1800);
+    const seq = [0, 6, 2, 8, 1, 9, 4]; let i = 0;
+    const auto = setInterval(() => { if (user) return clearInterval(auto); const n = seq[i++ % seq.length]; press(btns[n], n); }, 1800);
   }
   // --- tools showcase ---
   const tools = [
-    ['tab_deck', '스트림 덱', '#e5484d', '버튼 · 토글 · 폴더 · 슬라이더 · 다이얼 · 길게 누르기', '버튼마다 단축키 · 앱 실행 · 웹 열기 · 미디어 · 볼륨 · ReNow · OBS 동작을 넣습니다. 프리셋과 페이지로 나누고, 덱 편집기로 아이콘 · 색 · 크기를 바꿉니다.'],
-    ['tab_stats', 'PC 상태', '#12a594', 'CPU · GPU · 메모리 · 온도 · 네트워크', 'CPU · GPU 사용률과 온도 · 전력 · VRAM · 메모리 · 디스크 · 네트워크를 1분 그래프와 함께. 대시보드 모양은 테마를 따라갑니다.'],
-    ['tab_mixer', '볼륨 믹서', '#7c5cff', '앱별 볼륨 · 출력 장치 · 사운드보드', '앱마다 볼륨 슬라이더와 음소거, 출력 장치 바꾸기, 효과음을 PC 스피커로 내보내는 사운드보드까지.'],
-    ['tab_remote', '리모컨', '#3e63dd', '터치패드 · 키보드 · 미디어', '태블릿 전체를 터치패드로. 한글 입력이 되는 키보드, 자주 쓰는 키, 미디어 · 볼륨 조절.'],
-    ['tab_monitor', '미니 모니터', '#f76b15', '하드웨어 인코딩 화면 스트리밍', 'PC 화면을 NVENC · AMF · QSV로 인코딩해 태블릿에 띄웁니다. 가상 모니터를 만들면 태블릿을 진짜 두 번째 모니터처럼 쓸 수 있습니다.'],
-    ['tab_files', '파일 · 클립보드', '#8b8fa3', '양방향 파일 전송 · 탐색기 보내기', '태블릿 ↔ PC 파일 주고받기, 클립보드 동기화, 탐색기 오른쪽 클릭 › 보내기 › DeckNow.'],
-    ['tab_renow', 'ReNow 클립', '#e5484d', '리플레이 저장 · 클립 재생 · 녹음 믹서', '리플레이 녹화기 ReNow를 태블릿에서 조종합니다. 버퍼 상태, 저장 버튼, 녹음 믹서, 저장한 클립 썸네일과 재생.'],
-    ['tab_settings', '설정 · 테마', '#12a594', '언어 · 테마 · 성능 프리셋 · PC 깨우기', '한국어 / English, PC 테마 따라가기, 성능 프리셋, Wake-on-LAN, 메뉴 편집, 초기 설정 다시 하기.']
+    ['tab_deck', ['스트림 덱','Stream deck'], '#e5484d', ['버튼 · 토글 · 폴더 · 슬라이더 · 다이얼 · 길게 누르기','Buttons, toggles, folders, sliders, dials, long-press'], ['버튼마다 단축키 · 앱 실행 · 웹 열기 · 미디어 · 볼륨 · ReNow · OBS 동작을 넣습니다. 프리셋과 페이지로 나누고, 덱 편집기로 아이콘 · 색 · 크기를 바꿉니다.','Each button runs a hotkey, launches an app, opens a website, or controls media, volume, ReNow or OBS. Organise them into presets and pages; the deck editor sets icons, colours and sizes.']],
+    ['tab_stats', ['PC 상태','PC stats'], '#12a594', ['CPU · GPU · 메모리 · 온도 · 네트워크','CPU, GPU, memory, temps, network'], ['CPU · GPU 사용률과 온도 · 전력 · VRAM · 메모리 · 디스크 · 네트워크를 1분 그래프와 함께. 대시보드 모양은 테마를 따라갑니다.','CPU and GPU load, temperatures, power, VRAM, memory, disk and network, with one-minute graphs. The dashboard look follows your theme.']],
+    ['tab_mixer', ['볼륨 믹서','Volume mixer'], '#7c5cff', ['앱별 볼륨 · 출력 장치 · 사운드보드','Per-app volume, output device, soundboard'], ['앱마다 볼륨 슬라이더와 음소거, 출력 장치 바꾸기, 효과음을 PC 스피커로 내보내는 사운드보드까지.','A volume slider and mute for every app, output-device switching, and a soundboard that plays through the PC speakers.']],
+    ['tab_remote', ['리모컨','Remote'], '#3e63dd', ['터치패드 · 키보드 · 미디어','Touchpad, keyboard, media'], ['태블릿 전체를 터치패드로. 한글 입력이 되는 키보드, 자주 쓰는 키, 미디어 · 볼륨 조절.','The whole tablet becomes a touchpad, plus a keyboard (with Korean input), handy keys and media/volume controls.']],
+    ['tab_monitor', ['미니 모니터','Mini monitor'], '#f76b15', ['하드웨어 인코딩 화면 스트리밍','Hardware-encoded screen streaming'], ['PC 화면을 NVENC · AMF · QSV로 인코딩해 태블릿에 띄웁니다. 가상 모니터를 만들면 태블릿을 진짜 두 번째 모니터처럼 쓸 수 있습니다.','Streams the PC screen to the tablet via NVENC · AMF · QSV. Add a virtual display and the tablet works as a real second monitor.']],
+    ['tab_files', ['파일 · 클립보드','Files & clipboard'], '#8b8fa3', ['양방향 파일 전송 · 탐색기 보내기','Two-way file transfer, Explorer Send-to'], ['태블릿 ↔ PC 파일 주고받기, 클립보드 동기화, 탐색기 오른쪽 클릭 › 보내기 › DeckNow.','Send files both ways, sync the clipboard, or right-click in Explorer › Send to › DeckNow.']],
+    ['tab_renow', ['ReNow 클립','ReNow clips'], '#e5484d', ['리플레이 저장 · 클립 재생 · 녹음 믹서','Save replays, play clips, audio mixer'], ['리플레이 녹화기 ReNow를 태블릿에서 조종합니다. 버퍼 상태, 저장 버튼, 녹음 믹서, 저장한 클립 썸네일과 재생.','Drive the ReNow replay recorder from the tablet: buffer status, save buttons, the recording mixer, clip thumbnails and playback.']],
+    ['tab_settings', ['설정 · 테마','Settings & themes'], '#12a594', ['언어 · 테마 · 성능 프리셋 · PC 깨우기','Language, theme, presets, wake PC'], ['한국어 / English, PC 테마 따라가기, 성능 프리셋, Wake-on-LAN, 메뉴 편집, 초기 설정 다시 하기.','Korean / English, follow the PC theme, performance presets, Wake-on-LAN, menu editing and re-running setup.']]
   ];
   const tl = document.getElementById('toolist'), timg = document.getElementById('toolImg'), tcap = document.getElementById('toolCap');
-  const showTool = i => { const t = tools[i]; timg.src = `images/${t[0]}.png`; timg.alt = `DeckNow 태블릿 앱: ${t[1]}`; tcap.textContent = t[4]; [...tl.children].forEach((b, j) => b.setAttribute('aria-selected', i === j)); };
-  tools.forEach((t, i) => { const b = document.createElement('button'); b.className = 'tool'; b.role = 'tab'; b.innerHTML = `<span class="sw" style="background:${t[2]}"></span><span><b>${t[1]}</b><small>${t[3]}</small></span>`; b.onclick = () => showTool(i); tl.appendChild(b); });
+  let curT = 0;
+  const showTool = i => { curT = i; const t = tools[i], j = k(); timg.src = `images/${t[0]}.png`; timg.alt = `DeckNow — ${t[1][j]}`; tcap.textContent = t[4][j];
+    [...tl.children].forEach((b, n) => { b.setAttribute('aria-selected', i === n); b.querySelector('b').textContent = tools[n][1][j]; b.querySelector('small').textContent = tools[n][3][j]; }); };
+  tools.forEach((t, i) => { const b = document.createElement('button'); b.className = 'tool'; b.setAttribute('role', 'tab'); b.innerHTML = `<span class="sw" style="background:${t[2]}"></span><span><b></b><small></small></span>`; b.onclick = () => showTool(i); tl.appendChild(b); });
   showTool(0);
   // --- sub-monitor carousel ---
-  const subs = [['sub_deck','덱'],['sub_stats','PC 상태'],['sub_clock_analog','아날로그 시계'],['sub_clock_flip','플립 시계 · 클래식'],['sub_stats_classic','PC 상태 · XP 작업 관리자'],['sub_deck_classic','덱 · 클래식'],['sub_renow','ReNow'],['sub_saver_aurora','화면 보호기 · 오로라']];
+  const subs = [['sub_deck',['덱','Deck']],['sub_stats',['PC 상태','PC stats']],['sub_clock_analog',['아날로그 시계','Analog clock']],['sub_clock_flip',['플립 시계 · 클래식','Flip clock · Classic']],['sub_stats_classic',['PC 상태 · XP 작업 관리자','Stats · XP Task Manager']],['sub_deck_classic',['덱 · 클래식','Deck · Classic']],['sub_renow',['ReNow','ReNow']],['sub_saver_aurora',['화면 보호기 · 오로라','Screensaver · Aurora']]];
   const scr = document.getElementById('scr'), dots = document.getElementById('dots');
-  const imgs = subs.map((s, i) => { const im = new Image(); im.src = `images/${s[0]}.png`; im.alt = `서브 모니터 모드: ${s[1]}`; im.loading = i ? 'lazy' : 'eager'; scr.appendChild(im); return im; });
+  const imgs = subs.map((s, i) => { const im = new Image(); im.src = `images/${s[0]}.png`; im.loading = i ? 'lazy' : 'eager'; scr.appendChild(im); return im; });
   let cur = 0, timer;
   const go = i => { cur = i; imgs.forEach((im, j) => im.classList.toggle('on', i === j)); [...dots.children].forEach((b, j) => b.setAttribute('aria-selected', i === j)); };
-  subs.forEach((s, i) => { const b = document.createElement('button'); b.textContent = s[1]; b.role = 'tab'; b.onclick = () => { clearInterval(timer); go(i); }; dots.appendChild(b); });
-  go(0); timer = setInterval(() => go((cur + 1) % subs.length), 3600);
+  const labelSubs = () => { const j = k(); subs.forEach((s, i) => { dots.children[i].textContent = s[1][j]; imgs[i].alt = (j ? 'Sub-monitor mode: ' : '서브 모니터 모드: ') + s[1][j]; }); };
+  subs.forEach((s, i) => { const b = document.createElement('button'); b.setAttribute('role', 'tab'); b.onclick = () => { clearInterval(timer); go(i); }; dots.appendChild(b); });
+  labelSubs(); go(0); timer = setInterval(() => go((cur + 1) % subs.length), 3600);
+  addEventListener('kgy:lang', () => { labelKeys(); last < 0 ? idle() : say(last); showTool(curT); labelSubs(); });
   // --- reveal ---
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
   document.querySelectorAll('.reveal:not(.in)').forEach(el => io.observe(el));
   // --- latest release ---
   fetch(`https://api.github.com/repos/${REPO}/releases/latest`).then(r => r.ok ? r.json() : Promise.reject()).then(rel => {
     document.querySelectorAll('[data-ver]').forEach(e => e.textContent = rel.tag_name);
-    const set = (k, re) => { const a = rel.assets.find(x => re.test(x.name)); if (a) document.querySelectorAll(`[data-asset=${k}]`).forEach(el => el.href = a.browser_download_url); };
+    const set = (n, re) => { const a = rel.assets.find(x => re.test(x.name)); if (a) document.querySelectorAll(`[data-asset=${n}]`).forEach(el => el.href = a.browser_download_url); };
     set('setup', /Setup\.exe$/i); set('portable', /Portable\.zip$/i); set('apk', /\.apk$/i);
   }).catch(() => {});
 })();
 </script>
-<div class="lbx" id="lbx" role="dialog" aria-modal="true" aria-label="이미지 크게 보기"><button class="x" aria-label="닫기">×</button><img alt=""><div class="cap"></div></div>
-<script>/* kfam viewer */(()=>{
+<!--KIT:JS--><div class="lbx" id="lbx" role="dialog" aria-modal="true"><button class="x" aria-label="Close">×</button><img alt=""><div class="cap"></div></div>
+<script>/* shared kit: theme + language switches, image viewer */(()=>{
+  const d=document.documentElement, mq=matchMedia('(prefers-color-scheme: dark)'), K=window.KIT||{};
+  const save=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+  const en=()=>d.lang==='en';
+  const TL={auto:['자동','Auto'],light:['라이트','Light'],dark:['다크','Dark']};
+  const label=()=>{const p=d.dataset.themePref||'auto',t=TL[p][en()?1:0];
+    document.querySelectorAll('[data-kctl=theme]').forEach(b=>{b.querySelector('.tl').textContent=t;b.title=b.ariaLabel=(en()?'Theme: ':'테마: ')+t+(en()?' (click to change)':' (눌러서 바꾸기)');});
+    document.querySelectorAll('[data-kctl=lang]').forEach(b=>{b.title=b.ariaLabel=en()?'한국어로 보기':'View in English';});};
+  const theme=()=>{const p=d.dataset.themePref||'auto';d.dataset.theme=(p==='dark'||(p==='auto'&&mq.matches))?'dark':'light';
+    const m=document.querySelector('meta[name=theme-color]'); if(m&&K.tc) m.content=K.tc[d.dataset.theme]; label();
+    dispatchEvent(new CustomEvent('kgy:theme',{detail:d.dataset.theme}));};
+  const lang=()=>{const E=en();
+    document.querySelectorAll('[data-en-alt]').forEach(e=>{if(e.dataset.koAlt===undefined)e.dataset.koAlt=e.alt;e.alt=E?e.dataset.enAlt:e.dataset.koAlt;});
+    document.querySelectorAll('[data-en-aria]').forEach(e=>{if(e.dataset.koAria===undefined)e.dataset.koAria=e.getAttribute('aria-label')||'';e.setAttribute('aria-label',E?e.dataset.enAria:e.dataset.koAria);});
+    if(K.title) document.title=K.title[E?1:0];
+    const md=document.querySelector('meta[name=description]'); if(md&&K.desc) md.content=K.desc[E?1:0];
+    label(); dispatchEvent(new CustomEvent('kgy:lang',{detail:d.lang}));};
+  (mq.addEventListener?mq.addEventListener.bind(mq,'change'):mq.addListener.bind(mq))(()=>{if((d.dataset.themePref||'auto')==='auto')theme();});
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-kctl]'); if(!b) return;
+    if(b.dataset.kctl==='theme'){const o=['auto','light','dark'],p=o[(o.indexOf(d.dataset.themePref||'auto')+1)%3];
+      d.dataset.themePref=p; save('kgy.theme',p); d.classList.add('kgy-tt'); theme(); setTimeout(()=>d.classList.remove('kgy-tt'),450);}
+    else{d.lang=en()?'ko':'en'; save('kgy.lang',d.lang); lang();}});
+  theme(); lang();
+  /* image viewer */
   const box=document.getElementById('lbx'), big=box.querySelector('img'), cap=box.querySelector('.cap');
-  const skip='.phone img, nav img, .kfam img, .brand img, .lbx img';
-  const pick=t=>{const s=t.closest('.scr'); return s ? (s.querySelector('img.on')||t) : t;};
-  const ok=im=>!im.matches(skip) && !im.closest('a') && (im.naturalWidth||0)>=320;
-  const mark=()=>document.querySelectorAll('img').forEach(im=>{ if(ok(im)) im.classList.add('zoomable'); });
+  const skip='.phone img, nav img, .kfam img, .brand img, .lbx img, .nozoom img, img.nozoom';
+  const ok=im=>!im.matches(skip)&&!im.closest('a')&&(im.naturalWidth||0)>=320;
+  const mark=()=>document.querySelectorAll('img').forEach(im=>{if(ok(im))im.classList.add('zoomable');});
   addEventListener('load',mark); document.querySelectorAll('img').forEach(im=>im.addEventListener('load',mark,{once:true}));
-  document.addEventListener('click',e=>{
-    const t=e.target.closest('img, .scr'); if(!t) return;
-    const im=t.matches('.scr')?t.querySelector('img.on'):pick(t); if(!im||!ok(im)) return;
-    e.preventDefault(); big.src=im.currentSrc||im.src;
-    const f=im.closest('figure'); cap.textContent=(f&&f.querySelector('figcaption')?f.querySelector('figcaption').textContent:im.alt)||'';
-    box.classList.add('open'); document.documentElement.style.overflow='hidden';
-  });
-  const close=()=>{box.classList.remove('open'); document.documentElement.style.overflow='';};
-  box.addEventListener('click',close); addEventListener('keydown',e=>{ if(e.key==='Escape') close(); });
-})();</script>
+  const vis=el=>{const c=el.cloneNode(true); c.querySelectorAll(en()?'[lang=ko]':'[lang=en]').forEach(x=>x.remove()); return c.textContent.trim();};
+  document.addEventListener('click',e=>{const t=e.target.closest('img, .scr'); if(!t) return;
+    const s=t.closest('.scr'), im=s?(s.querySelector('img.on')||t):t; if(!im||im.tagName!=='IMG'||!ok(im)) return;
+    e.preventDefault(); big.src=im.currentSrc||im.src; const f=im.closest('figure'), fc=f&&f.querySelector('figcaption');
+    cap.textContent=fc?vis(fc):(im.alt||''); box.classList.add('open'); d.style.overflow='hidden';});
+  const close=()=>{box.classList.remove('open'); d.style.overflow='';};
+  box.addEventListener('click',close); addEventListener('keydown',e=>{if(e.key==='Escape')close();});
+})();</script><!--/KIT:JS-->
 </body>
 </html>
