@@ -313,6 +313,18 @@ img.zoomable{cursor:zoom-in}
   </div>
 </div></section>
 
+<section id="mic"><div class="wrap">
+  <div class="kicker">DeckNow mic</div>
+  <h2><span lang="ko">사운드보드를 Discord 마이크로</span><span lang="en">Your soundboard as a Discord mic</span></h2>
+  <p class="sub"><span lang="ko">버튼 하나로 가상 오디오 케이블(VB-Audio 의 무료 기부형 VB-CABLE)을 받아 설치하고 이름을 'DeckNow' 로 바꿉니다. 내 마이크와 사운드보드가 섞여 'DeckNow' 마이크로 나가니, Discord · 게임 · OBS 에서 입력 장치로 'DeckNow' 만 고르면 됩니다.</span><span lang="en">One button downloads and installs a virtual audio cable (VB-CABLE, donationware by VB-Audio) and renames it 'DeckNow'. Your mic and the soundboard are mixed into the 'DeckNow' mic, so in Discord, games or OBS you just pick 'DeckNow' as the input device.</span></p>
+  <div class="feat3">
+    <div class="mini reveal"><b>🎙️ <span lang="ko">마이크 여러 개 + 사운드보드</span><span lang="en">Several mics + soundboard</span></b><span lang="ko">마이크마다 0~200% 음량, 사운드보드는 마이크로 보낼지 · 얼마나 크게 보낼지 따로.</span><span lang="en">0–200% per mic; choose whether and how loud the soundboard goes to the mic.</span></div>
+    <div class="mini reveal"><b>🎧 <span lang="ko">같이 듣기</span><span lang="en">Also play on</span></b><span lang="ko">사운드보드를 스피커 · 헤드셋 여러 곳에서도 듣고, 내 변조 목소리도 확인.</span><span lang="en">Hear the soundboard on several speakers or headsets, and check your changed voice.</span></div>
+    <div class="mini reveal"><b>📱 <span lang="ko">태블릿을 PC 스피커로</span><span lang="en">Tablet as PC speaker</span></b><span lang="ko">PC 의 모든 소리를 케이블로 모아 태블릿에서 재생. 끄면 원래 스피커로 돌아갑니다.</span><span lang="en">Routes all PC sound through the cable to the tablet; turning it off restores your speakers.</span></div>
+    <div class="mini reveal"><b>🤖 <span lang="ko">음성 변조</span><span lang="en">Voice changer</span></b><span lang="ko">높은 · 낮은 목소리, 괴물, 로봇, 무전기, 동굴 등 9가지 + 사용자 지정. 기본은 꺼짐.</span><span lang="en">High, low, monster, robot, radio, cave and more (9 presets) plus custom. Off by default.</span></div>
+  </div>
+</div></section>
+
 <section id="themes"><div class="wrap">
   <div class="kicker">Themes</div>
   <h2><span lang="ko">익숙한 Windows · macOS · Ubuntu 느낌 그대로</span><span lang="en">Feels like Windows, macOS or Ubuntu — your pick</span></h2>
@@ -403,6 +415,7 @@ cd android
   <details><summary><span lang="ko">밖에서도 쓸 수 있나요?</span><span lang="en">Does it work away from home?</span></summary><p><span lang="ko">PC와 태블릿에 Tailscale 같은 VPN을 켜 두면 됩니다. DeckNow가 VPN 주소도 태블릿에 알려 주고, 집 LAN이 안 되면 자동으로 VPN 주소로 바꿉니다.</span><span lang="en">Yes, with a VPN such as Tailscale on both. DeckNow shares its VPN address with the tablet and switches to it automatically when the home LAN isn't reachable.</span></p></details>
   <details><summary><span lang="ko">미니 모니터가 안 켜져요</span><span lang="en">The mini monitor won't start</span></summary><p><span lang="ko">화면 스트리밍에는 FFmpeg가 필요합니다. ReNow 창 › 일반 › 자동 다운로드를 한 번 누르면 DeckNow도 같은 파일을 씁니다.</span><span lang="en">Screen streaming needs FFmpeg. Press ReNow › General › Auto download once and DeckNow uses the same files.</span></p></details>
   <details><summary><span lang="ko">게임 스트리밍(GNow)은 어떻게 쓰나요?</span><span lang="en">How does game streaming (GNow) work?</span></summary><p><span lang="ko">PC에 Sunshine 또는 Apollo를 설치하면 태블릿 '게임패드' 탭에서 상태를 보여 주고 GNow · Moonlight · Artemis를 바로 엽니다. 이 스트리밍 앱들은 DeckNow와 따로 페어링합니다. (GNow는 Artemis/Moonlight 포크로 GPLv3이며, 이 릴리스에는 들어 있지 않습니다.)</span><span lang="en">Install Sunshine or Apollo on the PC; the tablet's Gamepad tab shows its status and opens GNow, Moonlight or Artemis. Those apps pair separately. (GNow is a GPLv3 fork of Artemis/Moonlight and is not part of this release.)</span></p></details>
+  <details><summary><span lang="ko">DeckNow 마이크는 어떻게 켜나요? 기본 장치가 바뀌나요?</span><span lang="en">How do I set up the DeckNow mic? Does it change my default devices?</span></summary><p><span lang="ko">DeckNow 창 › 마이크 · 사운드보드 › 설치를 누르면 vb-audio.com 의 공식 VB-CABLE 을 받아(SHA-256 확인) VB-Audio 의 설치 창을 엽니다. 그 창에서 'Install Driver' 를 누르면 끝입니다. VB-CABLE 은 DeckNow 에 들어 있지 않은 VB-Audio 의 기부형 제품입니다. 설치 프로그램이 케이블을 Windows 기본 장치로 바꾸면 DeckNow 가 원래대로 되돌리고, '태블릿을 PC 스피커로' 를 켤 때만 기본 재생 장치를 바꿉니다(끄면 되돌림). 케이블이 하나라 'Discord 마이크' 와 '태블릿을 PC 스피커로' 는 하나씩만 쓸 수 있습니다.</span><span lang="en">DeckNow › Mic · Sound board › Install downloads the official VB-CABLE from vb-audio.com (SHA-256 checked) and opens VB-Audio's own setup window; press 'Install Driver' there. VB-CABLE is VB-Audio's donationware and is not bundled with DeckNow. If its setup makes the cable your Windows default device, DeckNow puts your devices back; only 'Tablet as PC speaker' changes the default playback device, and turning it off restores it. With one cable, 'Discord mic' and 'Tablet as PC speaker' work one at a time.</span></p></details>
   <details><summary><span lang="ko">CPU · 배터리를 얼마나 쓰나요?</span><span lang="en">How much CPU and battery does it use?</span></summary><p><span lang="ko">성능 프리셋 7단계(고효율 ~ 최고 · 사용자 지정)로 화면 상한 · 갱신 간격 · 우선순위 · 전원 관리를 한 번에 바꿉니다. 기본은 '균형'이고, 서브 모니터는 게임 중에 자동으로 갱신을 줄입니다.</span><span lang="en">Seven performance presets (max efficiency → max performance, plus custom) set stream limits, refresh intervals, priorities and power plans in one go. The default is "Balanced", and the sub-monitor slows down during games automatically.</span></p></details>
 </div></section>
 
@@ -412,7 +425,7 @@ cd android
     <div>© 2026 kgy9948 · <a href="https://github.com/kgy9948/DeckNow/blob/main/LICENSE">MIT License</a> · <a href="https://github.com/kgy9948/DeckNow/blob/main/host/CHANGELOG.md"><span lang="ko">변경 사항</span><span lang="en">Changelog</span></a> · <a href="https://github.com/kgy9948/DeckNow/blob/main/THIRD-PARTY-NOTICES.txt"><span lang="ko">오픈소스 고지</span><span lang="en">Third-party notices</span></a> · <a href="https://github.com/kgy9948/DeckNow/issues"><span lang="ko">문제 신고</span><span lang="en">Report an issue</span></a></div>
     <div><span lang="ko">함께 쓰기 좋은 앱:</span><span lang="en">Goes well with:</span> <a href="https://kgy9948.github.io/ReNow/">ReNow</a> · <a href="https://kgy9948.github.io/RealCam/">RealCam</a></div>
   </div>
-  <p style="margin-top:18px"><span lang="ko">Windows, macOS, Ubuntu, OBS Studio, Tailscale, Discord, Stream Deck은 각 소유자의 상표입니다. 이 프로젝트는 그들과 관련이 없습니다.</span><span lang="en">Windows, macOS, Ubuntu, OBS Studio, Tailscale, Discord and Stream Deck are trademarks of their owners. This project is not affiliated with them.</span></p>
+  <p style="margin-top:18px"><span lang="ko">Windows, macOS, Ubuntu, OBS Studio, Tailscale, Discord, Stream Deck, VB-CABLE · VB-Audio는 각 소유자의 상표입니다. 이 프로젝트는 그들과 관련이 없습니다.</span><span lang="en">Windows, macOS, Ubuntu, OBS Studio, Tailscale, Discord, Stream Deck, VB-CABLE and VB-Audio are trademarks of their owners. This project is not affiliated with them.</span></p>
 </div></footer>
 
 <script>

@@ -39,6 +39,7 @@ PC에는 트레이에 상주하는 **DeckNow.exe**를, 태블릿 · 폰에는 **
 | 🎛️ **스트림 덱** | 버튼 · 토글 · 폴더 · 슬라이더 · 다이얼 · 길게 누르기. 단축키, 앱 실행, 미디어, OBS 장면 · 녹화 · 방송, 사운드 재생 |
 | 📊 **PC 상태** | CPU · GPU · RAM · 온도 · 네트워크 대시보드. 테마마다 그 OS의 작업 관리자처럼 그려짐 |
 | 🔊 **볼륨 믹서** | 전체 · 마이크 · 앱별 볼륨과 소리 막대, 지금 재생 중 · 앨범 아트 |
+| 🎙️ **DeckNow 마이크** | 버튼 하나로 가상 케이블(VB-Audio 의 기부형 [VB-CABLE](https://vb-audio.com/Cable/), 공식 사이트에서 받아 VB 설치 창으로 설치 · DeckNow 에 들어 있지 않음) 설치 → 이름 'DeckNow'. 마이크 여러 개 + 사운드보드를 섞어 Discord · 게임 · OBS 마이크로, 같이 듣기(출력 여러 개), 태블릿을 PC 스피커로, 음성 변조 9가지 + 사용자 지정 (기본 끔) |
 | 🖱️ **리모컨** | 터치패드 · 키보드 · 게임패드 |
 | 🖥️ **미니 모니터 · 가상 모니터** | NVENC / AMF / QSV 하드웨어 인코딩 화면 보기, Virtual Display Driver로 진짜 두 번째 모니터처럼 |
 | 📁 **파일 · 클립보드** | PC ↔ 태블릿 파일 보내기, 클립보드 주고받기 |
@@ -140,7 +141,7 @@ cd android
 
 ## 🌍 English
 
-DeckNow turns an Android tablet or phone into a control deck for your Windows PC: a stream deck (buttons, toggles, folders, sliders, dials), a PC stats dashboard, a per-app volume mixer, a remote touchpad, keyboard and gamepad, a hardware-encoded mini monitor and virtual display, file and clipboard transfer, and [ReNow](https://github.com/kgy9948/ReNow) replay clips. No tablet? **Sub-monitor mode** turns a secondary monitor into the same deck, with clocks, notifications, burn-in protection and screensavers.
+DeckNow turns an Android tablet or phone into a control deck for your Windows PC: a stream deck (buttons, toggles, folders, sliders, dials), a PC stats dashboard, a per-app volume mixer, a remote touchpad, keyboard and gamepad, a hardware-encoded mini monitor and virtual display, file and clipboard transfer, and [ReNow](https://github.com/kgy9948/ReNow) replay clips. **DeckNow mic** installs a virtual cable with one button ([VB-CABLE](https://vb-audio.com/Cable/), VB-Audio donationware, downloaded from the official site and installed with VB-Audio's own setup window; not bundled) and names it 'DeckNow': several mics plus the soundboard go into one mic for Discord, games or OBS, with extra monitor outputs, a tablet-as-PC-speaker mode and a voice changer (off by default). No tablet? **Sub-monitor mode** turns a secondary monitor into the same deck, with clocks, notifications, burn-in protection and screensavers.
 
 Pair once with a PIN on the same Wi-Fi. DeckNow also shares VPN addresses (Tailscale, ZeroTier), switches between LAN and VPN automatically, and can wake the PC with Wake-on-LAN. 12 themes (Windows 11/10/7/XP, macOS and Ubuntu styles, light and dark), Korean and English UI.
 
