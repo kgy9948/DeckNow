@@ -13,6 +13,48 @@
 const th=g('kgy.theme')||'auto',lg=g('kgy.lang')||'auto',q=new URLSearchParams(location.search).get('lang');
 d.dataset.themePref=th;d.dataset.theme=(th==='dark'||(th==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))?'dark':'light';
 d.lang=(q==='ko'||q==='en')?q:lg!=='auto'?lg:((navigator.languages||[navigator.language||'']).some(l=>/^ko/i.test(l))?'ko':'en');})();</script><!--/KIT:BOOT-->
+<!--INTRO:HEAD--><script>/* intro: once per visit to this site; ?intro plays it again, a #section link skips it */(()=>{const d=document.documentElement,q=new URLSearchParams(location.search);let s=false;try{s=sessionStorage.getItem('kgyIntro.DeckNow')==='1'}catch(e){}if(q.has('intro'))s=false;else if(location.hash)s=true;d.classList.add(s?'kin-seen':'kin-on');})();</script><style>
+/* ── intro: plays before the page on each visit to this site ── */
+html.kin-on,html.kin-on body{overflow:hidden}
+html.kin-seen #kin{display:none}
+#kin{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;overflow:hidden;cursor:pointer;background:var(--kin-bg);color:var(--kin-tx);-webkit-tap-highlight-color:transparent}
+#kin.out{animation:kinOut .7s cubic-bezier(.7,0,.2,1) forwards;pointer-events:none}
+@keyframes kinOut{to{opacity:0;transform:scale(1.04);filter:blur(6px)}}
+#kin .kin-stage{position:relative;z-index:1;text-align:center;padding:0 16px;width:100%}
+#kin .kin-sub{margin-top:12px;color:var(--kin-tx2);font-size:clamp(13px,2vw,16px);line-height:1.5;animation:kinUp .6s 2.4s both}
+#kin .kin-bar{width:min(300px,64vw);height:3px;margin:24px auto 0;border-radius:3px;background:var(--kin-line);overflow:hidden}
+#kin .kin-bar i{display:block;height:100%;background:var(--kin-c);transform-origin:left;animation:kinBar var(--kin-ms,3300ms) linear both}
+#kin .kin-sk{position:absolute;right:20px;bottom:20px;z-index:2;cursor:pointer;font:500 13px/1 var(--kin-font,inherit);padding:9px 14px;border-radius:99px;border:1px solid var(--kin-line);background:transparent;color:var(--kin-tx2)}
+#kin .kin-sk:hover{color:var(--kin-tx)}
+@keyframes kinBar{from{transform:scaleX(0)}}
+@keyframes kinUp{from{opacity:0;transform:translateY(10px)}}
+@keyframes kinFade{from{opacity:0}}
+@keyframes kinPop{from{opacity:0;transform:scale(.92)}}
+@keyframes kinFlash{0%{opacity:0}15%{opacity:.8}100%{opacity:0}}
+
+#kin{--kin-bg:radial-gradient(520px 340px at 25% 25%,var(--g1),transparent 70%),radial-gradient(480px 320px at 80% 80%,var(--g2),transparent 70%),var(--bg);--kin-tx:var(--tx);--kin-tx2:var(--tx2);--kin-line:var(--line2);--kin-c:linear-gradient(90deg,var(--h1a),var(--h1b),var(--h1c));--kin-font:var(--disp)}
+#kin:before{content:"";position:absolute;inset:0;background-image:linear-gradient(var(--gridl) 1px,transparent 1px),linear-gradient(90deg,var(--gridl) 1px,transparent 1px);background-size:44px 44px;pointer-events:none}
+#kin .kd-tab{width:min(440px,84vw);margin:0 auto;padding:10px;border-radius:20px;background:var(--dev);border:1px solid var(--devline);box-shadow:0 34px 70px -24px var(--shadow);transform:perspective(900px) rotateX(10deg) rotateZ(-2deg);animation:kdTab .75s cubic-bezier(.2,.8,.2,1) both}
+@keyframes kdTab{from{opacity:0;transform:perspective(900px) rotateX(34deg) rotateZ(-6deg) translateY(40px) scale(.9)}}
+#kin .kd-scr{aspect-ratio:16/10;border-radius:11px;background:var(--appbg);padding:10px;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(3,1fr);gap:8px}
+#kin .kd-t{position:relative;border-radius:10px;background:var(--c);display:grid;place-items:center;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2);animation:kdPop .45s calc(.45s + var(--i) * 55ms) cubic-bezier(.2,.9,.3,1.4) both}
+#kin .kd-t svg{width:38%;max-width:26px;height:auto;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+@keyframes kdPop{from{opacity:0;transform:scale(.3)}}
+#kin .kd-t.hit{animation:kdPop .45s calc(.45s + var(--i) * 55ms) cubic-bezier(.2,.9,.3,1.4) both,kdHit .35s 1.75s}
+@keyframes kdHit{45%{transform:scale(.84);filter:brightness(1.35)}}
+#kin .kd-t.hit:after{content:"";position:absolute;inset:-2px;border-radius:12px;border:2px solid var(--c);opacity:0;animation:kdRip .7s 1.8s ease-out forwards}
+@keyframes kdRip{0%{opacity:.9;transform:scale(.9)}100%{opacity:0;transform:scale(1.7)}}
+#kin .kd-pill{display:inline-grid;margin-top:18px;font:500 13px var(--mono);color:var(--tx2)}
+#kin .kd-pill>span{grid-area:1/1;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:7px 14px;border-radius:99px;background:var(--pillbg);border:1px solid var(--line2)}
+#kin .kd-pill i{width:8px;height:8px;border-radius:50%;background:var(--teal);box-shadow:0 0 10px var(--teal)}
+#kin .kd-p1{opacity:0;animation:kdP1 1.45s .5s both}
+@keyframes kdP1{0%{opacity:0}15%,85%{opacity:1}100%{opacity:0}}
+#kin .kd-p2{animation:kinUp .35s 1.95s both}
+#kin .kd-p2 i{background:var(--red);box-shadow:0 0 10px var(--red)}
+#kin .kd-word{margin-top:clamp(16px,3vh,26px);padding-bottom:.08em;font:700 clamp(40px,9vw,68px)/1 var(--disp);letter-spacing:-.04em;background:linear-gradient(90deg,var(--h1a),var(--h1b),var(--h1c));-webkit-background-clip:text;background-clip:text;color:transparent;animation:kdWord .6s 2.05s cubic-bezier(.2,.8,.2,1) both}
+@keyframes kdWord{from{opacity:0;transform:translateY(14px)}}
+#kin .kin-sub{animation-delay:2.35s}
+</style><!--/INTRO:HEAD-->
 <link rel="icon" href="images/logo.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -272,7 +314,8 @@ nav.top .links a.kon{box-shadow:inset 0 -2px 0 currentColor}
 </style>
 </head>
 <body data-app="DeckNow">
-<!--KIT:BAR--><div class="kfam"><nav class="kfam-in" aria-label="kgy9948 apps"><a class="home" href="https://kgy9948.github.io/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/></svg><b>NAMU.LABS</b></a><span class="sep"></span><a href="https://kgy9948.github.io/ReNow/"><i style="background:#ff3b3b"></i>ReNow<small><span lang="ko">Windows</span><span lang="en">Windows</span></small></a><a href="https://kgy9948.github.io/DeckNow/" class=cur aria-current=page><i style="background:#8b7bff"></i>DeckNow<small><span lang="ko">Windows + Android</span><span lang="en">Windows + Android</span></small></a><a href="https://kgy9948.github.io/RealCam/"><i style="background:#ff5f1f"></i>RealCam<small><span lang="ko">Android</span><span lang="en">Android</span></small></a><a href="https://kgy9948.github.io/IRONSIGHT/"><i style="background:#36e0ff"></i>IRONSIGHT<small><span lang="ko">마인크래프트 Java</span><span lang="en">Minecraft Java</span></small></a><a class="ghl" href="https://github.com/kgy9948">github.com/kgy9948</a></nav></div><!--/KIT:BAR-->
+<!--INTRO:HTML--><div id="kin" data-ms="3200" style="--kin-ms:3200ms" aria-hidden="true"><div class="kin-stage"><div class="kd-tab"><div class="kd-scr"><span class="kd-t" style="--c:var(--teal);--i:0"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="#fff" stroke="none"/></svg></span><span class="kd-t" style="--c:var(--purple);--i:1"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><span class="kd-t" style="--c:var(--blue);--i:2"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg></span><span class="kd-t" style="--c:var(--orange);--i:3"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M17 9a4 4 0 0 1 0 6"/></svg></span><span class="kd-t" style="--c:var(--gray);--i:4"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span><span class="kd-t hit" style="--c:var(--red);--i:5"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="#fff" stroke="none"/></svg></span><span class="kd-t" style="--c:var(--purple);--i:6"><svg viewBox="0 0 24 24"><path d="M5 20V11M11 20V5M17 20v-6"/></svg></span><span class="kd-t" style="--c:var(--teal);--i:7"><svg viewBox="0 0 24 24"><path d="M5 5l9 7-9 7zM19 5v14"/></svg></span><span class="kd-t" style="--c:var(--orange);--i:8"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span><span class="kd-t" style="--c:var(--blue);--i:9"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></span><span class="kd-t" style="--c:var(--gray);--i:10"><svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z"/></svg></span><span class="kd-t" style="--c:var(--red);--i:11"><svg viewBox="0 0 24 24"><path d="M12 3v8M6.3 7a8 8 0 1 0 11.4 0"/></svg></span></div></div><div class="kd-pill"><span class="kd-p1"><i></i><span lang="ko">PC 연결됨 · 8 ms</span><span lang="en">Connected to PC · 8 ms</span></span><span class="kd-p2"><i></i><span lang="ko">리플레이 저장 ✓</span><span lang="en">Replay saved ✓</span></span></div><div class="kd-word">DeckNow</div><div class="kin-sub"><span lang="ko">태블릿을 PC의 컨트롤 데크로</span><span lang="en">Your tablet as a control deck for your PC</span></div><div class="kin-bar"><i></i></div></div><button class="kin-sk" type="button"><span lang="ko">건너뛰기 ›</span><span lang="en">Skip ›</span></button></div><!--/INTRO:HTML-->
+<!--KIT:BAR--><div class="kfam"><nav class="kfam-in" aria-label="NAMU.LABS"><a class="home" href="https://kgy9948.github.io/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/></svg><b>NAMU.LABS</b></a><span class="sep"></span><a href="https://kgy9948.github.io/ReNow/"><i style="background:#ff3b3b"></i>ReNow<small><span lang="ko">Windows</span><span lang="en">Windows</span></small></a><a href="https://kgy9948.github.io/DeckNow/" class=cur aria-current=page><i style="background:#8b7bff"></i>DeckNow<small><span lang="ko">Windows + Android</span><span lang="en">Windows + Android</span></small></a><a href="https://kgy9948.github.io/RealCam/"><i style="background:#ff5f1f"></i>RealCam<small><span lang="ko">Android</span><span lang="en">Android</span></small></a><a href="https://kgy9948.github.io/IRONSIGHT/"><i style="background:#36e0ff"></i>IRONSIGHT<small><span lang="ko">마인크래프트 Java</span><span lang="en">Minecraft Java</span></small></a><a class="ghl" href="https://github.com/kgy9948">github.com/kgy9948</a></nav></div><!--/KIT:BAR-->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-rec" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><circle cx="12" cy="12" r="2.5" fill="#fff"/></symbol>
   <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/></symbol>
@@ -494,11 +537,11 @@ cd android
   <details><summary><span lang="ko">CPU · 배터리를 얼마나 쓰나요?</span><span lang="en">How much CPU and battery does it use?</span></summary><p><span lang="ko">성능 프리셋 7단계(고효율 ~ 최고 · 사용자 지정)로 화면 상한 · 갱신 간격 · 우선순위 · 전원 관리를 한 번에 바꿉니다. 기본은 '균형'이고, 서브 모니터는 게임 중에 자동으로 갱신을 줄입니다.</span><span lang="en">Seven performance presets (max efficiency → max performance, plus custom) set stream limits, refresh intervals, priorities and power plans in one go. The default is "Balanced", and the sub-monitor slows down during games automatically.</span></p></details>
 </div></section>
 
-<!--KIT:MORE--><section class="kmore" aria-label="NAMU.LABS"><div class="kmore-in"><div class="kmore-h"><b>NAMU.LABS</b><span><span lang="ko">같은 작성자의 다른 앱 · 모두 무료 · 오픈소스(MIT)</span><span lang="en">More apps by the same author · all free and open source (MIT)</span></span><a href="https://kgy9948.github.io/"><span lang="ko">모든 앱 보기 →</span><span lang="en">All apps →</span></a></div><div class="kmore-g"><a class="kmc" href="https://kgy9948.github.io/ReNow/" style="--c:#ff3b3b"><div class="n"><i style="width:8px;height:8px;border-radius:50%;background:#ff3b3b"></i>ReNow<small><span lang="ko">Windows</span><span lang="en">Windows</span></small><em>→</em></div><p><span lang="ko">방금 그 장면을 단축키 한 번으로 저장하는 리플레이 녹화기</span><span lang="en">A replay recorder that saves the moment you just missed</span></p></a><a class="kmc" href="https://kgy9948.github.io/RealCam/" style="--c:#ff5f1f"><div class="n"><i style="width:8px;height:8px;border-radius:50%;background:#ff5f1f"></i>RealCam<small><span lang="ko">Android</span><span lang="en">Android</span></small><em>→</em></div><p><span lang="ko">AI 보정 없이 찍힌 그대로 남기는 카메라</span><span lang="en">A camera that keeps it as shot, no AI retouching</span></p></a><a class="kmc" href="https://kgy9948.github.io/IRONSIGHT/" style="--c:#36e0ff"><div class="n"><i style="width:8px;height:8px;border-radius:50%;background:#36e0ff"></i>IRONSIGHT<small><span lang="ko">마인크래프트 Java</span><span lang="en">Minecraft Java</span></small><em>→</em></div><p><span lang="ko">바닐라 마인크래프트를 전술 FPS로 바꾸는 데이터팩</span><span lang="en">A data pack that turns vanilla Minecraft into a tactical FPS</span></p></a></div></div></section><!--/KIT:MORE-->
+<!--KIT:MORE--><section class="kmore" aria-label="NAMU.LABS"><div class="kmore-in"><div class="kmore-h"><b>NAMU.LABS</b><span><span lang="ko">같은 작성자의 다른 프로젝트 · 모두 무료 · 오픈소스(MIT)</span><span lang="en">More from the same author · all free and open source (MIT)</span></span><a href="https://kgy9948.github.io/"><span lang="ko">전체 보기 →</span><span lang="en">See everything →</span></a></div><div class="kmore-g"><a class="kmc" href="https://kgy9948.github.io/ReNow/" style="--c:#ff3b3b"><div class="n"><i style="width:8px;height:8px;border-radius:50%;background:#ff3b3b"></i>ReNow<small><span lang="ko">Windows</span><span lang="en">Windows</span></small><em>→</em></div><p><span lang="ko">방금 그 장면을 단축키 한 번으로 저장하는 리플레이 녹화기</span><span lang="en">A replay recorder that saves the moment you just missed</span></p></a><a class="kmc" href="https://kgy9948.github.io/RealCam/" style="--c:#ff5f1f"><div class="n"><i style="width:8px;height:8px;border-radius:50%;background:#ff5f1f"></i>RealCam<small><span lang="ko">Android</span><span lang="en">Android</span></small><em>→</em></div><p><span lang="ko">AI 보정 없이 찍힌 그대로 남기는 카메라</span><span lang="en">A camera that keeps it as shot, no AI retouching</span></p></a><a class="kmc" href="https://kgy9948.github.io/IRONSIGHT/" style="--c:#36e0ff"><div class="n"><i style="width:8px;height:8px;border-radius:50%;background:#36e0ff"></i>IRONSIGHT<small><span lang="ko">마인크래프트 Java</span><span lang="en">Minecraft Java</span></small><em>→</em></div><p><span lang="ko">바닐라 마인크래프트를 전술 FPS로 바꾸는 데이터팩</span><span lang="en">A data pack that turns vanilla Minecraft into a tactical FPS</span></p></a></div></div></section><!--/KIT:MORE-->
 <footer><div class="wrap">
   <div class="ai"><span class="b">AI-MADE</span><div><span lang="ko"><b style="color:var(--tx)">AI로 만든 프로젝트입니다.</b> 이 앱의 코드 · 문서 · 이 웹사이트는 Anthropic의 AI 모델 Claude(Claude Code)를 사용해 만들었고, 작성자가 방향을 정하고 직접 써 보며 다듬었습니다.</span><span lang="en"><b style="color:var(--tx)">Made with AI.</b> The code, docs and this website were created with Claude (Claude Code) by Anthropic; the author set the direction and tested and refined it in daily use.</span></div></div>
   <div class="row">
-    <div>© 2026 kgy9948 · <a href="https://github.com/kgy9948/DeckNow/blob/main/LICENSE">MIT License</a> · <a href="https://github.com/kgy9948/DeckNow/blob/main/host/CHANGELOG.md"><span lang="ko">변경 사항</span><span lang="en">Changelog</span></a> · <a href="https://github.com/kgy9948/DeckNow/blob/main/THIRD-PARTY-NOTICES.txt"><span lang="ko">오픈소스 고지</span><span lang="en">Third-party notices</span></a> · <a href="https://github.com/kgy9948/DeckNow/issues"><span lang="ko">문제 신고</span><span lang="en">Report an issue</span></a></div>
+    <div>© 2026 kgy9948 · <a href="https://github.com/kgy9948/DeckNow/blob/main/LICENSE">MIT License</a> · <a href="https://github.com/kgy9948/DeckNow/blob/main/host/CHANGELOG.md"><span lang="ko">변경 사항</span><span lang="en">Changelog</span></a> · <a href="https://github.com/kgy9948/DeckNow/blob/main/THIRD-PARTY-NOTICES.txt"><span lang="ko">오픈소스 고지</span><span lang="en">Third-party notices</span></a> · <a href="https://github.com/kgy9948/DeckNow/issues"><span lang="ko">문제 신고</span><span lang="en">Report an issue</span></a> · <a href="?intro" data-kin-replay><span lang="ko">인트로 다시 보기</span><span lang="en">Replay intro</span></a></div>
   </div>
   <p style="margin-top:18px"><span lang="ko">Windows, macOS, Ubuntu, OBS Studio, Tailscale, Discord, Stream Deck, VB-CABLE · VB-Audio는 각 소유자의 상표입니다. 이 프로젝트는 그들과 관련이 없습니다.</span><span lang="en">Windows, macOS, Ubuntu, OBS Studio, Tailscale, Discord, Stream Deck, VB-CABLE and VB-Audio are trademarks of their owners. This project is not affiliated with them.</span></p>
 </div></footer>
@@ -585,6 +628,26 @@ window.KIT = {
   }).catch(() => {});
 })();
 </script>
+<!--INTRO:JS--><script>/* intro: plays once per visit to this site, then the page; click, Esc, Enter or Space skips; the footer link plays it again */(()=>{
+  const d=document.documentElement,el=document.getElementById('kin'); if(!el) return;
+  const KEY='kgyIntro.'+(document.body.dataset.app||''),reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const total=reduce?1200:(+el.dataset.ms||3300); let ended=true,t=0;
+  const end=()=>{ if(ended) return; ended=true; clearTimeout(t); try{sessionStorage.setItem(KEY,'1')}catch(e){}
+    d.classList.remove('kin-on'); if(reduce){el.style.display='none';return;}
+    el.classList.add('out'); setTimeout(()=>{ if(ended) el.style.display='none'; },700); };
+  const start=()=>{ ended=false; if(typeof window.KIN==='function') window.KIN(el,reduce);
+    clearTimeout(t); t=setTimeout(end,7000);
+    const bar=el.querySelector('.kin-bar i'), a=!reduce&&bar&&bar.getAnimations?bar.getAnimations()[0]:null;
+    const s=()=>{ clearTimeout(t); t=setTimeout(end,Math.max(300,total-((a&&a.currentTime)||0))); };
+    if(a&&a.ready) a.ready.then(s,s); else s(); };
+  const play=()=>{ d.classList.remove('kin-seen'); d.classList.add('kin-on'); el.style.display=''; el.classList.remove('out');
+    el.querySelectorAll('*').forEach(x=>{x.style.animation='none'; void x.getBoundingClientRect(); x.style.animation='';});
+    scrollTo(0,0); start(); };
+  el.addEventListener('click',end);
+  addEventListener('keydown',e=>{ if(!ended&&(e.key==='Escape'||e.key==='Enter'||e.key===' ')){e.preventDefault();end();} });
+  document.addEventListener('click',e=>{ if(e.target.closest('[data-kin-replay]')){e.preventDefault();play();} });
+  if(d.classList.contains('kin-on')) start(); else el.style.display='none';
+})();</script><!--/INTRO:JS-->
 <!--KIT:JS--><div class="lbx" id="lbx" role="dialog" aria-modal="true"><button class="x" aria-label="Close">×</button><img alt=""><div class="cap"></div></div>
 <script>/* shared kit: theme + language switches, image viewer */(()=>{
   const d=document.documentElement, mq=matchMedia('(prefers-color-scheme: dark)'), K=window.KIT||{};
@@ -630,7 +693,7 @@ window.KIT = {
   const bi=(k,e)=>`<span lang="ko">${k}</span><span lang="en">${e}</span>`;
   m.innerHTML='<div class="kmenu-p" role="dialog" aria-modal="true" aria-label="Menu"><div class="kmenu-h"><span>'+(cur||'NAMU.LABS')+'</span><button type="button" aria-label="Close">×</button></div>'
     +(links.length?'<div class="kmenu-t">'+bi('이 페이지','On this page')+'</div><nav class="kmenu-s">'+links.map(a=>`<a href="${a.getAttribute('href')}">${a.innerHTML}</a>`).join('')+'</nav>':'')
-    +'<div class="kmenu-t">NAMU.LABS</div><nav><a href="https://kgy9948.github.io/"><i style="background:currentColor;opacity:.5"></i>'+bi('모든 앱','All apps')+'</a>'
+    +'<div class="kmenu-t">NAMU.LABS</div><nav><a href="https://kgy9948.github.io/"><i style="background:currentColor;opacity:.5"></i>'+bi('전체 보기','See everything')+'</a>'
     +APPS.map(([n,u,c,p])=>`<a href="${u}"${n===cur?' class="cur" aria-current="page"':''}><i style="background:${c}"></i>${n}<small>${bi(p[0],p[1])}</small></a>`).join('')
     +'<a href="https://github.com/kgy9948'+(cur?'/'+cur:'')+'"><i style="background:currentColor;opacity:.5"></i>GitHub</a></nav></div>';
   document.body.appendChild(m);
