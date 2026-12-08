@@ -175,6 +175,7 @@ class MainActivity : ComponentActivity() {
         DisplayPrefs.init(applicationContext)
         MonitorPrefs.init(applicationContext)
         Experiments.init(applicationContext)
+        com.pclink.companion.ui.ClaNotiNowLab.start(applicationContext)   // 실험실 'Claude Code 알림'을 켰을 때만 PC 에 물어봄
         ResLimit.init(applicationContext)
         com.pclink.companion.net.UpdateCheck.init(applicationContext)
         devUpdate(intent)

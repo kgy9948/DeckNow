@@ -184,7 +184,8 @@ public static class Program
         app.Use(async (ctx, next) =>
         {
             var path = ctx.Request.Path.Value ?? "";
-            if (path is not ("/api/hello" or "/api/pair" or "/api/pair/hello" or "/"))
+            // 실험실 ClaNotiNow: 이 PC 안(127.0.0.1)의 Claude Code 후크 · statusline 은 토큰 없이 받는다
+            if (path is not ("/api/hello" or "/api/pair" or "/api/pair/hello" or "/") && !ClaNotiNowLab.IsLocalHook(ctx))
             {
                 var dev = Auth.Check(TokenOf(ctx));
                 if (dev == null) { ctx.Response.StatusCode = 401; await ctx.Response.WriteAsJsonAsync(new { error = "페어링이 필요합니다" }); return; }
@@ -208,6 +209,7 @@ public static class Program
 
         app.MapGet("/", () => Results.Text($"DeckNow Host {Version} - 폰/태블릿의 DeckNow 앱으로 연결하세요.", "text/plain; charset=utf-8"));
         app.MapGet("/api/hello", () => Results.Json(new { app = "PcLinkHost", version = Version, id = Cfg.HostId, name = Cfg.HostName, port = Cfg.Port, addrs = NetAddrs.All() }));
+        ClaNotiNowLab.Map(app);   // 실험실: Claude Code 작업 완료 · 질문 · 사용량 알림 (ClaNotiNowLab.cs)
 
         // 앱에서 이 PC 를 골라 PIN 입력 창을 열었음 → PC 에 알림 (PIN 과 함께). 응답에는 아무 정보도 담지 않는다
         app.MapPost("/api/pair/hello", async (HttpContext c) =>

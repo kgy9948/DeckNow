@@ -1,8 +1,9 @@
 # DeckNow 변경 내역
 
-## 1.0.2 (준비 중)
+## 1.0.2 (2026-12-09)
 
 ### 새 기능
+- **실험실 › Claude Code 알림 (ClaNotiNow)** (기본 꺼짐): 이 PC 의 Claude Code 가 일을 마치거나 답 · 승인을 기다릴 때, 사용량이 80 · 90 · 99 · 100% 를 넘거나 5시간 · 주간 한도가 초기화될 때 폰 · 태블릿의 DeckNow 앱에 알림을 띄웁니다. [ClaNotiNow](https://github.com/kgy9948/ClaNotiNow) 의 'DeckNow 플러그인' 방식이 쓰는 쪽입니다: Claude Code 후크 · statusline 이 이 PC 의 DeckNow (127.0.0.1 만) 로 보내고, 앱이 가져가 알림으로 보여 줍니다. 후크 설치 · 제거는 ClaNotiNow 와 같은 규칙(다른 설정은 그대로, 바꾸기 전 백업).
 - **샤오미 밴드: Notify for Xiaomi 지원**: Mi Fitness 대신 Notify for Xiaomi 로 밴드를 쓰는 폰에서도 밴드 → 폰 → PC 가 됩니다. 폰 앱이 Mi Fitness 를 먼저 찾고, 없으면 Notify 에 연결합니다. 실제 Band 10 + Galaxy 폰(Notify)에서 확인.
 - **밴드 앱**: 기기 언어를 제대로 읽어 한국어 밴드에서는 한국어로 나옵니다. 연결 오류는 짧은 제목(빨강) + 해야 할 일(작은 글씨)로 나눠 보여 주고, 폰 경유 화면에서는 쓸모없는 '이 PC 잊기' 를 숨깁니다. 폰이 PC 에 못 닿을 때(페어링 없음 / PC 꺼짐)도 밴드 언어로 이유를 보여 줍니다.
 - 설정 › 워치 · 밴드: 밴드 상태를 사람 말로 (Mi Fitness · Notify 없음, 밴드 미연결, 권한 대기 등), 설치 안내에 Notify 방법 추가.

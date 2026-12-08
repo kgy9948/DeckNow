@@ -41,16 +41,18 @@ object Experiments {
     var voice by mutableStateOf(false)          // 음성 명령 버튼
     var notifications by mutableStateOf(false)  // PC 알림 미러링
     var audio by mutableStateOf(false)          // PC 소리 태블릿으로
+    var claude by mutableStateOf(false)         // ClaNotiNow: Claude Code 작업 완료 알림 (ClaNotiNowLab.kt)
     fun init(ctx: Context) {
         p = ctx.getSharedPreferences("pclink", Context.MODE_PRIVATE)
         airMouse = p.getBoolean("x_air", false); shake = p.getBoolean("x_shake", false); flip = p.getBoolean("x_flip", false)
         shakeButton = p.getString("x_shakeBtn", "") ?: ""; flipButton = p.getString("x_flipBtn", "") ?: ""
         voice = p.getBoolean("x_voice", false); notifications = p.getBoolean("x_notif", false); audio = p.getBoolean("x_audio", false)
+        claude = p.getBoolean("x_claude", false)
     }
     fun save() {
         p.edit().putBoolean("x_air", airMouse).putBoolean("x_shake", shake).putBoolean("x_flip", flip)
             .putString("x_shakeBtn", shakeButton).putString("x_flipBtn", flipButton)
-            .putBoolean("x_voice", voice).putBoolean("x_notif", notifications).putBoolean("x_audio", audio).apply()
+            .putBoolean("x_voice", voice).putBoolean("x_notif", notifications).putBoolean("x_audio", audio).putBoolean("x_claude", claude).apply()
     }
 }
 
@@ -249,6 +251,8 @@ fun SettingsScreen() {
             if (Experiments.flip) ButtonPick("뒤집을 때 실행할 버튼", buttons, Experiments.flipButton) { Experiments.flipButton = it; Experiments.save() }
             ExpRow(Icons.Filled.Mic, "음성 명령", "덱 화면에 마이크 버튼이 생깁니다. 버튼 이름을 말하면 실행합니다 (예: \"스크린샷\", \"다음 곡\").", Experiments.voice) { Experiments.voice = it; Experiments.save() }
             ExpRow(Icons.Filled.Notifications, "PC 알림 미러링", "PC 의 Windows 알림을 이 기기에 띄웁니다. PC 에서 알림 기록을 읽을 수 있어야 합니다.", Experiments.notifications) { Experiments.notifications = it; Experiments.save() }
+            ExpRow(Icons.Filled.NotificationsActive, "Claude Code 알림 (ClaNotiNow)", "PC 의 Claude Code 가 일을 마치거나 답을 기다릴 때, 사용량이 80 · 90 · 99 · 100% 를 넘거나 초기화될 때 알려 줍니다.", Experiments.claude) { Experiments.claude = it; Experiments.save() }
+            if (Experiments.claude) ClaNotiNowLabSettings()
             ExpRow(Icons.Filled.VolumeUp, "PC 소리 이 기기로", "미니 모니터·믹서 화면에서 PC 소리를 이 기기 스피커로 들을 수 있습니다 (지연 약 0.1초).", Experiments.audio) { Experiments.audio = it; Experiments.save() }
         }
         Spacer(Modifier.height(16.dp))
