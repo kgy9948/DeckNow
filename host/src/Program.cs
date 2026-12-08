@@ -57,6 +57,7 @@ public static class Program
         int pi = Array.IndexOf(args, "--profile");
         if (pi >= 0 && pi + 1 < args.Length) Profile = "-" + new string(args[pi + 1].Where(char.IsLetterOrDigit).ToArray());
         Dev = args.Contains("--dev") && Profile.Length > 0;   // 테스트 프로필에서만
+        DevDry.On = Dev && args.Contains("--dev-dry");   // 시험: PC 를 잠그거나 소리를 내지 않고 기록만
         int shi = Array.IndexOf(args, "--shot");
         if (Dev && shi >= 0 && shi + 1 < args.Length)
         {
@@ -151,7 +152,7 @@ public static class Program
         HostWindow.StartedFromTray = fromTray;
         // DeckNow 마이크: 저장된 모드로 시작 (샷 모드에서는 소리 장치를 건드리지 않음)
         VoiceMix.Changed += Audio.RestartCapture;
-        if (DevShots.Dir == null) VoiceMix.Start();
+        if (DevShots.Dir == null && !DevDry.On) VoiceMix.Start();
         Application.Run(new HostWindow(fromTray && Cfg.StartupView != "window"));
         VoiceMix.Shutdown();
         _idleTimer?.Dispose();
@@ -230,6 +231,7 @@ public static class Program
         });
 
         app.MapGet("/api/stats", () => Results.Json(Stats.Snapshot));
+        if (DevDry.On) app.MapGet("/api/dev/calls", () => Results.Json(DevDry.Calls()));
 
         // ── 스트림 덱 ──
         // 여러 덱(프리셋): ?profile=이름 (없으면 기본 PC 공용 덱), ?device=기기 이름 (PC 창에 표시), ?create=1 (없으면 기본 덱을 복사해 만듦)

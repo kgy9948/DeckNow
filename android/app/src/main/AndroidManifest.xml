@@ -58,5 +58,12 @@
                 <data android:mimeType="*/*" />
             </intent-filter>
         </activity>
+        <!-- 시계 DeckNow 의 '폰 경유' 요청 → 이 기기에 페어링된 PC 로 대신 보냄 -->
+        <service android:name=".watch.WatchRelayService" android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.REQUEST_RECEIVED" />
+                <data android:scheme="wear" android:host="*" android:path="/decknow/http" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>

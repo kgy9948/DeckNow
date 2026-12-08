@@ -21,6 +21,7 @@ public static class SystemControl
             "mute" => "volume_mute",
             _ => throw new ArgumentException("알 수 없는 미디어 동작: " + action)
         };
+        if (DevDry.Skip("media " + action)) { DevDry.Media(action); return; }
         Input.Combo(key);
     }
 
@@ -66,6 +67,7 @@ public static class SystemControl
     static readonly object VolLock = new();
     public static (int level, bool muted) GetVolume()
     {
+        if (DevDry.On) return (DevDry.Volume, DevDry.Muted);
         lock (VolLock)
         {
             using var dev = Endpoint();
@@ -76,6 +78,7 @@ public static class SystemControl
 
     public static void SetVolume(int? level, bool? mute)
     {
+        if (DevDry.On) { DevDry.SetVolume(level, mute); return; }
         lock (VolLock)
         {
             using var dev = Endpoint();
@@ -92,6 +95,7 @@ public static class SystemControl
 
     public static string Power(string action, HostConfig cfg)
     {
+        if (DevDry.Skip("power " + action)) return "dry: " + action;
         switch (action)
         {
             case "lock": LockWorkStation(); return "잠금";

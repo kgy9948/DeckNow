@@ -7,3 +7,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "DeckNow"
 include(":app")
+include(":wear")   // 시계 앱 (Wear OS)

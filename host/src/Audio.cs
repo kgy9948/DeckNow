@@ -419,13 +419,14 @@ public static class Audio
     static readonly string[] SoundExt = { ".mp3", ".wav", ".ogg", ".m4a", ".aac", ".wma", ".flac" };
     static readonly List<(IWavePlayer o, AudioFileReader r)> _playing = new();
 
-    public static List<object> Sounds() =>
+    public static List<object> Sounds() => DevDry.On ? DevDry.FakeSounds() :
         Directory.EnumerateFiles(SoundDir).Where(f => SoundExt.Contains(Path.GetExtension(f).ToLowerInvariant()))
             .Select(f => (object)new { name = Path.GetFileName(f), size = new FileInfo(f).Length }).OrderBy(x => ((dynamic)x).name).ToList();
 
     public static string Play(string name, int volume = 100, string device = null)
     {
         string path = Path.IsPathRooted(name) ? name : Path.Combine(SoundDir, Path.GetFileName(name));
+        if (DevDry.Skip("sound " + name)) return Path.GetFileNameWithoutExtension(path);
         if (!File.Exists(path)) throw new FileNotFoundException("소리 파일이 없습니다: " + name);
         var r = new AudioFileReader(path) { Volume = Math.Clamp(volume / 100f, 0f, 1f) };
         // DeckNow 마이크(가상 케이블)가 켜져 있으면: 케이블 + 같이 듣기 장치로 섞는다
@@ -446,6 +447,7 @@ public static class Audio
 
     public static int StopAll()
     {
+        if (DevDry.Skip("sound stop")) return 0;
         List<(IWavePlayer o, AudioFileReader r)> l;
         lock (_playing) l = _playing.ToList();
         foreach (var x in l) try { x.o.Stop(); } catch { }

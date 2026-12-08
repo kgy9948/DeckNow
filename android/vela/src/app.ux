@@ -1,0 +1,8 @@
+<script>
+// DeckNow for Xiaomi Vela (Watch S3/S4/S5, Redmi Watch 5/6 · Band 8 Pro/9/10 variant).
+// 같은 PC 호스트 API 를 쓴다. 통신 방식은 common/transport.js (빌드 스크립트가 variant 에 맞게 만든다).
+export default {
+  onCreate() {},
+  onDestroy() {}
+}
+</script>

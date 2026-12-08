@@ -175,6 +175,7 @@ public static class Extras
 
     public static async Task<object> NowPlaying()
     {
+        if (DevDry.On) return DevDry.NowPlaying();
         if (_np != null && (DateTime.UtcNow - _npAt).TotalMilliseconds < 700) return _np;
         try
         {

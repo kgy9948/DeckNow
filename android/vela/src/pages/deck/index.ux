@@ -1,0 +1,68 @@
+<template>
+  <scroll class="page" scroll-y="true" bounces="true">
+    <text class="title">{{ pageName }}</text>
+    <text class="note" if="{{ error }}">{{ error }}</text>
+    <div class="grid">
+      <div class="cell" for="{{ buttons }}" onclick="tap($item)">
+        <div class="btn" style="background-color: {{ $item.color }};">
+          <text class="btn-text" style="color: {{ $item.fg }};">{{ $item.short }}</text>
+          <div class="dot" if="{{ $item.kind === 'toggle' }}" style="background-color: {{ $item.on ? '#3ddc97' : '#888888' }};"></div>
+        </div>
+        <text class="label">{{ $item.label }}</text>
+      </div>
+    </div>
+    <div class="chip" for="{{ others }}" onclick="open($item.id)"><text class="chip-text">{{ $item.name }}</text></div>
+  </scroll>
+</template>
+
+<style>
+  .page { flex-direction: column; align-items: center; padding: 56px 30px 90px 30px; }
+  .title { font-size: 30px; color: #b8b2cc; margin-bottom: 12px; }
+  .note { font-size: 22px; color: #ff6b6b; text-align: center; }
+  .grid { flex-direction: row; flex-wrap: wrap; justify-content: center; width: 100%; }
+  .cell { width: 46%; flex-direction: column; align-items: center; margin-bottom: 14px; }
+  .btn { width: 110px; height: 110px; border-radius: 55px; justify-content: center; align-items: center; }
+  .btn-text { font-size: 30px; }
+  .dot { position: absolute; top: 4px; right: 4px; width: 20px; height: 20px; border-radius: 10px; }
+  .label { font-size: 22px; color: #ffffff; margin-top: 6px; lines: 1; text-overflow: ellipsis; width: 100%; text-align: center; }
+  .chip { width: 80%; height: 70px; border-radius: 35px; background-color: #26232f; justify-content: center; align-items: center; margin-top: 8px; }
+  .chip-text { font-size: 26px; color: #ffffff; }
+</style>
+
+<script>
+import router from '@system.router'
+import prompt from '@system.prompt'
+import vibrator from '@system.vibrator'
+import { loadPc, call, post, deckPages, textColor, enc } from '../../common/api.js'
+import { t } from '../../common/i18n.js'
+
+export default {
+  public: { page: '' },
+  private: { pageName: '', error: '', buttons: [], others: [], pages: [] },
+  async onInit() { await loadPc(); await this.load() },
+  async load() {
+    try {
+      this.pages = deckPages(await call('GET', '/api/deck?device=' + enc('Xiaomi Watch')))
+      const folders = {}
+      this.pages.forEach((p) => p.buttons.forEach((b) => { if (b.kind === 'folder' && b.page) folders[b.page] = 1 }))
+      const cur = this.pages.find((p) => p.id === this.page) || this.pages[0]
+      this.pageName = cur ? cur.name : t('덱', 'Deck')
+      // 아이콘 글꼴이 없어 버튼 안에는 라벨 앞 2글자
+      this.buttons = (cur ? cur.buttons : []).map((b) => Object.assign({}, b, { fg: textColor(b.color), short: Array.from(b.label || '•').slice(0, 2).join('') }))
+      this.others = this.page ? [] : this.pages.slice(1).filter((p) => !folders[p.id])
+      this.error = this.buttons.length ? '' : t('버튼이 없습니다', 'No buttons')
+    } catch (e) { this.error = e.message }
+  },
+  open(id) { router.push({ uri: '/pages/deck', params: { page: id } }) },
+  async tap(b) {
+    if (b.kind === 'folder') return this.open(b.page)
+    if (b.kind === 'page') { if (b.page) this.open(b.page); else router.back(); return }
+    try {
+      const o = await post('/api/deck/run/' + enc(b.id) + (b.part ? '?part=' + b.part : ''))
+      vibrator.vibrate({ mode: 'short' })
+      if (o.message) prompt.showToast({ message: o.message })
+      if (b.kind === 'toggle') this.load()
+    } catch (e) { prompt.showToast({ message: e.message }) }
+  }
+}
+</script>

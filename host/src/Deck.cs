@@ -180,6 +180,7 @@ public sealed class Deck
         if (action == null) throw new ArgumentException("동작이 없습니다");
         if (depth > 4) throw new InvalidOperationException("매크로가 너무 깊게 중첩되었습니다");
         string type = (string)action["type"] ?? "";
+        if (type is not ("macro" or "page") && DevDry.Skip("action " + action.ToJsonString())) return "dry: " + type;
         switch (type)
         {
             case "hotkey": Input.Combo((string)action["keys"]); return "단축키 " + action["keys"];

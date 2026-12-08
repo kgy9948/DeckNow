@@ -1,0 +1,50 @@
+<template>
+  <scroll class="page" scroll-y="true" bounces="true">
+    <text class="title">{{ heading }}</text>
+    <div class="chip" for="{{ items }}" onclick="run($item.key)">
+      <text class="chip-text">{{ $item.label }}</text>
+      <text class="chip-sub" if="{{ $item.sub }}">{{ $item.sub }}</text>
+    </div>
+  </scroll>
+</template>
+
+<style>
+  .page { flex-direction: column; align-items: center; padding: 56px 40px 90px 40px; }
+  .title { font-size: 30px; color: #b8b2cc; margin-bottom: 12px; }
+  .chip { width: 100%; flex-direction: column; justify-content: center; min-height: 84px; border-radius: 42px; background-color: #26232f; padding: 10px 30px; margin-bottom: 10px; }
+  .chip-text { font-size: 28px; color: #ffffff; }
+  .chip-sub { font-size: 20px; color: #c9c5d6; }
+</style>
+
+<script>
+import prompt from '@system.prompt'
+import vibrator from '@system.vibrator'
+import { loadPc, getJson, post } from '../../common/api.js'
+import { t } from '../../common/i18n.js'
+
+export default {
+  private: { heading: '', items: [], armed: '', armedAt: 0 },
+  async onInit() {
+    this.heading = t('빠른 동작', 'Quick actions')
+    this.items = [
+      { key: 'replay', label: t('리플레이 저장', 'Save replay') },
+      { key: 'mute', label: t('음소거 전환', 'Toggle mute') },
+      { key: 'lock', label: t('PC 잠금', 'Lock PC') },
+      { key: 'display_off', label: t('모니터 끄기', 'Display off') },
+      { key: 'sleep', label: t('절전', 'Sleep'), sub: t('두 번 눌러 확인', 'Tap twice') }
+    ]
+    await loadPc()
+  },
+  async run(k) {
+    try {
+      let msg = ''
+      if (k === 'replay') msg = (await post('/api/action', JSON.stringify({ type: 'replay', op: 'save' }))).message
+      else if (k === 'mute') { const m = (await getJson('/api/volume')).muted; const v = await post('/api/volume?mute=' + (!m)); msg = v.muted ? t('음소거', 'Muted') : t('소리 켬', 'Unmuted') }
+      else if (k === 'sleep' && (this.armed !== 'sleep' || Date.now() - this.armedAt > 4000)) { this.armed = 'sleep'; this.armedAt = Date.now(); prompt.showToast({ message: t('한 번 더 누르면 절전', 'Tap again to sleep') }); return }
+      else { this.armed = ''; msg = (await post('/api/power/' + k)).message }
+      vibrator.vibrate({ mode: 'short' })
+      if (msg) prompt.showToast({ message: msg })
+    } catch (e) { prompt.showToast({ message: e.message }) }
+  }
+}
+</script>

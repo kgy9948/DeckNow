@@ -1,0 +1,57 @@
+<template>
+  <scroll class="page" scroll-y="true" bounces="true">
+    <text class="title">DeckNow</text>
+    <div class="status {{ ok ? 'ok' : 'bad' }}" onclick="go('/pages/connect')">
+      <text class="status-name">{{ name }}</text>
+      <text class="status-sub">{{ sub }}</text>
+    </div>
+    <div class="chip" for="{{ items }}" onclick="go($item.uri)">
+      <text class="chip-text">{{ $item.label }}</text>
+    </div>
+  </scroll>
+</template>
+
+<style>
+  .page { flex-direction: column; align-items: center; padding: 60px 40px 80px 40px; }
+  .title { font-size: 34px; color: #b8b2cc; margin-bottom: 16px; }
+  .status { width: 100%; flex-direction: column; padding: 18px 28px; border-radius: 48px; background-color: #3a2f6b; margin-bottom: 12px; }
+  .status-name { font-size: 32px; color: #ffffff; }
+  .status-sub { font-size: 24px; }
+  .ok .status-sub { color: #3ddc97; }
+  .bad .status-sub { color: #ff6b6b; }
+  .chip { width: 100%; height: 88px; border-radius: 44px; background-color: #26232f; margin-bottom: 12px; padding: 0 32px; align-items: center; }
+  .chip-text { font-size: 30px; color: #ffffff; }
+</style>
+
+<script>
+import router from '@system.router'
+import { loadPc, currentPc, getJson, via } from '../../common/api.js'
+import { t } from '../../common/i18n.js'
+
+export default {
+  private: { name: '', sub: '', ok: false, items: [] },
+  onInit() {
+    this.items = [
+      { label: t('덱', 'Deck'), uri: '/pages/deck' },
+      { label: t('미디어 · 볼륨', 'Media'), uri: '/pages/media' },
+      { label: t('사운드보드', 'Sound board'), uri: '/pages/sounds' },
+      { label: t('빠른 동작', 'Quick actions'), uri: '/pages/quick' },
+      { label: t('연결 설정', 'Connection'), uri: '/pages/connect' }
+    ]
+    this.name = t('PC 연결', 'Connect a PC')
+    this.sub = t('확인 중…', 'Checking…')
+  },
+  onShow() { this.check() },
+  async check() {
+    await loadPc()
+    const pc = currentPc()
+    if (!pc && via === 'direct') { this.ok = false; this.name = t('PC 연결', 'Connect a PC'); this.sub = t('눌러서 페어링', 'Tap to pair'); return }
+    try {
+      const o = await getJson('/api/info')
+      this.ok = true; this.name = o.name || 'PC'
+      this.sub = (via === 'phone' ? t('폰 경유', 'Via phone') : t('PC 직접', 'Direct')) + ' · ' + t('연결됨', 'connected')
+    } catch (e) { this.ok = false; this.name = pc ? pc.name : 'PC'; this.sub = e.message }
+  },
+  go(uri) { router.push({ uri }) }
+}
+</script>

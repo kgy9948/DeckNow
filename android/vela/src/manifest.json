@@ -1,0 +1,29 @@
+{
+  "package": "com.pclink.companion",
+  "name": "DeckNow",
+  "versionName": "1.0.6",
+  "versionCode": 7,
+  "minAPILevel": 1,
+  "icon": "/common/logo.png",
+  "deviceTypeList": ["watch"],
+  "features": [
+    { "name": "system.fetch" },
+    { "name": "system.storage" },
+    { "name": "system.router" },
+    { "name": "system.prompt" },
+    { "name": "system.vibrator" }
+  ],
+  "config": { "designWidth": 480, "logLevel": "off" },
+  "router": {
+    "entry": "pages/index",
+    "pages": {
+      "pages/index": { "component": "index" },
+      "pages/connect": { "component": "index" },
+      "pages/deck": { "component": "index" },
+      "pages/media": { "component": "index" },
+      "pages/sounds": { "component": "index" },
+      "pages/quick": { "component": "index" }
+    }
+  },
+  "display": { "backgroundColor": "#000000" }
+}

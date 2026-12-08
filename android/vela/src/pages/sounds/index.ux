@@ -1,0 +1,38 @@
+<template>
+  <scroll class="page" scroll-y="true" bounces="true">
+    <text class="title">{{ heading }}</text>
+    <div class="stop" onclick="stop"><text class="chip-text">■ {{ stopLabel }}</text></div>
+    <text class="note" if="{{ note }}">{{ note }}</text>
+    <div class="chip" for="{{ items }}" onclick="play($item.name)"><text class="chip-text">♪ {{ $item.title }}</text></div>
+  </scroll>
+</template>
+
+<style>
+  .page { flex-direction: column; align-items: center; padding: 56px 40px 90px 40px; }
+  .title { font-size: 30px; color: #b8b2cc; margin-bottom: 12px; }
+  .stop { height: 64px; padding: 0 30px; border-radius: 32px; background-color: #5a2330; justify-content: center; align-items: center; margin-bottom: 12px; }
+  .note { font-size: 22px; color: #c9c5d6; text-align: center; }
+  .chip { width: 100%; height: 84px; border-radius: 42px; background-color: #26232f; padding: 0 30px; align-items: center; margin-bottom: 10px; }
+  .chip-text { font-size: 28px; color: #ffffff; lines: 1; text-overflow: ellipsis; }
+</style>
+
+<script>
+import prompt from '@system.prompt'
+import { loadPc, getJson, post, enc } from '../../common/api.js'
+import { t } from '../../common/i18n.js'
+
+export default {
+  private: { heading: '', stopLabel: '', note: '', items: [] },
+  async onInit() {
+    this.heading = t('사운드보드', 'Sound board'); this.stopLabel = t('모두 정지', 'Stop all')
+    await loadPc()
+    try {
+      const o = await getJson('/api/sounds')
+      this.items = (o.items || []).map((s) => ({ name: s.name, title: String(s.name).replace(/\.[^.]+$/, '') }))
+      if (!this.items.length) this.note = t('PC 의 문서\\DeckNow\\사운드 에 소리를 넣으세요', 'Add sounds to Documents\\DeckNow\\사운드 on the PC')
+    } catch (e) { this.note = e.message }
+  },
+  async play(name) { try { await post('/api/sounds/play?name=' + enc(name)) } catch (e) { prompt.showToast({ message: e.message }) } },
+  async stop() { try { const o = await post('/api/sounds/stop'); prompt.showToast({ message: t(o.stopped + '개 정지', 'Stopped ' + o.stopped) }) } catch (e) { prompt.showToast({ message: e.message }) } }
+}
+</script>

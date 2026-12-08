@@ -143,6 +143,16 @@ h2{font-size:clamp(28px,3.5vw,42px);letter-spacing:-.035em;line-height:1.18;marg
 .mini b{display:block;margin-bottom:4px}
 .mini span{color:var(--tx2);font-size:14px}
 .themes{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.watches{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:36px}
+@media(max-width:900px){.watches{grid-template-columns:1fr 1fr}}
+.watches figure{margin:0;text-align:center}
+.watches img{width:100%;max-width:210px;height:auto;border-radius:50%;box-shadow:0 0 0 7px #1d1b22,0 0 0 8px var(--line2),0 10px 26px rgba(0,0,0,.35)}
+.watches figcaption{font-size:13px;color:var(--tx3);margin-top:14px}
+.wtable{width:100%;border-collapse:collapse;margin-top:30px;font-size:14px}
+.wtable th,.wtable td{border-bottom:1px solid var(--line);padding:9px 8px;text-align:left;vertical-align:top}
+.wtable th{color:var(--tx2);font-weight:600}
+.wtable td:first-child{white-space:nowrap}
+@media(max-width:600px){.wtable td:first-child{white-space:normal;width:40%}.wtable{font-size:13px}}
 @media(max-width:900px){.themes{grid-template-columns:1fr 1fr}}
 .themes figure{margin:0}
 .themes img{border-radius:10px;border:1px solid var(--line2)}
@@ -286,6 +296,7 @@ nav.top .links a.kon{box-shadow:inset 0 -2px 0 currentColor}
   <div class="links">
     <a href="#tools"><span lang="ko">기능</span><span lang="en">Features</span></a>
     <a href="#submon"><span lang="ko">서브 모니터</span><span lang="en">Sub-monitor</span></a>
+    <a href="#watch"><span lang="ko">시계</span><span lang="en">Watch</span></a>
     <a href="#themes"><span lang="ko">테마</span><span lang="en">Themes</span></a>
     <a href="#connect"><span lang="ko">연결 방식</span><span lang="en">Connecting</span></a>
     <a href="#install"><span lang="ko">설치</span><span lang="en">Install</span></a>
@@ -357,10 +368,35 @@ nav.top .links a.kon{box-shadow:inset 0 -2px 0 currentColor}
   <p class="sub"><span lang="ko">버튼 하나로 가상 오디오 케이블(VB-Audio 의 무료 기부형 VB-CABLE)을 받아 설치하고 이름을 'DeckNow' 로 바꿉니다. 내 마이크와 사운드보드가 섞여 'DeckNow' 마이크로 나가니, Discord · 게임 · OBS 에서 입력 장치로 'DeckNow' 만 고르면 됩니다.</span><span lang="en">One button downloads and installs a virtual audio cable (VB-CABLE, donationware by VB-Audio) and renames it 'DeckNow'. Your mic and the soundboard are mixed into the 'DeckNow' mic, so in Discord, games or OBS you just pick 'DeckNow' as the input device.</span></p>
   <div class="feat3">
     <div class="mini reveal"><b>🎙️ <span lang="ko">마이크 여러 개 + 사운드보드</span><span lang="en">Several mics + soundboard</span></b><span lang="ko">마이크마다 0~200% 음량, 사운드보드는 마이크로 보낼지 · 얼마나 크게 보낼지 따로.</span><span lang="en">0–200% per mic; choose whether and how loud the soundboard goes to the mic.</span></div>
-    <div class="mini reveal"><b>🎧 <span lang="ko">같이 듣기</span><span lang="en">Also play on</span></b><span lang="ko">사운드보드를 스피커 · 헤드셋 여러 곳에서도 듣고, 내 변조 목소리도 확인.</span><span lang="en">Hear the soundboard on several speakers or headsets, and check your changed voice.</span></div>
+    <div class="mini reveal"><b>🎧 <span lang="ko">같이 듣기</span><span lang="en">Also play on</span></b><span lang="ko">사운드보드가 지금 쓰는 스피커 · 헤드셋에서도 들리고(기본 장치를 바꾸면 따라감), 다른 출력 장치를 더 고르거나 내 변조 목소리도 확인.</span><span lang="en">The soundboard also plays on the speaker or headset you're using (it follows when you switch), on any other outputs you pick, and you can check your changed voice.</span></div>
     <div class="mini reveal"><b>📱 <span lang="ko">태블릿을 PC 스피커로</span><span lang="en">Tablet as PC speaker</span></b><span lang="ko">PC 의 모든 소리를 케이블로 모아 태블릿에서 재생. 끄면 원래 스피커로 돌아갑니다.</span><span lang="en">Routes all PC sound through the cable to the tablet; turning it off restores your speakers.</span></div>
     <div class="mini reveal"><b>🤖 <span lang="ko">음성 변조</span><span lang="en">Voice changer</span></b><span lang="ko">높은 · 낮은 목소리, 괴물, 로봇, 무전기, 동굴 등 9가지 + 사용자 지정. 기본은 꺼짐.</span><span lang="en">High, low, monster, robot, radio, cave and more (9 presets) plus custom. Off by default.</span></div>
   </div>
+</div></section>
+
+<section id="watch"><div class="wrap">
+  <div class="kicker">DeckNow Watch</div>
+  <h2><span lang="ko">손목에서 덱 누르기</span><span lang="en">Your deck on your wrist</span></h2>
+  <p class="sub"><span lang="ko">Wear OS 시계용 DeckNow. 덱 버튼 · 토글 · 폴더, 지금 재생 중인 곡과 재생 · 이전 · 다음, 크라운을 돌려 PC 볼륨, 사운드보드, 리플레이 저장 · PC 잠금 같은 빠른 동작을 시계에서 바로 씁니다. 화면은 원형 · 사각 시계 모두에 맞춥니다.</span><span lang="en">DeckNow for Wear OS watches: deck buttons, toggles and folders, now playing with play/prev/next, PC volume on the crown, the soundboard, and quick actions like save replay or lock PC, right on your wrist. Fits round and square watches.</span></p>
+  <div class="feat3">
+    <div class="mini reveal"><b>📶 <span lang="ko">PC 에 직접</span><span lang="en">Straight to the PC</span></b><span lang="ko">시계가 Wi-Fi 로 PC 를 찾고 태블릿처럼 PIN 으로 페어링. 폰 없이도 됩니다 (앱을 연 동안만 Wi-Fi 사용).</span><span lang="en">The watch finds the PC on Wi-Fi and pairs with a PIN, just like the tablet. No phone needed (Wi-Fi only while the app is open).</span></div>
+    <div class="mini reveal"><b>📱 <span lang="ko">폰 경유</span><span lang="en">Through your phone</span></b><span lang="ko">시계가 집 Wi-Fi 에 없으면 블루투스로 폰의 DeckNow 앱을 거쳐 PC 로. '자동' 이면 직접 → 폰 순서로 알아서.</span><span lang="en">Off home Wi-Fi, the watch goes through DeckNow on your phone over Bluetooth. 'Auto' tries direct first, then the phone.</span></div>
+    <div class="mini reveal"><b>⌚ <span lang="ko">크라운으로 볼륨</span><span lang="en">Crown = volume</span></b><span lang="ko">미디어 화면에서 크라운 · 베젤을 돌리면 PC 볼륨, 가운데를 눌러 재생/일시정지, 숫자를 눌러 음소거.</span><span lang="en">On the media screen the crown or bezel sets PC volume; tap play/pause, tap the number to mute.</span></div>
+    <div class="mini reveal"><b>🛡️ <span lang="ko">시계용 기능만</span><span lang="en">Watch-safe by design</span></b><span lang="ko">폰 경유는 덱 · 미디어 · 볼륨 · 사운드보드 · 잠금처럼 시계 기능만 전달합니다. 절전은 두 번 눌러야 실행.</span><span lang="en">The phone relay only forwards watch features (deck, media, volume, soundboard, lock). Sleep needs a second tap.</span></div>
+  </div>
+  <div class="watches">
+    <figure class="reveal"><img src="images/watch_home.png" alt="시계 홈 — 연결 상태" data-en-alt="Watch home with connection status" loading="lazy" width="384" height="384"><figcaption><span lang="ko">홈 · 연결 상태</span><span lang="en">Home · connection</span></figcaption></figure>
+    <figure class="reveal"><img src="images/watch_deck.png" alt="시계 덱" data-en-alt="Deck on the watch" loading="lazy" width="384" height="384"><figcaption><span lang="ko">덱 (토글 · 폴더 포함)</span><span lang="en">Deck with toggles and folders</span></figcaption></figure>
+    <figure class="reveal"><img src="images/watch_media.png" alt="시계 미디어 · 볼륨" data-en-alt="Media and volume on the watch" loading="lazy" width="384" height="384"><figcaption><span lang="ko">미디어 · 볼륨 (크라운)</span><span lang="en">Media · volume on the crown</span></figcaption></figure>
+    <figure class="reveal"><img src="images/watch_pair.png" alt="시계 PIN 페어링" data-en-alt="PIN pairing on the watch" loading="lazy" width="384" height="384"><figcaption><span lang="ko">PIN 페어링 키패드</span><span lang="en">PIN pairing keypad</span></figcaption></figure>
+  </div>
+  <table class="wtable">
+    <tr><th><span lang="ko">시계 · 밴드</span><span lang="en">Watch / band</span></th><th><span lang="ko">DeckNow</span><span lang="en">DeckNow</span></th></tr>
+    <tr><td>Wear OS 3+</td><td><span lang="ko">✅ 지원 — Galaxy Watch 4 이후, Pixel Watch, Xiaomi Watch 2 / 2 Pro, TicWatch 등</span><span lang="en">✅ Supported: Galaxy Watch 4 and later, Pixel Watch, Xiaomi Watch 2 / 2 Pro, TicWatch and others</span></td></tr>
+    <tr><td>Xiaomi Watch S3 · S4 · S5, Redmi Watch 5 · 6</td><td><span lang="ko">🧪 Xiaomi Vela 앱 소스 준비 중 (PC 직접 연결). 아직 빌드 · 기기 시험 전이고, Xiaomi 는 개발자 설치를 Watch S4 에서만 안내합니다.</span><span lang="en">🧪 Xiaomi Vela app source in progress (direct to PC). Not built or device-tested yet; Xiaomi documents developer installs only for Watch S4.</span></td></tr>
+    <tr><td>Xiaomi Smart Band 8 Pro · 9 · 10</td><td><span lang="ko">🧪 계획 — 밴드 앱은 인터넷을 못 써서 폰 앱 경유만 가능 (Xiaomi 웨어러블 SDK 필요).</span><span lang="en">🧪 Planned: band apps get no network, so only via the phone app (needs Xiaomi's wearable SDK).</span></td></tr>
+    <tr><td>Mi Band 7 <span lang="ko">이하</span><span lang="en">and older</span>, Mi Watch Color · S1 · Lite</td><td><span lang="ko">❌ 서드파티 앱을 설치할 수 없는 기기라 불가능합니다.</span><span lang="en">❌ Not possible: these devices don't accept third-party apps.</span></td></tr>
+  </table>
 </div></section>
 
 <section id="themes"><div class="wrap">
@@ -450,6 +486,7 @@ cd android
   <div class="kicker">FAQ</div>
   <h2><span lang="ko">자주 묻는 것</span><span lang="en">Frequently asked</span></h2>
   <details><summary><span lang="ko">태블릿 목록에 PC가 안 보여요</span><span lang="en">My PC doesn't show up on the tablet</span></summary><p><span lang="ko">DeckNow 창의 'Windows 방화벽에서 허용…'을 누르고, PC와 태블릿이 같은 공유기에 있는지 확인하세요. 게스트 Wi-Fi는 기기끼리 통신을 막는 경우가 많습니다. 목록에 없으면 '주소로 연결'에 DeckNow 창에 보이는 주소를 직접 넣으세요.</span><span lang="en">Click "Allow in Windows Firewall…" in DeckNow and check that both devices are on the same router; guest Wi-Fi often blocks device-to-device traffic. You can also type the address shown in the DeckNow window into "Connect by address".</span></p></details>
+  <details><summary><span lang="ko">시계 앱은 어떻게 설치하나요?</span><span lang="en">How do I install the watch app?</span></summary><p><span lang="ko">시계 앱(Wear OS)은 다음 릴리스부터 함께 제공됩니다. 시계의 개발자 옵션에서 'ADB 디버깅'과 'Wi-Fi 디버깅'을 켜고 PC 에서 <code>adb install</code> 로 설치한 뒤, 시계에서 DeckNow › 연결 설정 › PC 찾아 페어링으로 PC 화면의 PIN 을 넣으세요. '폰 경유' 를 쓰려면 시계와 짝지은 폰에도 DeckNow 앱을 설치하고 PC 와 페어링해 두세요.</span><span lang="en">The Wear OS watch app ships from the next release. Turn on ADB debugging and Wi-Fi debugging in the watch's developer options, install it from the PC with <code>adb install</code>, then on the watch open DeckNow › Connection › Pair a PC and enter the PIN shown on the PC. For 'via phone', also install DeckNow on the phone paired with the watch and pair it with the PC.</span></p></details>
   <details><summary><span lang="ko">밖에서도 쓸 수 있나요?</span><span lang="en">Does it work away from home?</span></summary><p><span lang="ko">PC와 태블릿에 Tailscale 같은 VPN을 켜 두면 됩니다. DeckNow가 VPN 주소도 태블릿에 알려 주고, 집 LAN이 안 되면 자동으로 VPN 주소로 바꿉니다.</span><span lang="en">Yes, with a VPN such as Tailscale on both. DeckNow shares its VPN address with the tablet and switches to it automatically when the home LAN isn't reachable.</span></p></details>
   <details><summary><span lang="ko">미니 모니터가 안 켜져요</span><span lang="en">The mini monitor won't start</span></summary><p><span lang="ko">화면 스트리밍에는 FFmpeg가 필요합니다. ReNow 창 › 일반 › 자동 다운로드를 한 번 누르면 DeckNow도 같은 파일을 씁니다.</span><span lang="en">Screen streaming needs FFmpeg. Press ReNow › General › Auto download once and DeckNow uses the same files.</span></p></details>
   <details><summary><span lang="ko">게임 스트리밍(GNow)은 어떻게 쓰나요?</span><span lang="en">How does game streaming (GNow) work?</span></summary><p><span lang="ko">PC에 Sunshine 또는 Apollo를 설치하면 태블릿 '게임패드' 탭에서 상태를 보여 주고 GNow · Moonlight · Artemis를 바로 엽니다. 이 스트리밍 앱들은 DeckNow와 따로 페어링합니다. (GNow는 Artemis/Moonlight 포크로 GPLv3이며, 이 릴리스에는 들어 있지 않습니다.)</span><span lang="en">Install Sunshine or Apollo on the PC; the tablet's Gamepad tab shows its status and opens GNow, Moonlight or Artemis. Those apps pair separately. (GNow is a GPLv3 fork of Artemis/Moonlight and is not part of this release.)</span></p></details>
@@ -514,12 +551,12 @@ window.KIT = {
   const tools = [
     ['tab_deck', ['스트림 덱','Stream deck'], '#e5484d', ['버튼 · 토글 · 폴더 · 슬라이더 · 다이얼 · 길게 누르기','Buttons, toggles, folders, sliders, dials, long-press'], ['버튼마다 단축키 · 앱 실행 · 웹 열기 · 미디어 · 볼륨 · ReNow · OBS 동작을 넣습니다. 프리셋과 페이지로 나누고, 덱 편집기로 아이콘 · 색 · 크기를 바꿉니다.','Each button runs a hotkey, launches an app, opens a website, or controls media, volume, ReNow or OBS. Organise them into presets and pages; the deck editor sets icons, colours and sizes.']],
     ['tab_stats', ['PC 상태','PC stats'], '#12a594', ['CPU · GPU · 메모리 · 온도 · 네트워크','CPU, GPU, memory, temps, network'], ['CPU · GPU 사용률과 온도 · 전력 · VRAM · 메모리 · 디스크 · 네트워크를 1분 그래프와 함께. 대시보드 모양은 테마를 따라갑니다.','CPU and GPU load, temperatures, power, VRAM, memory, disk and network, with one-minute graphs. The dashboard look follows your theme.']],
-    ['tab_mixer', ['볼륨 믹서','Volume mixer'], '#7c5cff', ['앱별 볼륨 · 출력 장치 · 사운드보드','Per-app volume, output device, soundboard'], ['앱마다 볼륨 슬라이더와 음소거, 출력 장치 바꾸기, 효과음을 PC 스피커로 내보내는 사운드보드까지.','A volume slider and mute for every app, output-device switching, and a soundboard that plays through the PC speakers.']],
+    ['tab_mixer', ['볼륨 믹서','Volume mixer'], '#7c5cff', ['앱별 볼륨 · 출력 장치 · 사운드보드 탭','Per-app volume, output device, soundboard tab'], ['앱마다 볼륨 슬라이더와 음소거, 출력 장치 바꾸기. 사운드보드는 따로 탭에서 화면 가득 큰 버튼으로 — 효과음을 PC 스피커나 DeckNow 마이크로.','A volume slider and mute for every app and output-device switching. The soundboard has its own tab of big buttons that play through the PC speakers or the DeckNow mic.']],
     ['tab_remote', ['리모컨','Remote'], '#3e63dd', ['터치패드 · 키보드 · 미디어','Touchpad, keyboard, media'], ['태블릿 전체를 터치패드로. 한글 입력이 되는 키보드, 자주 쓰는 키, 미디어 · 볼륨 조절.','The whole tablet becomes a touchpad, plus a keyboard (with Korean input), handy keys and media/volume controls.']],
     ['tab_monitor', ['미니 모니터','Mini monitor'], '#f76b15', ['하드웨어 인코딩 화면 스트리밍','Hardware-encoded screen streaming'], ['PC 화면을 NVENC · AMF · QSV로 인코딩해 태블릿에 띄웁니다. 가상 모니터를 만들면 태블릿을 진짜 두 번째 모니터처럼 쓸 수 있습니다.','Streams the PC screen to the tablet via NVENC · AMF · QSV. Add a virtual display and the tablet works as a real second monitor.']],
     ['tab_files', ['파일 · 클립보드','Files & clipboard'], '#8b8fa3', ['양방향 파일 전송 · 탐색기 보내기','Two-way file transfer, Explorer Send-to'], ['태블릿 ↔ PC 파일 주고받기, 클립보드 동기화, 탐색기 오른쪽 클릭 › 보내기 › DeckNow.','Send files both ways, sync the clipboard, or right-click in Explorer › Send to › DeckNow.']],
     ['tab_renow', ['ReNow 클립','ReNow clips'], '#e5484d', ['리플레이 저장 · 클립 재생 · 녹음 믹서','Save replays, play clips, audio mixer'], ['리플레이 녹화기 ReNow를 태블릿에서 조종합니다. 버퍼 상태, 저장 버튼, 녹음 믹서, 저장한 클립 썸네일과 재생.','Drive the ReNow replay recorder from the tablet: buffer status, save buttons, the recording mixer, clip thumbnails and playback.']],
-    ['tab_settings', ['설정 · 테마','Settings & themes'], '#12a594', ['언어 · 테마 · 성능 프리셋 · PC 깨우기','Language, theme, presets, wake PC'], ['한국어 / English, PC 테마 따라가기, 성능 프리셋, Wake-on-LAN, 메뉴 편집, 초기 설정 다시 하기.','Korean / English, follow the PC theme, performance presets, Wake-on-LAN, menu editing and re-running setup.']]
+    ['tab_settings', ['설정 · 테마','Settings & themes'], '#12a594', ['언어 · 테마 · 성능 프리셋 · 메뉴 편집','Language, theme, presets, menu editing'], ['한국어 / English, PC 테마 따라가기, 성능 프리셋, 메뉴 편집, 초기 설정 다시 하기. PC 깨우기(Wake-on-LAN)는 따로 WoL 탭에 있습니다.','Korean / English, follow the PC theme, performance presets, menu editing and re-running setup. Waking the PC (Wake-on-LAN) has its own WoL tab.']]
   ];
   const tl = document.getElementById('toolist'), timg = document.getElementById('toolImg'), tcap = document.getElementById('toolCap');
   let curT = 0;

@@ -1,0 +1,59 @@
+<template>
+  <div class="page">
+    <text class="title">{{ title }}</text>
+    <text class="artist">{{ artist }}</text>
+    <div class="row">
+      <div class="btn small" onclick="media('prev')"><text class="ico">⏮</text></div>
+      <div class="btn big" onclick="media('playpause')"><text class="ico">{{ playing ? '⏸' : '▶' }}</text></div>
+      <div class="btn small" onclick="media('next')"><text class="ico">⏭</text></div>
+    </div>
+    <div class="row">
+      <div class="btn tiny" onclick="bump(-5)"><text class="ico">−</text></div>
+      <div class="vol" onclick="mute"><text class="vol-text {{ muted ? 'muted' : '' }}">{{ muted ? t_mute : level }}</text></div>
+      <div class="btn tiny" onclick="bump(5)"><text class="ico">+</text></div>
+    </div>
+  </div>
+</template>
+
+<style>
+  .page { flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 100%; }
+  .title { font-size: 30px; color: #ffffff; width: 74%; text-align: center; lines: 1; text-overflow: ellipsis; }
+  .artist { font-size: 22px; color: #c9c5d6; width: 70%; text-align: center; lines: 1; text-overflow: ellipsis; margin-bottom: 14px; }
+  .row { flex-direction: row; align-items: center; justify-content: center; margin-bottom: 14px; }
+  .btn { justify-content: center; align-items: center; background-color: #2e2b38; margin: 0 8px; }
+  .small { width: 92px; height: 92px; border-radius: 46px; }
+  .big { width: 116px; height: 116px; border-radius: 58px; background-color: #7c5cff; }
+  .tiny { width: 70px; height: 70px; border-radius: 35px; }
+  .ico { font-size: 36px; color: #ffffff; }
+  .vol { width: 120px; height: 70px; border-radius: 35px; background-color: #26232f; justify-content: center; align-items: center; }
+  .vol-text { font-size: 30px; color: #3ddc97; }
+  .muted { color: #ff6b6b; }
+</style>
+
+<script>
+import { loadPc, getJson, post } from '../../common/api.js'
+import { t } from '../../common/i18n.js'
+
+export default {
+  private: { title: '…', artist: '', playing: false, level: '–', muted: false, t_mute: '', timer: 0 },
+  async onInit() { this.t_mute = t('음소거', 'Muted'); await loadPc(); this.refresh() },
+  onShow() { this.timer = setInterval(() => this.refresh(), 2000) },
+  onHide() { clearInterval(this.timer) },
+  onDestroy() { clearInterval(this.timer) },
+  async refresh() {
+    try {
+      const np = await getJson('/api/media/now')
+      if (np.active) { this.title = np.title || ''; this.artist = np.artist || ''; this.playing = !!np.playing }
+      else { this.title = t('재생 중인 미디어 없음', 'Nothing playing'); this.artist = ''; this.playing = false }
+      const v = await getJson('/api/volume'); this.level = v.level; this.muted = !!v.muted
+    } catch (e) { this.title = e.message; this.artist = '' }
+  },
+  async media(a) { try { await post('/api/media/' + a); this.refresh() } catch (e) { this.title = e.message } },
+  async bump(d) {
+    if (typeof this.level !== 'number') return
+    const n = Math.max(0, Math.min(100, this.level + d)); this.level = n
+    try { const v = await post('/api/volume?level=' + n); this.level = v.level } catch (e) { this.title = e.message }
+  },
+  async mute() { try { const v = await post('/api/volume?mute=' + (!this.muted)); this.muted = !!v.muted } catch (e) { this.title = e.message } }
+}
+</script>
