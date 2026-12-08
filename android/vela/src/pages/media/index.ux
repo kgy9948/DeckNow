@@ -1,7 +1,7 @@
 <template>
   <div class="page">
-    <text class="title">{{ title }}</text>
-    <text class="artist">{{ artist }}</text>
+    <text class="title {{ failed ? 'title-err' : '' }}">{{ title }}</text>
+    <text class="artist {{ failed ? 'artist-err' : '' }}">{{ artist }}</text>
     <div class="row">
       <div class="btn small" onclick="media('prev')"><image class="img" src="/common/icons/prev.png"></image></div>
       <div class="btn big" onclick="media('playpause')"><image class="img-big" src="{{ playing ? '/common/icons/pause.png' : '/common/icons/play.png' }}"></image></div>
@@ -19,6 +19,8 @@
   .page { flex-direction: column; align-items: center; justify-content: center; width: 100%; height: 100%; }
   .title { font-size: 30px; color: #ffffff; width: 74%; text-align: center; lines: 1; text-overflow: ellipsis; }
   .artist { font-size: 22px; color: #c9c5d6; width: 70%; text-align: center; lines: 1; text-overflow: ellipsis; margin-bottom: 14px; }
+  .title-err { lines: 2; font-size: 26px; color: #ff6b6b; }
+  .artist-err { lines: 3; font-size: 20px; }
   .row { flex-direction: row; align-items: center; justify-content: center; margin-bottom: 14px; }
   .btn { justify-content: center; align-items: center; background-color: #2e2b38; margin: 0 8px; }
   .small { width: 92px; height: 92px; border-radius: 46px; }
@@ -34,11 +36,11 @@
 </style>
 
 <script>
-import { loadPc, getJson, post } from '../../common/api.js'
+import { loadPc, getJson, post, splitErr } from '../../common/api.js'
 import { t } from '../../common/i18n.js'
 
 export default {
-  private: { title: '…', artist: '', playing: false, level: '–', muted: false, t_mute: '', timer: 0 },
+  private: { title: '…', artist: '', failed: false, playing: false, level: '–', muted: false, t_mute: '', timer: 0 },
   async onInit() { this.t_mute = t('음소거', 'Muted'); await loadPc(); this.refresh() },
   onShow() { this.timer = setInterval(() => this.refresh(), 2000) },
   onHide() { clearInterval(this.timer) },
@@ -49,14 +51,16 @@ export default {
       if (np.active) { this.title = np.title || ''; this.artist = np.artist || ''; this.playing = !!np.playing }
       else { this.title = t('재생 중인 미디어 없음', 'Nothing playing'); this.artist = ''; this.playing = false }
       const v = await getJson('/api/volume'); this.level = v.level; this.muted = !!v.muted
-    } catch (e) { this.title = e.message; this.artist = '' }
+      this.failed = false
+    } catch (e) { this.fail(e) }
   },
-  async media(a) { try { await post('/api/media/' + a); this.refresh() } catch (e) { this.title = e.message } },
+  fail(e) { const m = splitErr(e.message); this.failed = true; this.title = m.head; this.artist = m.tail },
+  async media(a) { try { await post('/api/media/' + a); this.refresh() } catch (e) { this.fail(e) } },
   async bump(d) {
     if (typeof this.level !== 'number') return
     const n = Math.max(0, Math.min(100, this.level + d)); this.level = n
-    try { const v = await post('/api/volume?level=' + n); this.level = v.level } catch (e) { this.title = e.message }
+    try { const v = await post('/api/volume?level=' + n); this.level = v.level } catch (e) { this.fail(e) }
   },
-  async mute() { try { const v = await post('/api/volume?mute=' + (!this.muted)); this.muted = !!v.muted } catch (e) { this.title = e.message } }
+  async mute() { try { const v = await post('/api/volume?mute=' + (!this.muted)); this.muted = !!v.muted } catch (e) { this.fail(e) } }
 }
 </script>

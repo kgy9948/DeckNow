@@ -2,6 +2,7 @@
   <scroll class="page" scroll-y="true" bounces="true">
     <text class="title">{{ pageName }}</text>
     <text class="note" if="{{ error }}">{{ error }}</text>
+    <text class="hint" if="{{ errorHint }}">{{ errorHint }}</text>
     <div class="grid">
       <div class="cell" for="{{ buttons }}" onclick="tap($item)">
         <div class="btn" style="background-color: {{ $item.color }};">
@@ -35,12 +36,12 @@
 import router from '@system.router'
 import prompt from '@system.prompt'
 import vibrator from '@system.vibrator'
-import { loadPc, call, post, deckPages, textColor, enc } from '../../common/api.js'
+import { loadPc, call, post, deckPages, textColor, enc, splitErr } from '../../common/api.js'
 import { t } from '../../common/i18n.js'
 
 export default {
   public: { page: '' },
-  private: { pageName: '', error: '', buttons: [], others: [], pages: [], hiddenNote: '' },
+  private: { pageName: '', error: '', errorHint: '', buttons: [], others: [], pages: [], hiddenNote: '' },
   async onInit() { await loadPc(); await this.load() },
   async load() {
     try {
@@ -52,9 +53,9 @@ export default {
       // 아이콘 글꼴이 없어 버튼 안에는 라벨 앞 2글자
       this.buttons = (cur ? cur.buttons : []).map((b) => Object.assign({}, b, { fg: textColor(b.color), short: Array.from(b.label || '•').slice(0, 2).join('') }))
       this.others = this.page ? [] : this.pages.slice(1).filter((p) => !folders[p.id])
-      this.hiddenNote = cur && cur.hidden ? t('슬라이더 등 ' + cur.hidden + '개는 태블릿에서만', cur.hidden + ' (sliders etc.) are tablet-only') : ''
-      this.error = this.buttons.length ? '' : t('버튼이 없습니다', 'No buttons')
-    } catch (e) { this.error = e.message }
+      this.hiddenNote = cur && cur.hidden ? t('슬라이더 등 ' + cur.hidden + '개는 폰 · 태블릿에서만', cur.hidden + ' (sliders etc.) only on phone/tablet') : ''
+      this.error = this.buttons.length ? '' : t('버튼이 없습니다', 'No buttons'); this.errorHint = ''
+    } catch (e) { const m = splitErr(e.message); this.pageName = this.pageName || t('덱', 'Deck'); this.error = m.head; this.errorHint = m.tail }
   },
   open(id) { router.push({ uri: '/pages/deck', params: { page: id } }) },
   async tap(b) {

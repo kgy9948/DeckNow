@@ -17,6 +17,10 @@
         <package android:name="com.decknow.gnow" />
         <package android:name="com.decknow.gnow.debug" />
         <package android:name="com.decknow.gnow.root" />
+        <!-- 밴드 다리: Mi Fitness 대신 Notify for Xiaomi 를 쓰는 폰 (BandBridgeImpl.bindNotify) -->
+        <package android:name="com.mc.xiaomi1" />
+        <package android:name="com.mc.xiaomi1.huawei" />
+        <intent><action android:name="com.xiaomi.wearable.XMS_WEARABLE_SERVICE" /></intent>
         <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="gnow" /></intent>
         <intent><action android:name="android.intent.action.VIEW" /><data android:scheme="market" /></intent>
     </queries>

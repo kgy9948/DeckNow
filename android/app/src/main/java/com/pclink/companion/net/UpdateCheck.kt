@@ -89,10 +89,16 @@ object UpdateCheck {
                 val tag = j.optString("tag_name")
                 var apk: String? = null; var size = 0L
                 val assets = j.optJSONArray("assets")
+                // 폰 · 태블릿 APK 만: 'DeckNow-<버전>.apk' 를 고르고, 시계용(Wear) 같은 다른 APK 는 건너뜀
+                // (1.0.1: 마지막 .apk 를 고르다 DeckNow-Wear 를 폰 · 태블릿에 깔았음 → 시계 앱은 이제 zip 으로 올림)
+                val phoneApk = Regex("""^DeckNow-\d+(\.\d+)*\.apk$""", RegexOption.IGNORE_CASE)
+                var fallback: JSONObject? = null
                 if (assets != null) for (i in 0 until assets.length()) {
-                    val a = assets.getJSONObject(i)
-                    if (a.optString("name").endsWith(".apk", true)) { apk = a.optString("browser_download_url"); size = a.optLong("size") }
+                    val a = assets.getJSONObject(i); val n = a.optString("name")
+                    if (phoneApk.matches(n)) { apk = a.optString("browser_download_url"); size = a.optLong("size"); break }
+                    if (fallback == null && n.endsWith(".apk", true) && !n.contains("wear", true) && !n.contains("watch", true)) fallback = a
                 }
+                if (apk == null && fallback != null) { apk = fallback.optString("browser_download_url"); size = fallback.optLong("size") }
                 val v = parse(tag)
                 Release(tag = tag, version = v, url = j.optString("html_url").ifEmpty { "$REPO_URL/releases" }, apkUrl = apk, apkSize = size,
                         notes = j.optString("body"), error = if (v == null) "릴리스 태그에서 버전을 읽지 못했습니다: $tag" else null)

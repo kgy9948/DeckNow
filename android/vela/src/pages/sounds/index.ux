@@ -19,7 +19,7 @@
 
 <script>
 import prompt from '@system.prompt'
-import { loadPc, getJson, post, enc } from '../../common/api.js'
+import { loadPc, getJson, post, enc, splitErr } from '../../common/api.js'
 import { t } from '../../common/i18n.js'
 
 export default {
@@ -31,7 +31,7 @@ export default {
       const o = await getJson('/api/sounds')
       this.items = (o.items || []).map((s) => ({ name: s.name, title: String(s.name).replace(/\.[^.]+$/, '') }))
       if (!this.items.length) this.note = t('PC 의 문서\\DeckNow\\사운드 에 소리를 넣으세요', 'Add sounds to Documents\\DeckNow\\사운드 on the PC')
-    } catch (e) { this.note = e.message }
+    } catch (e) { const m = splitErr(e.message); this.note = m.tail ? m.head + String.fromCharCode(10) + m.tail : m.head }
   },
   async play(name) { try { await post('/api/sounds/play?name=' + enc(name)) } catch (e) { prompt.showToast({ message: e.message }) } },
   async stop() { try { const o = await post('/api/sounds/stop'); prompt.showToast({ message: t(o.stopped + '개 정지', 'Stopped ' + o.stopped) }) } catch (e) { prompt.showToast({ message: e.message }) } }

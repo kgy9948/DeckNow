@@ -99,8 +99,8 @@ Wear OS 시계용 DeckNow (`android/wear`). 원형 · 사각 화면 모두 맞�
 
 | 시계 · 밴드 | 지원 |
 |---|---|
-| Wear OS 3+ (Galaxy Watch 4 이후, Pixel Watch, Xiaomi Watch 2 / 2 Pro, TicWatch 등) | ✅ `DeckNow-Wear-<버전>.apk` |
-| Xiaomi Smart Band 8 Pro · 9 · 9 Pro · 10 | ✅ `DeckNow-Band-<버전>.rpk` (Mi Fitness → 폰의 DeckNow 앱 → PC). 실제 Band 10 + Galaxy 폰에서 동작 확인 |
+| Wear OS 3+ (Galaxy Watch 4 이후, Pixel Watch, Xiaomi Watch 2 / 2 Pro, TicWatch 등) | ✅ `DeckNow-Wear-<버전>.zip` |
+| Xiaomi Smart Band 8 Pro · 9 · 9 Pro · 10 | ✅ `DeckNow-Band-<버전>.rpk` (Mi Fitness 또는 Notify for Xiaomi → 폰의 DeckNow 앱 → PC). 실제 Band 10 + Galaxy 폰(Notify)에서 동작 확인 |
 | Xiaomi Watch S3 · S4 · S5, Redmi Watch 5 · 6 (Xiaomi Vela) | 🧪 `DeckNow-Watch-<버전>.rpk` (PC 직접 연결). Xiaomi 의 Vela 에뮬레이터에서 시험함, 실제 시계는 아직 |
 | Mi Band 7 이하, Mi Watch Color · S1 · Lite | ❌ 서드파티 앱을 설치할 수 없음 |
 
@@ -110,8 +110,8 @@ Wear OS 시계용 DeckNow (`android/wear`). 원형 · 사각 화면 모두 맞�
 
 | | 설치 | 페어링 |
 |---|---|---|
-| ⌚ **Wear OS** | 시계 › 설정 › 개발자 옵션 › 'ADB 디버깅' · '무선 디버깅' 켜기 → PC 에서 `adb connect <시계 주소>` → `adb install DeckNow-Wear-<버전>.apk` | **PC 직접**: 시계의 DeckNow › 연결 › PC 고르기 → PC 의 DeckNow 창에 나온 6자리 PIN (같은 Wi-Fi). **폰 경유**: 폰의 DeckNow 가 PC 에 연결돼 있으면 PIN 없이 폰을 거쳐 그 PC 를 씀 (같은 버전 · 같은 서명의 폰 앱) |
-| 📿 **샤오미 밴드** | Mi Fitness 에 연결된 밴드에 AstroBox 같은 설치 도구로 `DeckNow-Band-<버전>.rpk` 를 넣음 (샤오미 스토어에는 없음) | PIN 없음. 폰의 DeckNow 를 PC 에 연결해 두면 밴드가 Mi Fitness → 폰 → PC 로 이어짐. 처음 한 번 Mi Fitness 가 기기 권한을 물음. 쓰는 동안 폰 앱이 켜져 있어야 함 (릴리스 APK 에 밴드 연결 포함) |
+| ⌚ **Wear OS** | 시계 › 설정 › 개발자 옵션 › 'ADB 디버깅' · '무선 디버깅' 켜기 → PC 에서 `adb connect <시계 주소>` → zip 을 풀고 `adb install DeckNow-Wear-<버전>.apk` | **PC 직접**: 시계의 DeckNow › 연결 › PC 고르기 → PC 의 DeckNow 창에 나온 6자리 PIN (같은 Wi-Fi). **폰 경유**: 폰의 DeckNow 가 PC 에 연결돼 있으면 PIN 없이 폰을 거쳐 그 PC 를 씀 (같은 버전 · 같은 서명의 폰 앱) |
+| 📿 **샤오미 밴드** | 밴드를 Mi Fitness 나 Notify for Xiaomi 에 연결. Notify: 기기 › 서드파티 앱 에서 `DeckNow-Band-<버전>.rpk` 업로드. Mi Fitness: AstroBox 같은 설치 도구로 넣음 (샤오미 스토어에는 없음) | PIN 없음. 폰의 DeckNow 를 PC 에 연결해 두면 밴드가 Mi Fitness (또는 Notify) → 폰 → PC 로 이어짐. 처음 한 번 그 앱이 기기 권한을 물음. 쓰는 동안 폰 앱이 켜져 있어야 함 (릴리스 APK 에 밴드 연결 포함) |
 | ⌚ **샤오미 워치 (Vela)** | AIoT-IDE(Watch S4) 나 AstroBox 같은 설치 도구로 `DeckNow-Watch-<버전>.rpk` 를 넣음 | 시계의 DeckNow › 연결 › PC 주소 입력 → PC 의 DeckNow 창에 나온 6자리 PIN (같은 Wi-Fi) |
 
 직접 빌드: `./gradlew :wear:assembleRelease` (Wear OS) · `cd android/vela; npm install; node scripts/build.js band --release` (샤오미, `BUILD.md`).
@@ -127,7 +127,7 @@ Wear OS 시계용 DeckNow (`android/wear`). 원형 · 사각 화면 모두 맞�
 | `DeckNow-<버전>-Setup.exe` | 설치 프로그램: DeckNow + ReNow(선택) + 폰/태블릿 APK, 시작 메뉴 · 앱 목록 등록 |
 | `DeckNow-<버전>-Portable.zip` | 설치 없이 바로 실행 (`DeckNow.exe`) |
 | `DeckNow-<버전>.apk` | 안드로이드 폰 · 태블릿 앱 (폰은 세로 · 가로 모두) |
-| `DeckNow-Wear-<버전>.apk` | Wear OS 시계 앱 |
+| `DeckNow-Wear-<버전>.zip` | Wear OS 시계 앱 (zip 안의 apk 를 시계에 설치) |
 | `DeckNow-Band-<버전>.rpk` · `DeckNow-Watch-<버전>.rpk` | 샤오미 스마트 밴드 · 샤오미 워치(Vela) 앱 |
 
 1. PC에서 `Setup.exe` 실행 → '나만'(관리자 권한 없이) 또는 '모든 사용자'
@@ -181,7 +181,7 @@ cd android
 
 ## 🌍 English
 
-DeckNow turns an Android tablet or phone into a control deck for your Windows PC: a stream deck (buttons, toggles, folders, sliders, dials), a PC stats dashboard, a per-app volume mixer, a remote touchpad, keyboard and gamepad, a hardware-encoded mini monitor and virtual display, file and clipboard transfer, and [ReNow](https://github.com/kgy9948/ReNow) replay clips. **DeckNow mic** installs a virtual cable with one button ([VB-CABLE](https://vb-audio.com/Cable/), VB-Audio donationware, downloaded from the official site and installed with VB-Audio's own setup window; not bundled) and names it 'DeckNow': several mics plus the soundboard go into one mic for Discord, games or OBS, with extra monitor outputs, a tablet-as-PC-speaker mode and a voice changer (off by default). A **Wear OS watch app** puts the deck, now playing with crown volume, the soundboard and quick actions on your wrist, talking to the PC over Wi-Fi or through the DeckNow phone app over Bluetooth; Xiaomi Smart Band 8 Pro–10 (through Mi Fitness and the phone app) and Xiaomi Vela watches get their own app too. The watch and band files are on Releases, and the phone app's Settings › Watch · band explains installing and pairing. Phones work upright or sideways. No tablet? **Sub-monitor mode** turns a secondary monitor into the same deck, with clocks, notifications, burn-in protection and screensavers.
+DeckNow turns an Android tablet or phone into a control deck for your Windows PC: a stream deck (buttons, toggles, folders, sliders, dials), a PC stats dashboard, a per-app volume mixer, a remote touchpad, keyboard and gamepad, a hardware-encoded mini monitor and virtual display, file and clipboard transfer, and [ReNow](https://github.com/kgy9948/ReNow) replay clips. **DeckNow mic** installs a virtual cable with one button ([VB-CABLE](https://vb-audio.com/Cable/), VB-Audio donationware, downloaded from the official site and installed with VB-Audio's own setup window; not bundled) and names it 'DeckNow': several mics plus the soundboard go into one mic for Discord, games or OBS, with extra monitor outputs, a tablet-as-PC-speaker mode and a voice changer (off by default). A **Wear OS watch app** puts the deck, now playing with crown volume, the soundboard and quick actions on your wrist, talking to the PC over Wi-Fi or through the DeckNow phone app over Bluetooth; Xiaomi Smart Band 8 Pro–10 (through Mi Fitness or Notify for Xiaomi and the phone app) and Xiaomi Vela watches get their own app too. The watch and band files are on Releases, and the phone app's Settings › Watch · band explains installing and pairing. Phones work upright or sideways. No tablet? **Sub-monitor mode** turns a secondary monitor into the same deck, with clocks, notifications, burn-in protection and screensavers.
 
 Pair once with a PIN on the same Wi-Fi (the PC pops up a notification with the PIN when a phone tries to connect). DeckNow also shares VPN addresses (Tailscale, ZeroTier), switches between LAN and VPN automatically, and can wake the PC with Wake-on-LAN. 12 themes (Windows 11/10/7/XP, macOS and Ubuntu styles, light and dark), Korean and English UI.
 

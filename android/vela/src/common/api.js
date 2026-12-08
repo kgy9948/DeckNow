@@ -55,6 +55,13 @@ export async function pair(p, pin, deviceName) {
   return saved
 }
 
+/** 'A · B' 오류 → { head: 'A', tail: 'B' } (밴드 화면: 머리는 짧게 강조, 나머지는 작은 글씨) */
+export function splitErr(msg) {
+  const s = String(msg || '')
+  const i = s.indexOf(' · ')
+  return i < 0 ? { head: s, tail: '' } : { head: s.slice(0, i), tail: s.slice(i + 3) }
+}
+
 export function enc(s) { return encodeURIComponent(s) }
 
 /** 덱 JSON → 시계에서 누를 수 있는 버튼 (Wear OS 앱 Model.kt 와 같은 규칙) */

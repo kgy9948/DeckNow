@@ -14,6 +14,8 @@ const variant = process.argv[2]
 const release = process.argv.includes('--release')
 // --fetch (개발용): band 화면 · JSC 그대로, 통신만 PC 직접 → 폰 없이 에뮬레이터에서 화면 점검
 const fetchOnly = process.argv.includes('--fetch')
+// --emu (개발용): 통신은 그대로 두고 에뮬레이터 화면 맞춤만 (폰 경유 빌드의 오류 화면 점검)
+const emuFit = fetchOnly || process.argv.includes('--emu')
 const net = variant === 'watch' || fetchOnly ? 'net-fetch' : 'net-phone'
 if (!['watch', 'band'].includes(variant)) { console.error('usage: node scripts/build.js <watch|band> [--release]'); process.exit(2) }
 
@@ -49,7 +51,7 @@ if (variant === 'band') {
       .replace(/\/\* @band ([\s\S]*?)\*\//g, '$1')
     // 에뮬레이터 (시계 이미지) 는 최상위 div 를 창 크기(466×466)로 늘림 → --fetch 점검 빌드에선 감싸서 실제 밴드 크기에 고정
     const NL = String.fromCharCode(10)
-    const emu = fetchOnly && css.includes('<div class="page">')
+    const emu = emuFit && css.includes('<div class="page">')
       ? css.replace('<div class="page">', '<div class="emu"><div class="page">').replace(/<\/div>\s*<\/template>/, '</div></div>' + NL + '</template>')
         .replace('<style>', '<style>' + NL + '  .emu { flex-direction: column; align-items: flex-start; justify-content: flex-start; }')
       : css
@@ -75,6 +77,6 @@ const rpk = fs.readdirSync(path.join(work, 'dist')).find((f) => f.endsWith('.rpk
 if (!rpk) { console.error('rpk 가 만들어지지 않았습니다'); process.exit(1) }
 const out = path.join(root, 'work', 'out')
 fs.mkdirSync(out, { recursive: true })
-const dst = path.join(out, `DeckNow-${variant}${fetchOnly ? '-fetchtest' : ''}-${m.versionName}${release ? '' : '-debug'}.rpk`)
+const dst = path.join(out, `DeckNow-${variant}${fetchOnly ? '-fetchtest' : emuFit ? '-emutest' : ''}-${m.versionName}${release ? '' : '-debug'}.rpk`)
 fs.copyFileSync(path.join(work, 'dist', rpk), dst)
 console.log('→', dst)

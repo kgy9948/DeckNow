@@ -53,10 +53,10 @@ export default {
     this.keys('addr')
     await loadPc()
     const pc = currentPc()
-    this.canForget = !!pc
+    this.canForget = !!pc && via !== 'phone'   // 밴드는 PC 를 폰이 기억함
     this.forgetLabel = pc ? t('이 PC 잊기: ', 'Forget: ') + pc.name : ''
     // 밴드: 키패드 없이 안내만 (PC 페어링은 폰 앱에서, 밴드는 폰을 거쳐 그 PC 를 씀)
-    if (via === 'phone') { this.phoneOnly = true; this.hint = t('폰의 DeckNow 앱에서 PC 를 페어링하세요. 밴드는 폰을 거쳐 그 PC 를 씁니다', 'Pair the PC in the DeckNow phone app. The band uses that PC through the phone'); return }
+    if (via === 'phone') { this.phoneOnly = true; this.hint = t('폰의 DeckNow 앱에서 PC 를 페어링하세요. 밴드는 Notify 또는 Mi Fitness → 폰 → PC 로 연결됩니다', 'Pair the PC in the DeckNow phone app. The band connects through Notify or Mi Fitness → phone → PC'); return }
     this.hint = t('PC 주소 (IP[:포트])', 'PC address (IP[:port])')
   },
   keys(step) {

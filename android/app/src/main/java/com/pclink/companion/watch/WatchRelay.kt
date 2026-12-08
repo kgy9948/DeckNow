@@ -60,21 +60,23 @@ object WatchRelay {
         return d.toString()
     }
 
-    private fun reply(code: Int, body: String) = JSONObject().put("c", code).put("b", body).toString().toByteArray()
+    /** k (code 0 일 때만): "nopc" = 이 폰에 페어링된 PC 없음, "pc" = 폰이 PC 에 못 닿음 → 시계 · 밴드가 자기 언어로 안내 */
+    private fun reply(code: Int, body: String, kind: String? = null) =
+        JSONObject().put("c", code).put("b", body).apply { if (kind != null) put("k", kind) }.toString().toByteArray()
 
     suspend fun handle(ctx: Context, bytes: ByteArray): ByteArray {
         val req = try { JSONObject(String(bytes)) } catch (_: Exception) { return reply(400, """{"error":"bad request"}""") }
         val method = req.optString("m", "GET"); val path = req.optString("p"); val body = if (req.has("b")) req.optString("b") else null
         if (!allowed(method, path, body)) return reply(403, JSONObject().put("error", "시계에서 쓸 수 없는 기능: $path").toString())
         synchronized(this) { if (!inited || PcClient.host == null) { PcClient.init(ctx); inited = true } }
-        if (PcClient.host == null) return reply(0, "폰/태블릿의 DeckNow 앱에서 먼저 PC 를 페어링하세요 (Pair a PC in the DeckNow phone app first)")
+        if (PcClient.host == null) return reply(0, "폰/태블릿의 DeckNow 앱에서 먼저 PC 를 페어링하세요 (Pair a PC in the DeckNow phone app first)", "nopc")
         return try {
             val text = if (method == "GET") PcClient.get(path) else PcClient.post(path, body?.takeIf { it.isNotBlank() }?.let { JSONObject(it) }).toString()
             reply(200, if (path.substringBefore('?') == "/api/deck") slimDeck(text) else text)
         } catch (e: ApiException) {
-            if (e.code == 0) reply(0, e.message ?: "") else reply(e.code, JSONObject().put("error", e.message ?: "HTTP ${e.code}").toString())
+            if (e.code == 0) reply(0, e.message ?: "", "pc") else reply(e.code, JSONObject().put("error", e.message ?: "HTTP ${e.code}").toString())
         } catch (e: Exception) {
-            reply(0, "폰에서 PC 에 연결하지 못했습니다: ${e.message ?: e.javaClass.simpleName}")
+            reply(0, "폰에서 PC 에 연결하지 못했습니다: ${e.message ?: e.javaClass.simpleName}", "pc")
         }
     }
 }

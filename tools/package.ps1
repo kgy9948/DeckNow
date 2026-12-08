@@ -3,7 +3,7 @@
 #   ReNow-<ver>-Setup.exe        설치 프로그램 (ReNow 단독)
 #   DeckNow-<ver>-Portable\ .zip 설치 없이 바로 실행 (DeckNow.exe + ReNow\(ReNow.exe · ReNow 설치 프로그램) + Android\DeckNow-<ver>.apk)
 #   ReNow-<ver>-Portable\   .zip 설치 없이 바로 실행 (ReNow 단독)
-#   DeckNow-Wear-<ver>.apk   Wear OS 시계 · DeckNow-Band-<ver>.rpk / DeckNow-Watch-<ver>.rpk  샤오미 밴드 · 시계 (있으면)
+#   DeckNow-Wear-<ver>.zip   Wear OS 시계 (zip 안에 apk: 릴리스에 .apk 가 둘이면 폰 앱 업데이트가 시계 APK 를 고를 수 있음) · DeckNow-Band-<ver>.rpk / DeckNow-Watch-<ver>.rpk  샤오미 밴드 · 시계 (있으면)
 # DeckNow 안의 ReNow 폴더에 ReNow 설치 프로그램을 넣어 둔다 → DeckNow 의 'ReNow 설치' 가 설치 프로그램으로 설치(앱 목록 등록)
 # -Dest: 다른 폴더에 만들기 (release 안의 exe 가 실행 중이라 지울 수 없을 때)
 # 필요: .NET SDK (설치 프로그램 껍데기 빌드), Python 3 (zip · 설치 파일 묶기)
@@ -71,7 +71,7 @@ New-Portable "DeckNow-$Ver-Portable" {
 }
 
 # ── 시계 · 밴드 (릴리스에 따로 올리는 파일) ──
-if (Test-Path $wear) { Copy-Item $wear "$Dest\DeckNow-Wear-$Ver.apk" } else { Write-Warning "Wear OS APK 없음: $wear" }
+if (Test-Path $wear) { $wt = Join-Path $env:TEMP "decknow-wear-$Ver"; New-Item -ItemType Directory -Force $wt | Out-Null; Copy-Item $wear "$wt\DeckNow-Wear-$Ver.apk"; Compress-Archive -Force -Path "$wt\DeckNow-Wear-$Ver.apk" -DestinationPath "$Dest\DeckNow-Wear-$Ver.zip"; Remove-Item -Recurse -Force $wt } else { Write-Warning "Wear OS APK 없음: $wear" }
 foreach ($v in @(@{ n = 'band'; o = 'Band' }, @{ n = 'watch'; o = 'Watch' })) {
     $r = Get-ChildItem $vela -Filter "DeckNow-$($v.n)-*.rpk" -ErrorAction SilentlyContinue | Where-Object { $_.Name -notmatch 'debug|fetchtest' } | Sort-Object LastWriteTime | Select-Object -Last 1
     if ($r) { Copy-Item $r.FullName "$Dest\DeckNow-$($v.o)-$Ver.rpk" } else { Write-Warning "샤오미 $($v.o) rpk 없음 (tools\build.ps1 · android\vela)" }
