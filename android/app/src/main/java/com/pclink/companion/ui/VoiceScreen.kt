@@ -151,6 +151,7 @@ fun VoicePanel(modifier: Modifier = Modifier) {
         // ── 같이 듣기 (출력 여러 개) ──
         val mons = s.optJSONArray("monitors")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList()
         Text(if (mode == "speaker") "PC 소리를 이 장치에서도 듣기 (여러 개)" else "사운드보드를 이 장치에서도 듣기 (여러 개)", fontWeight = FontWeight.SemiBold)
+        if (mode != "speaker") ToggleRow("지금 쓰는 출력 장치로도 듣기", "PC 의 Windows 기본 재생 장치 · 바꾸면 따라감", s.optBoolean("monitorDefault", true)) { send(JSONObject().put("monitorDefault", it)) }
         s.optJSONArray("outputs").objs().forEach { o ->
             val id = o.optString("id")
             Row(verticalAlignment = Alignment.CenterVertically) {

@@ -153,11 +153,9 @@ fun MixerScreen() {
         }
         Spacer(Modifier.height(12.dp))
 
-        // 가로: 페이더 | 사운드보드 / 세로: 페이더 위 · 사운드보드 아래
-        val portrait = isPortrait()
-        Split(Modifier.weight(1f).fillMaxWidth(), 14.dp, 1f, 0.0001f, 1.4f, 1f, first = { fm ->
-            // ── 페이더 ──
-            Row(fm.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        // ── 페이더 (사운드보드는 따로 '사운드보드' 탭) ──
+        run {
+            Row(Modifier.weight(1f).fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (inputTab) {
                     if (mics.isEmpty()) Text("마이크가 없습니다.", color = TextSub, modifier = Modifier.padding(16.dp))
                     mics.sortedByDescending { it.optBoolean("default") }.forEach { d ->
@@ -182,10 +180,35 @@ fun MixerScreen() {
                 }
                 }
             }
-        }, second = { sm ->
-            // ── 사운드보드 ── (가로 화면에서는 폭 320dp 고정)
-            SoundBoard(devices, if (portrait) sm else Modifier.width(320.dp).fillMaxHeight())
-        })
+        }
+    }
+}
+
+/** 사운드보드 탭: PC 의 사운드 폴더 소리를 크게 · DeckNow 마이크(가상 케이블) 바로 가기 */
+@Composable
+fun SoundScreen() {
+    var devices by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
+    var err by remember { mutableStateOf<String?>(null) }
+    var voiceOpen by remember { mutableStateOf(false) }
+    if (voiceOpen) VoiceDialog { voiceOpen = false }
+    // 재생 장치 고르기에 쓸 출력 장치 목록 (한 번)
+    LaunchedEffect(Unit) {
+        try { devices = PcClient.getJson("/api/mixer").optJSONArray("devices")?.objects() ?: emptyList(); err = null } catch (e: Exception) { err = e.message }
+    }
+    Column(Modifier.fillMaxSize().padding(24.dp)) {
+        PageTitle("사운드보드", err?.let { "PC 에 연결하지 못했습니다 · $it" } ?: "PC 의 문서 › DeckNow › 사운드 폴더의 소리를 PC 에서 재생") {
+            AssistChip(onClick = { voiceOpen = true }, label = { Text("DeckNow 마이크") }, leadingIcon = { Icon(Icons.Filled.SettingsVoice, null) })
+        }
+        SoundBoard(devices, Modifier.fillMaxSize(), title = null)
+    }
+}
+
+/** WoL 탭: PC 깨우기 (Wake-on-LAN / Wake-on-WLAN). PC 가 꺼져 있어도 열림 */
+@Composable
+fun WolScreen() {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
+        PageTitle("WoL", PcClient.host?.let { "${it.name} 깨우기 · Wake-on-LAN" } ?: "먼저 '연결' 탭에서 PC를 한 번 연결하세요")
+        WolSection()
     }
 }
 
@@ -269,16 +292,24 @@ private fun Meter(peak: Float, modifier: Modifier) {
     }
 }
 
+/** 사운드보드 음량 · 재생 장치: 탭을 옮겨도 그대로 (앱을 켜 둔 동안) */
+private object SoundPrefs {
+    var vol by mutableFloatStateOf(80f)
+    var device by mutableStateOf("")
+}
+
 /** 사운드보드: PC 의 문서/DeckNow/사운드 폴더의 소리를 PC 에서 재생 */
 @Composable
-private fun SoundBoard(devices: List<JSONObject>, modifier: Modifier) {
+private fun SoundBoard(devices: List<JSONObject>, modifier: Modifier, title: String? = "사운드보드") {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val toast = LocalToaster.current
     var sounds by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var reload by remember { mutableIntStateOf(0) }
-    var vol by remember { mutableFloatStateOf(80f) }
-    var device by remember { mutableStateOf("") }
+    var vol by SoundPrefs::vol
+    var device by SoundPrefs::device
+    // 가상 케이블 끝점(DeckNow Speaker · CABLE In 16ch)은 고르지 않게 — 'DeckNow 마이크로만' 이 그 길 (섞기 · 음량 · 같이 듣기 포함)
+    val outs = devices.filter { !it.optString("name").contains("VB-Audio Virtual Cable", ignoreCase = true) }
     var devOpen by remember { mutableStateOf(false) }
     LaunchedEffect(reload) { try { sounds = PcClient.getJson("/api/sounds").optJSONArray("items")?.objects() ?: emptyList() } catch (_: Exception) {} }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
@@ -296,12 +327,15 @@ private fun SoundBoard(devices: List<JSONObject>, modifier: Modifier) {
             if (n > 0) { toast.show("소리 ${n}개를 PC 에 넣었습니다"); reload++ }
         }
     }
-    SectionCard("사운드보드", modifier, trailing = {
+    val actions: @Composable () -> Unit = {
         IconButton(onClick = { pick.launch(arrayOf("audio/*")) }) { Icon(Icons.Filled.Add, "소리 추가") }
         IconButton(onClick = { scope.launch { try { PcClient.post("/api/files/open?box=sounds") } catch (_: Exception) {} } }) { Icon(Icons.Filled.FolderOpen, "PC 에서 폴더 열기") }
-    }) {
+    }
+    // 제목이 없으면 (사운드보드 탭) 카드 머리가 없어 + · 폴더 버튼을 음량 줄 끝에
+    SectionCard(title, modifier, trailing = if (title != null) actions else null) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("음량", fontSize = 12.sp, color = TextSub); Slider(vol, { vol = it }, valueRange = 0f..100f, modifier = Modifier.weight(1f).padding(horizontal = 6.dp)); Text("${vol.toInt()}", fontSize = 12.sp)
+            if (title == null) { Spacer(Modifier.width(8.dp)); actions() }
         }
         Box {
             TextButton(onClick = { devOpen = true }, contentPadding = PaddingValues(0.dp)) {
@@ -310,24 +344,29 @@ private fun SoundBoard(devices: List<JSONObject>, modifier: Modifier) {
             DropdownMenu(devOpen, { devOpen = false }) {
                 DropdownMenuItem(text = { Text("기본 장치 (DeckNow 마이크가 켜져 있으면 마이크로)") }, onClick = { device = ""; devOpen = false })
                 DropdownMenuItem(text = { Text("DeckNow 마이크로만") }, onClick = { device = "decknow"; devOpen = false })
-                devices.forEach { d -> DropdownMenuItem(text = { Text(d.optString("name")) }, onClick = { device = d.optString("id"); devOpen = false }) }
+                outs.forEach { d -> DropdownMenuItem(text = { Text(d.optString("name")) }, onClick = { device = d.optString("id"); devOpen = false }) }
             }
         }
         Text("위쪽 'DeckNow 마이크' 를 켜면 사운드보드가 Discord 등의 마이크(DeckNow)로도 들어갑니다.", fontSize = 11.sp, color = TextSub)
         Spacer(Modifier.height(6.dp))
-        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+        // 넓을수록 칸을 더 (한 칸 최소 150dp, 2~8칸)
+        var cols by remember { mutableIntStateOf(2) }
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        Column(Modifier.weight(1f, fill = false).fillMaxWidth()
+            .onSizeChanged { cols = (with(density) { it.width.toDp() } / 150.dp).toInt().coerceIn(2, 8) }
+            .verticalScroll(rememberScrollState())) {
             if (sounds.isEmpty()) Text("소리가 없습니다. + 로 태블릿의 소리 파일을 넣거나, PC 의 사운드 폴더에 mp3·wav 를 넣으세요.", fontSize = 12.sp, color = TextSub)
-            sounds.chunked(2).forEach { row ->
+            sounds.chunked(cols).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 6.dp)) {
                     row.forEach { s ->
                         val n = s.optString("name")
-                        Box(Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(10.dp)).background(Surface2)
+                        Box(Modifier.weight(1f).height(72.dp).clip(RoundedCornerShape(12.dp)).background(Surface2)
                             .clickable { scope.launch { try { PcClient.post("/api/sounds/play?name=${Uri.encode(n)}&volume=${vol.toInt()}" + if (device.isNotEmpty()) "&device=${Uri.encode(device)}" else "") } catch (e: Exception) { toast.show("재생: ${e.message}", true) } } }
                             .padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
-                            Text(n.substringBeforeLast('.'), fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                            Text(n.substringBeforeLast('.'), fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                         }
                     }
-                    if (row.size == 1) Spacer(Modifier.weight(1f))
+                    repeat(cols - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }

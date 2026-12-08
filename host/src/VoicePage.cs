@@ -154,6 +154,13 @@ public sealed partial class HostWindow
         var mons = (st["monitors"] as JsonArray).Select(x => (string)x).ToHashSet();
         var outs = (st["outputs"] as JsonArray).Select(x => (id: (string)x["id"], name: (string)x["name"], def: (bool)x["default"])).ToList();
         var oc = Card(f, "같이 듣기 (출력 장치, 여러 개)", mode == "speaker" ? "태블릿 스피커 모드에서 PC 소리를 이 장치에서도 듣기" : "사운드보드 소리를 이 장치에서도 듣기 (나도 들을 수 있게)");
+        if (mode != "speaker")
+        {
+            var follow = new TCheck("지금 쓰는 출력 장치로도 듣기 (Windows 기본 재생 장치 · 바꾸면 따라감)") { Checked = (bool)st["monitorDefault"] };
+            follow.CheckedChanged += (s, e) => _ = ApplyVoice(new JsonObject { ["monitorDefault"] = follow.Checked });
+            Span(oc, follow);
+            Span(oc, Sub("아래에서 고른 장치에서도 함께 들립니다."));
+        }
         var outChecks = new List<Control>();
         var outRows = new List<(string id, TCheck cb)>();
         foreach (var o in outs)

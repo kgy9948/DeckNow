@@ -61,6 +61,8 @@ enum class Tab(val label: String, val icon: ImageVector) {
     Remote("리모컨", Icons.Filled.Mouse),
     Monitor("모니터", Icons.Filled.DesktopWindows),
     Mixer("믹서", Icons.Filled.Tune),
+    Sound("사운드보드", Icons.Filled.LibraryMusic),
+    Wol("WoL", Icons.Filled.PowerSettingsNew),
     Gamepad("게임패드", Icons.Filled.SportsEsports),
     Stats("PC 상태", Icons.Filled.Speed),
     Clips("ReNow", Icons.Filled.VideoLibrary),
@@ -235,7 +237,7 @@ fun App(startTab: Tab?, activity: ComponentActivity) {
     LaunchedEffect(tab) { UiPrefs.saveTab(tab) }
     // 다른 앱에서 '공유 → DeckNow' 로 들어오면 파일 탭으로
     LaunchedEffect(FileShare.openTab) {
-        FileShare.openTab?.let { n -> FileShare.openTab = null; Tab.entries.firstOrNull { it.name.equals(n, true) }?.let { if (PcClient.host != null || it == Tab.Settings) tab = it } }
+        FileShare.openTab?.let { n -> FileShare.openTab = null; Tab.entries.firstOrNull { it.name.equals(n, true) }?.let { if (PcClient.host != null || it == Tab.Settings || it == Tab.Wol) tab = it } }
     }
     DisplayEffects(activity, onMonitor = tab == Tab.Monitor)
 
@@ -650,7 +652,8 @@ private fun BoxScope.EdgeHandle(side: MenuSide, open: () -> Unit) {
 
 @Composable
 private fun Content(tab: Tab, onConnected: () -> Unit, openTab: (String) -> Unit) {
-    if (tab != Tab.Connect && tab != Tab.Settings && PcClient.host == null) {
+    // WoL 은 PC 가 꺼져 있을 때 쓰는 탭이라 연결 전에도 열림 (PC 를 고르지 않았으면 그 안에서 안내)
+    if (tab != Tab.Connect && tab != Tab.Settings && tab != Tab.Wol && PcClient.host == null) {
         Box(Modifier.fillMaxSize().background(Bg), contentAlignment = Alignment.Center) {
             Text("먼저 '연결' 탭에서 PC를 연결하세요.", color = TextSub)
         }
@@ -662,6 +665,8 @@ private fun Content(tab: Tab, onConnected: () -> Unit, openTab: (String) -> Unit
         Tab.Remote -> RemoteScreen()
         Tab.Monitor -> MonitorScreen(openTab)
         Tab.Mixer -> MixerScreen()
+        Tab.Sound -> SoundScreen()
+        Tab.Wol -> WolScreen()
         Tab.Gamepad -> GamepadScreen()
         Tab.Stats -> StatsScreen()
         Tab.Clips -> ClipsScreen()

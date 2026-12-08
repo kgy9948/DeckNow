@@ -190,9 +190,6 @@ fun SettingsScreen() {
         }
         Spacer(Modifier.height(16.dp))
 
-        WolSection()
-        Spacer(Modifier.height(16.dp))
-
         SectionCard("DeckNow 마이크 · 가상 케이블") { VoicePanel() }
         Spacer(Modifier.height(16.dp))
 

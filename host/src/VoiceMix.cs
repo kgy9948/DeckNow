@@ -26,6 +26,8 @@ public sealed class VoiceOptions
     public List<string> Monitors { get; set; } = new();
     /// <summary>mic 모드에서 내 목소리도 듣기</summary>
     public bool MonitorSelf { get; set; }
+    /// <summary>mic 모드: 사운드보드를 지금 쓰는 출력 장치(Windows 기본 재생 장치)로도. 기본 장치를 바꾸면 따라감</summary>
+    public bool MonitorDefault { get; set; } = true;
     /// <summary>사운드보드를 DeckNow 마이크로 보내기</summary>
     public bool BoardToCable { get; set; } = true;
     /// <summary>케이블로 보내는 사운드보드 음량 0~200 · 마이크 전체 0~200</summary>
@@ -111,8 +113,26 @@ public static class VoiceMix
         public void OnDeviceStateChanged(string deviceId, DeviceState newState) => ForgetDevices();
         public void OnDeviceAdded(string pwstrDeviceId) => ForgetDevices();
         public void OnDeviceRemoved(string deviceId) => ForgetDevices();
-        public void OnDefaultDeviceChanged(DataFlow flow, Role role, string defaultDeviceId) { }
+        public void OnDefaultDeviceChanged(DataFlow flow, Role role, string defaultDeviceId) { if (flow == DataFlow.Render && role == Role.Multimedia) DefaultPlaybackChanged(defaultDeviceId); }
         public void OnPropertyValueChanged(string pwstrDeviceId, PropertyKey key) { if (pwstrDeviceId != null) lock (_info) _info.Remove(pwstrDeviceId); }
+    }
+
+    // '지금 쓰는 출력 장치로도 듣기': 기본 재생 장치가 바뀌면 (헤드셋 ↔ 스피커) 0.5초 뒤 엔진을 다시 만들어 따라감
+    static string _monDefaultId;
+    static System.Threading.Timer _followTimer;
+    static void DefaultPlaybackChanged(string id)
+    {
+        if (O.Mode != "mic" || !O.MonitorDefault || !Running || id == _monDefaultId) return;
+        _followTimer ??= new System.Threading.Timer(_ =>
+        {
+            try
+            {
+                string now = DefaultId(DataFlow.Render, Role.Multimedia);
+                if (O.Mode == "mic" && O.MonitorDefault && now != _monDefaultId) { Log.Write("기본 재생 장치가 바뀌어 사운드보드 듣기 장치를 따라감"); Restart(); }
+            }
+            catch (Exception ex) { Log.Write("기본 장치 따라가기: " + ex.Message); }
+        });
+        _followTimer.Change(500, Timeout.Infinite);
     }
 
     static bool IsCable(MMDevice d) => Info(d).Adapter.Contains(CableAdapter, StringComparison.OrdinalIgnoreCase);
@@ -158,7 +178,7 @@ public static class VoiceMix
             mode = O.Mode,
             inputs = O.Inputs.Select(i => new { id = i.Id, gain = i.Gain, muted = i.Muted, level = lv.TryGetValue(i.Id, out var l) ? Math.Round(l, 3) : 0 }),
             monitors = O.Monitors,
-            monitorSelf = O.MonitorSelf, boardToCable = O.BoardToCable, boardVolume = O.BoardVolume, micVolume = O.MicVolume,
+            monitorSelf = O.MonitorSelf, monitorDefault = O.MonitorDefault, boardToCable = O.BoardToCable, boardVolume = O.BoardVolume, micVolume = O.MicVolume,
             defaultRecording = O.DefaultRecording,
             level = Math.Round(lv.GetValueOrDefault("out"), 3),
             fx = O.Fx, custom = O.Custom, fxParams = FxOf(O.Fx), presets = Presets.Select(p => new { key = p.key, name = p.name }),
@@ -203,6 +223,7 @@ public static class VoiceMix
                 .Where(x => x.Id.Length > 0 && !IsCableId(x.Id)).GroupBy(x => x.Id).Select(g => g.First()).ToList();
         if (n["monitors"] is System.Text.Json.Nodes.JsonArray ma) o.Monitors = ma.Select(x => (string)x).Where(x => !string.IsNullOrEmpty(x) && !IsCableId(x)).Distinct().ToList();
         if (n["monitorSelf"] != null) o.MonitorSelf = (bool)n["monitorSelf"];
+        if (n["monitorDefault"] != null) o.MonitorDefault = (bool)n["monitorDefault"];
         if (n["boardToCable"] != null) o.BoardToCable = (bool)n["boardToCable"];
         if (n["boardVolume"] != null) o.BoardVolume = Math.Clamp((int)n["boardVolume"], 0, 200);
         if (n["micVolume"] != null) o.MicVolume = Math.Clamp((int)n["micVolume"], 0, 200);
@@ -228,7 +249,7 @@ public static class VoiceMix
         // 기본 장치는 모드가 바뀌었거나 '기본 녹음 장치' 를 바꿨을 때만 건드린다
         if (mode0 != o.Mode || defRec0 != o.DefaultRecording) ApplyDefaults(mode0);
         // 음성 변조 · 음량은 엔진을 다시 만들지 않고 바로
-        bool structural = n["inputs"] != null || n["monitors"] != null || n["monitorSelf"] != null || n["mode"] != null;
+        bool structural = n["inputs"] != null || n["monitors"] != null || n["monitorSelf"] != null || n["monitorDefault"] != null || n["mode"] != null;
         if (structural) Restart(); else Retune();
         if (mode0 != o.Mode) Changed?.Invoke();
         return Status();
@@ -474,12 +495,7 @@ public static class VoiceMix
                 string def = Pick(DataFlow.Capture, Role.Communications);
                 if (def != null) O.Inputs.Add(new VoiceInput { Id = def });
             }
-            // 사운드보드를 나도 들을 수 있게: 기본 스피커
-            if (O.Monitors.Count == 0)
-            {
-                string spk = Pick(DataFlow.Render, Role.Multimedia);
-                if (spk != null) O.Monitors.Add(spk);
-            }
+            // 사운드보드를 나도 듣는 것은 '지금 쓰는 출력 장치로도 듣기' (기본 켜짐 · 기본 장치를 따라감)
             Program.Cfg.Save();
             Restart(); Changed?.Invoke();
         }
@@ -706,7 +722,10 @@ public static class VoiceMix
         }
         // 마이크들 → 음성 변조 → 케이블 (사운드보드는 Tap 에서 더함)
         var fxOut = new FxProvider(_voice, _fx);
-        foreach (var id in O.Monitors) AddMonitor(id, Fmt);
+        var monIds = O.Monitors.ToList();
+        _monDefaultId = DefaultId(DataFlow.Render, Role.Multimedia);
+        if (O.MonitorDefault && _monDefaultId != null && !IsCableIdAny(_monDefaultId) && !monIds.Contains(_monDefaultId)) monIds.Add(_monDefaultId);
+        foreach (var id in monIds) AddMonitor(id, Fmt);
         _tap = new Tap(fxOut, _board, _mons.Select(m => m.Buf).ToArray());
         Retune();
         _outMeter = new Meter(_tap, () => 1f);
