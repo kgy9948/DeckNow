@@ -46,6 +46,7 @@ public sealed partial class HostWindow : ThemedForm
         ("voice", "마이크 · 사운드보드", ""),
         ("perf", "성능 프리셋", ""),
         ("link", "연동 · 파일", ""),
+        ("lab", "실험실", "\uEA8F"),
         ("access", "기능 · 권한", ""),
         (null, null, null),
         ("general", "일반", ""),
@@ -74,6 +75,7 @@ public sealed partial class HostWindow : ThemedForm
         _builders["perf"] = f => f.Controls.Add(BuildResources());
         _builders["link"] = BuildLink;
         _builders["access"] = BuildAccess;
+        _builders["lab"] = BuildLab;
         _builders["general"] = BuildGeneral;
         _builders["theme"] = BuildTheme;
         _builders["log"] = BuildLog;
@@ -879,6 +881,72 @@ public sealed partial class HostWindow : ThemedForm
         Span(perm, L.Stack(power, cmd));
         Span(perm, L.Row(fw, folder));
     }
+
+    // ─────────────────────────────────────────────
+    //  실험실: 아직 다듬는 기능 (지금은 Claude Code 알림 = ClaNotiNow 플러그인, ClaNotiNowLab.cs)
+    // ─────────────────────────────────────────────
+    void BuildLab(FlowLayoutPanel f)
+    {
+        PageHeader(f, "실험실", "아직 다듬는 중인 기능입니다. 켜거나 설치하기 전에는 아무 것도 하지 않습니다.");
+        var c = Card(f, "Claude Code 알림 (ClaNotiNow)", "Claude Code 가 일을 마치거나 답을 기다릴 때, 사용량이 높거나 초기화될 때 폰 · 태블릿 앱에 알림");
+        var state = Sub(""); state.MaximumSize = new Size(T.Dpi(560), 0);
+        var result = Sub(""); result.MaximumSize = new Size(T.Dpi(560), 0);
+        void Refresh()
+        {
+            try
+            {
+                int n = ClaNotiNowLab.HooksInstalled, total = ClaNotiHooksTotal;
+                string sl = ClaNotiNowLab.StatusLineState switch { "ours" => "사용량: DeckNow 가 받음", "other" => "사용량: 다른 statusline 이 있어 받지 않음", _ => "사용량: 받지 않음" };
+                string usage = ClaNotiNowLab.UsageLine;
+                state.Text = (n == 0 ? "후크: 설치 안 됨" : n >= total ? "후크: 설치됨" : $"후크: 일부만 설치됨 ({n}/{total})") + " · " + sl
+                    + (string.IsNullOrEmpty(usage) ? "" : " · 마지막 사용량 " + usage);
+            }
+            catch (Exception ex) { state.Text = "상태를 읽지 못했습니다: " + ex.Message; }
+            I18n.Apply(state);
+        }
+        var install = new TButton("후크 설치", BtnKind.Primary, "");
+        var remove = new TButton("후크 제거", BtnKind.Normal, "");
+        var test = new TButton("테스트 알림", BtnKind.Normal, "");
+        void Hooks(bool on)
+        {
+            try
+            {
+                string bak = ClaNotiNowLab.SetHooks(on);
+                result.Text = (on ? "설치했습니다. 새로 여는 Claude Code 세션부터 알립니다." : "제거했습니다.") + (string.IsNullOrEmpty(bak) ? "" : " 바꾸기 전 설정 백업: " + bak);
+            }
+            catch (Exception ex) { result.Text = "실패: " + ex.Message; }
+            I18n.Apply(result); Refresh();
+        }
+        install.Click += (s, e) => Hooks(true);
+        remove.Click += (s, e) => Hooks(false);
+        test.Click += (s, e) => { ClaNotiNowLab.Test(); result.Text = "테스트 알림을 보냈습니다. 폰 · 태블릿 앱이 몇 초 안에 띄웁니다."; I18n.Apply(result); };
+        Row(c, "상태", state);
+        Span(c, L.Row(install, remove, test));
+        Span(c, result);
+
+        var r = ClaNotiNowLab.RulesNow;
+        var mode = new TCombo(T.Dpi(300), new object[] { "모든 세션이 끝났을 때 한 번", "세션이 끝날 때마다" });
+        mode.SelectedIndex = r.Mode == "each" ? 1 : 0;
+        mode.SelectedIndexChanged += (s, e) => { r.Mode = mode.SelectedIndex == 1 ? "each" : "all"; ClaNotiNowLab.SaveRules(); };
+        int[] secs = { 0, 10, 20, 60, 180 };
+        var min = new TCombo(T.Dpi(300), new object[] { "모두 알림", "10초 미만은 알리지 않음", "20초 미만은 알리지 않음", "1분 미만은 알리지 않음", "3분 미만은 알리지 않음" });
+        min.SelectedIndex = Math.Max(0, Array.IndexOf(secs, r.MinSeconds) is int ix && ix >= 0 ? ix : 2);
+        min.SelectedIndexChanged += (s, e) => { r.MinSeconds = secs[Math.Max(0, min.SelectedIndex)]; ClaNotiNowLab.SaveRules(); };
+        TCheck Ck(string text, bool cur, Action<bool> set) { var k = new TCheck(text) { Checked = cur }; k.CheckedChanged += (s, e) => set(k.Checked); return k; }
+        var checks = L.Stack(
+            Ck("권한 확인 · 질문 · 입력 대기도 알림", r.PermissionAlerts, v => { r.PermissionAlerts = v; ClaNotiNowLab.SaveRules(); }),
+            Ck("사용량 알림 (80 · 90 · 99 · 100%)", r.UsageAlerts, v => { r.UsageAlerts = v; ClaNotiNowLab.SaveRules(); }),
+            Ck("5시간 한도가 초기화되면 알림", ClaNotiNowLab.ResetFive, v => ClaNotiNowLab.ResetFive = v),
+            Ck("주간 한도가 초기화되면 알림", ClaNotiNowLab.ResetWeek, v => ClaNotiNowLab.ResetWeek = v));
+        Row(c, "작업 끝 알림", mode);
+        Row(c, "짧은 작업", min);
+        Span(c, checks);
+        var note = Sub("폰 · 태블릿 앱 › 설정 › 실험실 › 'Claude Code 알림' 을 켜야 알림이 뜹니다. 후크는 ~/.claude/settings.json 에 더하며, 바꾸기 전에 백업하고 다른 설정은 그대로 둡니다. ClaNotiNow 앱을 따로 쓰고 있다면 알림이 두 번 오지 않게 한쪽 후크만 설치하세요.");
+        note.MaximumSize = new Size(T.Dpi(640), 0);
+        Span(c, note);
+        Refresh();
+    }
+    static int ClaNotiHooksTotal => ClaNotiNow.HookSetup.Events.Length;
 
     // ─────────────────────────────────────────────
     //  일반: 도구 · 언어 · Windows 시작

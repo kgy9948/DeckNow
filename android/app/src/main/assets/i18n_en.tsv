@@ -2926,3 +2926,36 @@ Notify for Xiaomi 에 연결하지 못함 → Notify 를 최신으로 업데이�
 {0} 에 연결됨 · 밴드: {1}	connected to {0} · band: {1}
 갤럭시 워치 4 이상 · 픽셀 워치 등 · DeckNow-Wear-<버전>.zip	Galaxy Watch 4 or later · Pixel Watch etc. · DeckNow-Wear-<version>.zip
 설치: 시계 › 설정 › 개발자 옵션 › 'ADB 디버깅' · '무선 디버깅' 켜기 → PC 에서 adb connect <시계 주소> → zip 을 풀고 adb install DeckNow-Wear-<버전>.apk	Install: on the watch turn on Settings › Developer options › 'ADB debugging' · 'Wireless debugging' → on the PC run adb connect <watch address> → unzip and run adb install DeckNow-Wear-<version>.apk
+# PC 실험실 · ClaNotiNow
+아직 다듬는 중인 기능입니다. 켜거나 설치하기 전에는 아무 것도 하지 않습니다.	Features still being polished. Nothing happens until you turn them on or install them.
+Claude Code 알림 (ClaNotiNow)	Claude Code alerts (ClaNotiNow)
+후크: 설치 안 됨	Hooks: not installed
+후크: 설치됨	Hooks: installed
+후크: 일부만 설치됨 ({0}/{1})	Hooks: partly installed ({0}/{1})
+사용량: DeckNow 가 받음	Usage: received by DeckNow
+사용량: 다른 statusline 이 있어 받지 않음	Usage: not received (another statusline is set)
+사용량: 받지 않음	Usage: not received
+마지막 사용량	last usage
+상태를 읽지 못했습니다: {0}	Couldn't read the status: {0}
+후크 설치	Install hooks
+후크 제거	Remove hooks
+테스트 알림	Test alert
+설치했습니다. 새로 여는 Claude Code 세션부터 알립니다.	Installed. Alerts start with newly opened Claude Code sessions.
+제거했습니다.	Removed.
+바꾸기 전 설정 백업: {0}	Settings backup before the change: {0}
+테스트 알림을 보냈습니다. 폰 · 태블릿 앱이 몇 초 안에 띄웁니다.	Test alert sent. The phone/tablet app shows it within a few seconds.
+모든 세션이 끝났을 때 한 번	Once, when every session is done
+세션이 끝날 때마다	Each time a session finishes
+모두 알림	Alert for all
+10초 미만은 알리지 않음	Skip tasks under 10 s
+20초 미만은 알리지 않음	Skip tasks under 20 s
+1분 미만은 알리지 않음	Skip tasks under 1 min
+3분 미만은 알리지 않음	Skip tasks under 3 min
+권한 확인 · 질문 · 입력 대기도 알림	Also alert on permission checks, questions and input waits
+사용량 알림 (80 · 90 · 99 · 100%)	Usage alerts (80 · 90 · 99 · 100%)
+5시간 한도가 초기화되면 알림	Alert when the 5-hour limit resets
+주간 한도가 초기화되면 알림	Alert when the weekly limit resets
+작업 끝 알림	Done alerts
+짧은 작업	Short tasks
+폰 · 태블릿 앱 › 설정 › 실험실 › 'Claude Code 알림' 을 켜야 알림이 뜹니다. 후크는 ~/.claude/settings.json 에 더하며, 바꾸기 전에 백업하고 다른 설정은 그대로 둡니다. ClaNotiNow 앱을 따로 쓰고 있다면 알림이 두 번 오지 않게 한쪽 후크만 설치하세요.	Turn on Settings › Labs › 'Claude Code alerts' in the phone/tablet app to see alerts. Hooks are added to ~/.claude/settings.json with a backup first; other settings stay as they are. If you also use the ClaNotiNow app, install only one side's hooks so alerts don't come twice.
+Claude Code 가 일을 마치거나 답을 기다릴 때, 사용량이 높거나 초기화될 때 폰 · 태블릿 앱에 알림	Alerts on the phone/tablet when Claude Code finishes or waits, or when usage runs high or resets

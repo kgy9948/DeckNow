@@ -105,13 +105,7 @@ public static class ClaNotiNowLab
         {
             var body = await JsonNode.ParseAsync(c.Request.Body);
             bool install = body?["install"]?.GetValue<bool>() ?? true;
-            string backup;
-            if (install)
-            {
-                string url = $"http://127.0.0.1:{Program.Cfg.Port}{LocalPrefix}";
-                backup = HookSetup.Install($"curl -s -m 5 --data-binary @- {url}hook", Marker, $"curl -s -m 3 --data-binary @- {url}statusline");
-            }
-            else backup = HookSetup.Uninstall(Marker);
+            string backup = SetHooks(install);
             return Results.Json(new { ok = true, backup, hook = HookSetup.Installed(Marker), statusLine = HookSetup.StatusLine(Marker) });
         });
         // 앱: 알림 규칙
@@ -129,17 +123,31 @@ public static class ClaNotiNowLab
             return Results.Json(new { ok = true });
         });
         // 앱: 테스트 알림
-        app.MapPost("/api/clanotinow/test", () =>
-        {
-            Push(new Alert
-            {
-                Kind = "test", Title = "🔔 ClaNotiNow 테스트 (DeckNow)", Session = "테스트",
-                Body = $"{Environment.MachineName} 의 DeckNow 에서 보낸 알림입니다. Claude Code 가 일을 마치면 이렇게 알려 드립니다.",
-                How = "⏱ 3분 12초 · 파일 2개 수정 · 명령 4번 실행", Ask = "변경 사항을 커밋할까요?", Options = new() { "커밋", "나중에" },
-            });
-            return Results.Json(new { ok = true });
-        });
+        app.MapPost("/api/clanotinow/test", () => { Test(); return Results.Json(new { ok = true }); });
     }
+
+    // ── PC 창 › 실험실 (HostWindow.BuildLab) ──
+    public static Rules RulesNow => S.Rules;
+    public static bool ResetFive { get => S.ResetFive; set { S.ResetFive = value; Save(); } }
+    public static bool ResetWeek { get => S.ResetWeek; set { S.ResetWeek = value; Save(); } }
+    public static void SaveRules() => Save();
+    public static int HooksInstalled => HookSetup.Installed(Marker);
+    /// <summary>"ours" · "other" · "none"</summary>
+    public static string StatusLineState => HookSetup.StatusLine(Marker);
+    public static string UsageLine => UsageWatch.Line(UsageWatch.Last(Dir));
+    /// <summary>후크 설치(true) · 제거(false). 돌려주는 값 = 바꾸기 전 settings.json 백업 경로 (없으면 null)</summary>
+    public static string SetHooks(bool install)
+    {
+        if (!install) return HookSetup.Uninstall(Marker);
+        string url = $"http://127.0.0.1:{Program.Cfg.Port}{LocalPrefix}";
+        return HookSetup.Install($"curl -s -m 5 --data-binary @- {url}hook", Marker, $"curl -s -m 3 --data-binary @- {url}statusline");
+    }
+    public static void Test() => Push(new Alert
+    {
+        Kind = "test", Title = "🔔 ClaNotiNow 테스트 (DeckNow)", Session = "테스트",
+        Body = $"{Environment.MachineName} 의 DeckNow 에서 보낸 알림입니다. Claude Code 가 일을 마치면 이렇게 알려 드립니다.",
+        How = "⏱ 3분 12초 · 파일 2개 수정 · 명령 4번 실행", Ask = "변경 사항을 커밋할까요?", Options = new() { "커밋", "나중에" },
+    });
 
     static void Push(Alert a)
     {

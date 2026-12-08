@@ -1,6 +1,6 @@
 {
   "name": "decknow-vela",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "description": "DeckNow for Xiaomi Vela wearables (Watch S3/S4/S5, Redmi Watch 5/6, Smart Band 8 Pro/9/10)",
   "license": "MIT",
