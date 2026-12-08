@@ -353,6 +353,14 @@ public sealed partial class HostWindow : ThemedForm
         conn.Body.Controls.Add(_addr, 0, 1); conn.Body.SetColumnSpan(_addr, 2);
         var vpnNote = Sub("집 밖에서는 Tailscale 같은 VPN 으로 연결할 수 있습니다: PC 와 태블릿 모두 같은 VPN 에 로그인 → 태블릿 'PC 연결 › 주소로 연결' 에 VPN 주소 입력. 한 번 연결하면 집(LAN) ↔ 밖(VPN) 주소를 태블릿이 알아서 바꿉니다.");
         conn.Body.Controls.Add(vpnNote, 0, 2); conn.Body.SetColumnSpan(vpnNote, 2);
+        // 연결 알림: 폰 · 태블릿이 페어링하려고 하면 (PIN 과 함께) · 페어링한 기기가 다시 연결되면
+        var nPair = new TCheck("폰 · 태블릿이 연결(페어링)하려고 하면 알림 (PIN 함께 표시)") { Checked = Program.Cfg.NotifyPairing };
+        nPair.CheckedChanged += (s, e) => { Program.Cfg.NotifyPairing = nPair.Checked; Program.Cfg.Save(); };
+        var nConn = new TCheck("페어링한 기기가 10분 넘게 없다가 다시 연결되면 알림") { Checked = Program.Cfg.NotifyConnect };
+        nConn.CheckedChanged += (s, e) => { Program.Cfg.NotifyConnect = nConn.Checked; Program.Cfg.Save(); };
+        var alerts = L.Stack(nPair, nConn);
+        alerts.Margin = new Padding(0, T.Dpi(8), 0, 0);
+        conn.Body.Controls.Add(alerts, 0, 3); conn.Body.SetColumnSpan(alerts, 2);
 
         // ── 페어링된 기기 ──
         var dev = Card(f, "페어링된 기기", "오른쪽 클릭 → 연결 해제");

@@ -184,7 +184,7 @@ public static class Program
         app.Use(async (ctx, next) =>
         {
             var path = ctx.Request.Path.Value ?? "";
-            if (path is not ("/api/hello" or "/api/pair" or "/"))
+            if (path is not ("/api/hello" or "/api/pair" or "/api/pair/hello" or "/"))
             {
                 var dev = Auth.Check(TokenOf(ctx));
                 if (dev == null) { ctx.Response.StatusCode = 401; await ctx.Response.WriteAsJsonAsync(new { error = "페어링이 필요합니다" }); return; }
@@ -208,6 +208,15 @@ public static class Program
 
         app.MapGet("/", () => Results.Text($"DeckNow Host {Version} - 태블릿의 DeckNow 앱으로 연결하세요.", "text/plain; charset=utf-8"));
         app.MapGet("/api/hello", () => Results.Json(new { app = "PcLinkHost", version = Version, id = Cfg.HostId, name = Cfg.HostName, port = Cfg.Port, addrs = NetAddrs.All() }));
+
+        // 앱에서 이 PC 를 골라 PIN 입력 창을 열었음 → PC 에 알림 (PIN 과 함께). 응답에는 아무 정보도 담지 않는다
+        app.MapPost("/api/pair/hello", async (HttpContext c) =>
+        {
+            JsonNode body = null;
+            try { body = await JsonNode.ParseAsync(c.Request.Body); } catch { }
+            ConnectAlerts.Intent((string)body?["device"], c.Connection.RemoteIpAddress?.ToString());
+            return Results.Json(new { ok = true });
+        });
 
         app.MapPost("/api/pair", async (HttpContext c) =>
         {
@@ -506,7 +515,7 @@ public static class Program
     public static string StartupArgs => "--tray" + (Profile.Length > 1 ? " --profile " + Profile.Substring(1) : "");
     /// <summary>실제로 쓰는 테마: 자동 따라가기가 켜져 있으면 Windows 앱 모드에 맞는 짝 (기본·라이트·모던·리퀴드·오픈소스 의 밝은↔다크)</summary>
     public static string ActiveTheme => Cfg.ThemeFollowSystem ? PcLink.UI.Theme.ForSystem(Cfg.Theme, PcLink.UI.Theme.SystemDark()) : Cfg.Theme;
-    public static void Notify(string title, string text, Action onClick = null) { try { Notifier?.Invoke(title, text, onClick); } catch { } }
+    public static void Notify(string title, string text, Action onClick = null) { if (DevDry.Skip($"notify {title} | {text}")) return; try { Notifier?.Invoke(title, text, onClick); } catch { } }
 
     static (int, bool) SafeVolume() { try { return SystemControl.GetVolume(); } catch { return (-1, false); } }
 

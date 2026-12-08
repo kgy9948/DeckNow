@@ -66,6 +66,10 @@ public sealed class HostConfig
     public string GitHubRepo { get; set; } = "";
     /// <summary>시작할 때 GitHub 에서 새 버전 확인 (하루 한 번)</summary>
     public bool AutoUpdateCheck { get; set; } = true;
+    /// <summary>폰 · 태블릿이 페어링(연결)하려고 할 때 PC 에 알림 (PIN 함께 표시)</summary>
+    public bool NotifyPairing { get; set; } = true;
+    /// <summary>이미 페어링한 기기가 한동안(10분) 없다가 다시 연결되면 알림</summary>
+    public bool NotifyConnect { get; set; } = false;
     /// <summary>마이크 · 사운드보드 · 가상 케이블 'DeckNow' (VB-CABLE) · 음성 변조</summary>
     public VoiceOptions Voice { get; set; } = new();
     public DateTime LastUpdateCheckUtc { get; set; }
@@ -146,6 +150,7 @@ public sealed class Auth
         if (!CryptographicOperations.FixedTimeEquals(System.Text.Encoding.UTF8.GetBytes(pin ?? ""), System.Text.Encoding.UTF8.GetBytes(Pin)))
         {
             if (++_failures >= 5) { _failures = 0; _lockedUntil = DateTime.Now.AddMinutes(1); NewPin(); }
+            ConnectAlerts.PinWrong(deviceName);
             return (false, null, "PIN이 맞지 않습니다");
         }
         _failures = 0;
@@ -155,6 +160,7 @@ public sealed class Auth
         _cfg.Save();
         NewPin();   // PIN 은 한 번만 사용
         Log.Write($"페어링: {dev.Name}");
+        ConnectAlerts.Paired(dev.Name);
         return (true, token, null);
     }
 
@@ -165,7 +171,11 @@ public sealed class Auth
         lock (_cfg.Devices)
         {
             var d = _cfg.Devices.FirstOrDefault(x => CryptographicOperations.FixedTimeEquals(System.Text.Encoding.ASCII.GetBytes(x.TokenHash), System.Text.Encoding.ASCII.GetBytes(h)));
-            if (d != null) d.LastSeen = DateTime.Now;
+            if (d != null)
+            {
+                if (DateTime.Now - d.LastSeen > ConnectAlerts.ReconnectGap) ConnectAlerts.Reconnected(d.Name);
+                d.LastSeen = DateTime.Now;
+            }
             return d;
         }
     }
@@ -266,4 +276,63 @@ public sealed class SubMonitorOptions
     public string Refresh { get; set; } = "normal";
     /// <summary>전체 화면 게임 · 영상이 앞에 있으면 갱신을 줄임</summary>
     public bool GameSaver { get; set; } = true;
+}
+
+/// <summary>
+/// 연결 알림: 폰 · 태블릿이 이 PC 와 페어링하려고 하면 (앱에서 PC 를 고르면) PIN 과 함께 PC 에 알림.
+/// /api/pair/hello 는 누구나 부를 수 있으니 알림은 몇 초에 한 번으로 묶는다.
+/// </summary>
+public static class ConnectAlerts
+{
+    public static readonly TimeSpan ReconnectGap = TimeSpan.FromMinutes(10);
+    static readonly object Gate = new();
+    static DateTime _lastIntent = DateTime.MinValue, _lastWrong = DateTime.MinValue;
+    static string _lastName = "";
+
+    static string Clean(string name)
+    {
+        name = (name ?? "").Trim();
+        if (name.Length == 0) return "기기";
+        name = new string(name.Where(c => !char.IsControl(c)).ToArray());
+        return name.Length > 40 ? name[..40] + "…" : name;
+    }
+
+    static void OpenWindow() { try { EventWaitHandle.OpenExisting(Program.ShowEventName).Set(); } catch { } }
+
+    /// <summary>앱에서 이 PC 를 골라 PIN 입력 창을 열었음</summary>
+    public static void Intent(string device, string ip)
+    {
+        if (!Program.Cfg.NotifyPairing) return;
+        string n = Clean(device);
+        lock (Gate)
+        {
+            // 같은 기기는 20초에 한 번, 아무 기기나 4초에 한 번 (LAN 의 장난 요청으로 알림이 쏟아지지 않게)
+            var now = DateTime.Now;
+            if (now - _lastIntent < TimeSpan.FromSeconds(4) || (n == _lastName && now - _lastIntent < TimeSpan.FromSeconds(20))) return;
+            _lastIntent = now; _lastName = n;
+        }
+        var a = Program.Auth;
+        if (DateTime.Now > a.PinExpires) a.NewPin();
+        Log.Write($"연결 시도: {n} ({ip})");
+        Program.Notify($"📱 {n} 이(가) 연결하려고 합니다", $"PIN {a.Pin[..3]} {a.Pin[3..]} 을(를) 앱에 입력하세요 · 눌러서 DeckNow 창 열기", OpenWindow);
+    }
+
+    public static void PinWrong(string device)
+    {
+        if (!Program.Cfg.NotifyPairing) return;
+        lock (Gate) { if (DateTime.Now - _lastWrong < TimeSpan.FromSeconds(4)) return; _lastWrong = DateTime.Now; }
+        Program.Notify($"📱 {Clean(device)}: PIN 이 맞지 않습니다", "PC 의 DeckNow 창에 보이는 PIN 을 확인하세요 · 눌러서 열기", OpenWindow);
+    }
+
+    public static void Paired(string device)
+    {
+        if (!Program.Cfg.NotifyPairing) return;
+        Program.Notify($"📱 {Clean(device)} 연결됨", "이 PC 와 페어링했습니다", OpenWindow);
+    }
+
+    public static void Reconnected(string device)
+    {
+        if (!Program.Cfg.NotifyConnect) return;
+        Program.Notify($"📱 {Clean(device)} 연결됨", "페어링한 기기가 다시 연결되었습니다", OpenWindow);
+    }
 }

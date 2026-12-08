@@ -47,7 +47,7 @@ PC에는 트레이에 상주하는 **DeckNow.exe**를, 태블릿 · 폰에는 **
 | 🎬 **ReNow 연동** | 리플레이 저장 · 클립 재생 · 녹음 믹서 ([ReNow](https://github.com/kgy9948/ReNow) 함께 설치) |
 | 🪟 **서브 모니터 모드** | 보조 모니터에 덱 · PC 상태 · 미디어 · 시계(5가지) · 알림 · ReNow. 누르면 포커스를 뺏지 않아 단축키가 게임으로 그대로 감. 번인 방지 · 화면 보호기 · 세로 모니터 · 게임 중 절약 |
 | 🎨 **테마 12종** | 심플 · Windows 11 · 10 · 7 · XP · macOS · Ubuntu 풍, 밝게/어둡게. 글꼴 · 글자 크기(80–150%) |
-| 🌐 **연결** | 같은 Wi-Fi에서 자동 검색 + PIN 페어링, Tailscale · ZeroTier 같은 VPN 주소로 자동 전환, Wake-on-LAN으로 PC 깨우기 |
+| 🌐 **연결** | 같은 Wi-Fi에서 자동 검색 + PIN 페어링 (폰이 연결하려고 하면 PC 에 PIN 과 함께 알림), Tailscale · ZeroTier 같은 VPN 주소로 자동 전환, Wake-on-LAN으로 PC 깨우기 |
 | ⚙️ **성능 프리셋 7단계** | 고효율 ~ 최고 · 사용자 지정: 화면 상한 · 갱신 간격 · 우선순위 · 전원 관리를 한 번에 |
 
 ---
@@ -171,7 +171,7 @@ cd android
 
 DeckNow turns an Android tablet or phone into a control deck for your Windows PC: a stream deck (buttons, toggles, folders, sliders, dials), a PC stats dashboard, a per-app volume mixer, a remote touchpad, keyboard and gamepad, a hardware-encoded mini monitor and virtual display, file and clipboard transfer, and [ReNow](https://github.com/kgy9948/ReNow) replay clips. **DeckNow mic** installs a virtual cable with one button ([VB-CABLE](https://vb-audio.com/Cable/), VB-Audio donationware, downloaded from the official site and installed with VB-Audio's own setup window; not bundled) and names it 'DeckNow': several mics plus the soundboard go into one mic for Discord, games or OBS, with extra monitor outputs, a tablet-as-PC-speaker mode and a voice changer (off by default). A **Wear OS watch app** puts the deck, now playing with crown volume, the soundboard and quick actions on your wrist, talking to the PC over Wi-Fi or through the DeckNow phone app over Bluetooth (a Xiaomi Vela version is in progress, tested on Xiaomi's emulator). No tablet? **Sub-monitor mode** turns a secondary monitor into the same deck, with clocks, notifications, burn-in protection and screensavers.
 
-Pair once with a PIN on the same Wi-Fi. DeckNow also shares VPN addresses (Tailscale, ZeroTier), switches between LAN and VPN automatically, and can wake the PC with Wake-on-LAN. 12 themes (Windows 11/10/7/XP, macOS and Ubuntu styles, light and dark), Korean and English UI.
+Pair once with a PIN on the same Wi-Fi (the PC pops up a notification with the PIN when a phone tries to connect). DeckNow also shares VPN addresses (Tailscale, ZeroTier), switches between LAN and VPN automatically, and can wake the PC with Wake-on-LAN. 12 themes (Windows 11/10/7/XP, macOS and Ubuntu styles, light and dark), Korean and English UI.
 
 **Install**: run `DeckNow-<version>-Setup.exe` from [Releases](https://github.com/kgy9948/DeckNow/releases/latest) (or unzip the portable build), install the APK on the tablet, and enter the PIN shown on the PC. Requires Windows 10 1903+/11 (64-bit) and Android 8.0+.
 

@@ -156,12 +156,14 @@ fun ConnectScreen(onConnected: () -> Unit) {
         var pin by remember(h) { mutableStateOf("") }
         var busy by remember(h) { mutableStateOf(false) }
         var err by remember(h) { mutableStateOf<String?>(null) }
+        // PC 에 '이 기기가 연결하려고 합니다' 알림 (PIN 함께)
+        LaunchedEffect(h) { PcClient.pairHello(h) }
         AlertDialog(
             onDismissRequest = { pairing = null },
             title = { Text("${h.name} 페어링") },
             text = {
                 Column {
-                    Text("PC 화면의 DeckNow 창에 표시된 6자리 PIN을 입력하세요.", color = TextSub, fontSize = 13.sp)
+                    Text("PC 화면의 DeckNow 창이나 PC 에 뜬 알림의 6자리 PIN을 입력하세요.", color = TextSub, fontSize = 13.sp)
                     Spacer(Modifier.height(12.dp))
                     OutlinedTextField(
                         pin, { pin = it.filter(Char::isDigit).take(6) }, singleLine = true, label = { Text("PIN") },

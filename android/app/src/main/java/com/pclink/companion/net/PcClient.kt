@@ -236,6 +236,14 @@ object PcClient {
         FoundHost(o.getString("id"), o.optString("name"), address, o.optInt("port", port))
     }
 
+    /** PIN 입력 창을 열었음을 PC 에 알림 → PC 가 PIN 과 함께 알림을 띄움 (예전 PC 버전이면 404 · 실패해도 무시) */
+    suspend fun pairHello(h: FoundHost) = withContext(Dispatchers.IO) {
+        try {
+            val body = JSONObject().put("device", deviceName).toString()
+            probeHttp.newCall(Request.Builder().url("http://${h.address}:${h.port}/api/pair/hello").post(body.toRequestBody(JSON.toMediaType())).build()).execute().close()
+        } catch (_: Exception) {}
+    }
+
     suspend fun pair(h: FoundHost, pin: String): SavedHost = withContext(Dispatchers.IO) {
         val body = JSONObject().put("pin", pin.filter { it.isDigit() }).put("device", deviceName).toString()
         val o = JSONObject(call(Request.Builder().url("http://${h.address}:${h.port}/api/pair").post(body.toRequestBody(JSON.toMediaType())).build()))
