@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PC 호스트는 같은 LAN 의 HTTP(평문)로 접속. 인증은 페어링 토큰 -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

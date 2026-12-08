@@ -1,0 +1,18 @@
+﻿Third-party components
+======================
+
+DeckNow.exe (bundled into the single file)
+  - .NET runtime / Windows Desktop runtime — MIT License, (c) .NET Foundation and Contributors
+  - LibreHardwareMonitorLib 0.9.6 — Mozilla Public License 2.0, https://github.com/LibreHardwareMonitor/LibreHardwareMonitor
+  - Microsoft.Data.Sqlite 9.0.0 / SQLitePCLRaw — MIT License / Apache 2.0; SQLite is public domain
+  - NAudio 2.2.1 — MIT License, (c) Mark Heath
+  - System.ServiceProcess.ServiceController — MIT License, (c) .NET Foundation
+
+DeckNow Android app
+  - AndroidX, Jetpack Compose, Material 3, Media3 ExoPlayer — Apache License 2.0, (c) The Android Open Source Project
+  - OkHttp 4.12.0 — Apache License 2.0, (c) Square, Inc.
+  - Kotlin, kotlinx.coroutines — Apache License 2.0, (c) JetBrains s.r.o.
+
+Downloaded at runtime only when the user asks (not included in this package)
+  - FFmpeg (BtbN FFmpeg-Builds, GPL build) — https://github.com/BtbN/FFmpeg-Builds , https://ffmpeg.org/legal.html
+  - Virtual Display Driver — https://github.com/VirtualDrivers/Virtual-Display-Driver

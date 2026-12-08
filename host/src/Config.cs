@@ -1,0 +1,260 @@
+﻿using System.Security.Cryptography;
+using System.Text.Json;
+
+namespace PcLink;
+
+/// <summary>페어링된 기기</summary>
+public sealed class PairedDevice
+{
+    public string Id { get; set; } = "";
+    public string Name { get; set; } = "";
+    public string TokenHash { get; set; } = "";
+    public DateTime Paired { get; set; }
+    public DateTime LastSeen { get; set; }
+}
+
+/// <summary>%APPDATA%\PCLink\config.json</summary>
+public sealed class HostConfig
+{
+    public string HostId { get; set; } = Guid.NewGuid().ToString("N")[..12];
+    public string HostName { get; set; } = Environment.MachineName;
+    public int Port { get; set; } = 48101;
+    public int DiscoveryPort { get; set; } = 48100;
+    public List<PairedDevice> Devices { get; set; } = new();
+    /// <summary>전원 끄기/다시 시작을 원격으로 허용</summary>
+    public bool AllowPowerOff { get; set; } = true;
+    /// <summary>덱 버튼의 '명령 실행'(셸) 동작 허용</summary>
+    public bool AllowCommands { get; set; } = false;
+    public string FfmpegPath { get; set; } = "";
+    public string ReplayLiteApiFile { get; set; } = "";
+    /// <summary>ReNow 가 없을 때 창을 열면 설치할지 묻기 ('다시 묻지 않기' 누르면 false)</summary>
+    public bool ReNowAsk { get; set; } = true;
+    public string MoonlightHostName { get; set; } = "";
+    /// <summary>PC 창 테마 (ReNow 와 같은 12종 이름 · 자동 따라가기면 밝은 쪽/어두운 쪽 기준 이름)</summary>
+    public string Theme { get; set; } = "심플 다크";
+    /// <summary>창 글꼴: 시스템에 설치된 글꼴 이름 ("" = 테마 기본) · 서브 모니터 · 덱 편집에도</summary>
+    public string FontFamily { get; set; } = "";
+    /// <summary>창 글꼴 크기 (퍼센트, 80~150 · 100 = 테마 기본)</summary>
+    public int FontSizePercent { get; set; } = 100;
+    /// <summary>언어: auto(Windows 표시 언어) · ko · en</summary>
+    public string Language { get; set; } = "auto";
+    /// <summary>태블릿에서 받은 파일을 저장할 폴더 (비우면 문서\DeckNow\받은 파일)</summary>
+    public string ReceiveDir { get; set; } = "";
+    public string ObsUrl { get; set; } = "ws://127.0.0.1:4455";
+    public string ObsPassword { get; set; } = "";
+    /// <summary>기능별 허용 (없으면 기본값 = 켬)</summary>
+    public Dictionary<string, bool> Features { get; set; } = new();
+    /// <summary>화면 스트리밍 인코더 설정 (ReNow 와 같은 선택지)</summary>
+    public StreamOptions Stream { get; set; } = new();
+    /// <summary>성능 프리셋 (고효율 · 효율 · 균형 · 성능 · 고성능 · 최고 · 사용자 지정)</summary>
+    public ResourceOptions Resources { get; set; } = new();
+    /// <summary>Windows 시작 시: off · normal · admin(UAC 창) · task(관리자, UAC 없음)</summary>
+    public string StartupMode { get; set; } = "off";
+    /// <summary>Windows 시작 시 실행됐을 때: notify(최소화 · 백그라운드 알림) · quiet(최소화 · 알림 없음) · window(창 열기)</summary>
+    public string StartupView { get; set; } = "notify";
+    /// <summary>시스템(Windows) 밝은/어두운 테마를 따라 PC 창 테마를 바꿈</summary>
+    public bool ThemeFollowSystem { get; set; } = true;
+    /// <summary>DeckNow 를 끄면 가상 모니터도 끈다</summary>
+    public bool VdOffOnExit { get; set; } = true;
+    /// <summary>태블릿이 이 시간(분) 동안 안 쓰면 가상 모니터를 끈다 (0 = 안 끔)</summary>
+    public int VdIdleOffMinutes { get; set; } = 15;
+    /// <summary>처음 실행: 초기 설정을 마치기 전까지 true (예전 설정 파일엔 없음 = false)</summary>
+    public bool SetupPending { get; set; } = false;
+    /// <summary>서브 모니터 모드: PC 의 보조 모니터에 덱 · PC 상태 · 믹서 · 시계를 전체 화면으로 (태블릿 없이)</summary>
+    public SubMonitorOptions SubMonitor { get; set; } = new();
+    /// <summary>GitHub 저장소 주소 (https://github.com/이름/저장소). 비어 있으면 창 위쪽 'GitHub' 버튼을 숨긴다</summary>
+    public string GitHubRepo { get; set; } = "";
+
+    static readonly JsonSerializerOptions Opt = new() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+    public static string Dir
+    {
+        get
+        {
+            var d = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PCLink" + Program.Profile);
+            Directory.CreateDirectory(d);
+            return d;
+        }
+    }
+    static string FilePath => Path.Combine(Dir, "config.json");
+    readonly object _lock = new();
+
+    public static HostConfig Load()
+    {
+        try
+        {
+            if (File.Exists(FilePath))
+            {
+                var c0 = JsonSerializer.Deserialize<HostConfig>(File.ReadAllText(FilePath).TrimStart('﻿'), Opt) ?? new HostConfig();
+                c0.Theme = PcLink.UI.Theme.Canon(c0.Theme);   // 예전 이름 (모던 → 심플)
+                return c0;
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Write("설정 읽기 실패: " + ex.Message);
+            try { File.Copy(FilePath, Path.Combine(Dir, "config.bad.json"), true); } catch { }
+        }
+        var c = new HostConfig { SetupPending = true };
+        c.Save();
+        return c;
+    }
+
+    public void Save()
+    {
+        lock (_lock)
+        {
+            var tmp = FilePath + ".tmp";
+            File.WriteAllText(tmp, JsonSerializer.Serialize(this, Opt));
+            File.Move(tmp, FilePath, true);
+        }
+    }
+}
+
+/// <summary>PIN 페어링과 토큰 인증</summary>
+public sealed class Auth
+{
+    readonly HostConfig _cfg;
+    public string Pin { get; private set; } = "";
+    public DateTime PinExpires { get; private set; }
+    public event Action Changed;
+    int _failures;
+    DateTime _lockedUntil;
+
+    public Auth(HostConfig cfg) { _cfg = cfg; NewPin(); }
+
+    public void NewPin()
+    {
+        Pin = RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
+        PinExpires = DateTime.Now.AddMinutes(10);
+        // 개발/자동 테스트 전용(--dev): 테스트 프로필 폴더에 PIN 기록
+        if (Program.Dev) try { File.WriteAllText(Path.Combine(HostConfig.Dir, "dev-pin.txt"), Pin); } catch { }
+        Changed?.Invoke();
+    }
+
+    static string Hash(string token) => Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(token)));
+
+    /// <summary>PIN 확인 후 새 토큰 발급. 실패가 반복되면 잠시 잠근다 (무차별 대입 방지)</summary>
+    public (bool ok, string token, string error) Pair(string pin, string deviceName)
+    {
+        if (DateTime.Now < _lockedUntil) return (false, null, "잠시 후 다시 시도하세요");
+        if (DateTime.Now > PinExpires) { NewPin(); return (false, null, "PIN이 만료되었습니다. PC 화면의 새 PIN을 입력하세요"); }
+        if (!CryptographicOperations.FixedTimeEquals(System.Text.Encoding.UTF8.GetBytes(pin ?? ""), System.Text.Encoding.UTF8.GetBytes(Pin)))
+        {
+            if (++_failures >= 5) { _failures = 0; _lockedUntil = DateTime.Now.AddMinutes(1); NewPin(); }
+            return (false, null, "PIN이 맞지 않습니다");
+        }
+        _failures = 0;
+        var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        var dev = new PairedDevice { Id = Guid.NewGuid().ToString("N")[..10], Name = string.IsNullOrWhiteSpace(deviceName) ? "기기" : deviceName.Trim(), TokenHash = Hash(token), Paired = DateTime.Now, LastSeen = DateTime.Now };
+        lock (_cfg.Devices) _cfg.Devices.Add(dev);
+        _cfg.Save();
+        NewPin();   // PIN 은 한 번만 사용
+        Log.Write($"페어링: {dev.Name}");
+        return (true, token, null);
+    }
+
+    public PairedDevice Check(string token)
+    {
+        if (string.IsNullOrEmpty(token)) return null;
+        string h = Hash(token);
+        lock (_cfg.Devices)
+        {
+            var d = _cfg.Devices.FirstOrDefault(x => CryptographicOperations.FixedTimeEquals(System.Text.Encoding.ASCII.GetBytes(x.TokenHash), System.Text.Encoding.ASCII.GetBytes(h)));
+            if (d != null) d.LastSeen = DateTime.Now;
+            return d;
+        }
+    }
+
+    public void Unpair(string id)
+    {
+        lock (_cfg.Devices) _cfg.Devices.RemoveAll(d => d.Id == id);
+        _cfg.Save();
+        Changed?.Invoke();
+    }
+}
+
+public static class Log
+{
+    static readonly object L = new();
+    public static readonly List<string> Recent = new();
+    public static event Action<string> Line;
+    public static string FilePath => Path.Combine(HostConfig.Dir, "host.log");
+    public static void Write(string s)
+    {
+        string line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {s}";
+        lock (L)
+        {
+            Recent.Add(line); if (Recent.Count > 200) Recent.RemoveAt(0);
+            try { File.AppendAllText(FilePath, line + Environment.NewLine); } catch { }
+        }
+        Line?.Invoke(line);
+    }
+}
+
+public sealed class StreamOptions
+{
+    /// <summary>auto · h264_amf · h264_nvenc · h264_qsv · libx264</summary>
+    public string Encoder { get; set; } = "auto";
+    /// <summary>0 성능 우선 · 1 균형 · 2 품질 우선</summary>
+    public int Preset { get; set; } = 0;
+    /// <summary>cbr (일정, 끊김 적음) · vbr (가변, 정지 화면에서 아낌)</summary>
+    public string Rate { get; set; } = "cbr";
+    /// <summary>키프레임 간격 (초). 짧을수록 깨짐 회복·전환이 빠르고, 길수록 화질이 좋다</summary>
+    public double KeySeconds { get; set; } = 1;
+    public bool Cursor { get; set; } = true;
+    /// <summary>태블릿이 요청할 수 있는 최대값 (PC 부하 제한)</summary>
+    public int MaxKbps { get; set; } = 60000;
+    public int MaxFps { get; set; } = 120;
+    public int MaxWidth { get; set; } = 3840;
+}
+
+/// <summary>서브 모니터 모드 설정</summary>
+public sealed class SubMonitorOptions
+{
+    /// <summary>모니터 장치 이름 (예: DISPLAY2) · 비우면 주 모니터가 아닌 첫 모니터</summary>
+    public string Monitor { get; set; } = "";
+    /// <summary>처음 보여 줄 화면: deck · stats · media · clock</summary>
+    public string Page { get; set; } = "deck";
+    /// <summary>덱 프리셋 ("" = PC 공용 기본 덱)</summary>
+    public string DeckProfile { get; set; } = "";
+    /// <summary>DeckNow 가 켜질 때 자동으로 열기 (고른 모니터가 연결되어 있을 때만)</summary>
+    public bool AutoOpen { get; set; } = false;
+    /// <summary>항상 위 (다른 창이 그 모니터를 덮지 못하게)</summary>
+    public bool TopMost { get; set; } = true;
+    /// <summary>페이지를 이 초마다 돌아가며 보여 주기 (0 = 끔)</summary>
+    public int RotateSeconds { get; set; } = 0;
+    /// <summary>위쪽 탭 순서 (비우면 기본 순서 · 빠진 화면은 뒤에)</summary>
+    public List<string> Order { get; set; } = new();
+    /// <summary>숨긴 화면 (위쪽 탭 · 돌아가며 보기에서 빠짐)</summary>
+    public List<string> Hidden { get; set; } = new();
+    /// <summary>덱 버튼 글자 글꼴 ("" = DeckNow 글꼴 따라가기)</summary>
+    public string DeckFont { get; set; } = "";
+    /// <summary>배치 방향: auto (모니터 모양) · landscape · portrait</summary>
+    public string Layout { get; set; } = "auto";
+    /// <summary>화면 돌리기 (시계 방향 0 · 90 · 180 · 270) — Windows 에서 돌리지 않은 세로 모니터용</summary>
+    public int Rotate { get; set; } = 0;
+    /// <summary>위쪽 탭 모양: both (늘 아이콘+글자) · hover (고른/올린 탭만 글자) · icon · text</summary>
+    public string TabStyle { get; set; } = "both";
+    /// <summary>글자 크기 (퍼센트, 80~140)</summary>
+    public int TextScale { get; set; } = 100;
+    /// <summary>시계 모양: theme · digital · analog · standby · flip · minimal</summary>
+    public string ClockStyle { get; set; } = "theme";
+    public bool ClockSeconds { get; set; } = true;
+    public bool Clock24 { get; set; } = true;
+    /// <summary>번인 방지 픽셀 이동: off · weak · normal · strong</summary>
+    public string PixelShift { get; set; } = "normal";
+    /// <summary>안 만지면 위쪽 탭 숨기기</summary>
+    public bool HideTabs { get; set; } = false;
+    /// <summary>안 만지면 이 분 뒤 어둡게 (0 = 끔)</summary>
+    public int DimMinutes { get; set; } = 0;
+    /// <summary>어둡게 할 때 남길 밝기 (퍼센트)</summary>
+    public int DimLevel { get; set; } = 40;
+    /// <summary>안 만지면 이 분 뒤 화면 보호기 (0 = 끔)</summary>
+    public int SaverMinutes { get; set; } = 0;
+    /// <summary>화면 보호기: clock · black · stars · aurora</summary>
+    public string Saver { get; set; } = "clock";
+    /// <summary>화면 갱신: smooth · normal · eco</summary>
+    public string Refresh { get; set; } = "normal";
+    /// <summary>전체 화면 게임 · 영상이 앞에 있으면 갱신을 줄임</summary>
+    public bool GameSaver { get; set; } = true;
+}

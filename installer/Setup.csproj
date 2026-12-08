@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    DeckNow / ReNow 설치 프로그램 (setup.exe)
+    .NET Framework 4.8 (Windows 10/11 기본 내장) → 런타임 설치 없이 바로 실행.
+    빌드:  dotnet build -c Release -p:Product=DeckNow -p:ProductIcon=..\host\app.ico -o out\DeckNow
+    만든 exe 는 '껍데기(stub)' 이고, 패키지 스크립트가 끝에 설치 파일 zip + 길이(8) + "RNSETUP1"(8) 을 붙인다.
+    설치한 폴더의 uninstall.exe 는 이 껍데기 부분만 복사한 것 (zip 없음 → 제거 모드).
+  -->
+  <PropertyGroup>
+    <Product Condition="'$(Product)' == ''">DeckNow</Product>
+    <ProductIcon Condition="'$(ProductIcon)' == ''">..\host\app.ico</ProductIcon>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <AssemblyName>$(Product)-Setup</AssemblyName>
+    <RootNamespace>NowSetup</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>$(ProductIcon)</ApplicationIcon>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
+    <Version>1.0.0</Version>
+    <AssemblyTitle>$(Product) Setup</AssemblyTitle>
+    <Description>$(Product) installer</Description>
+    <DebugType>none</DebugType>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <SatelliteResourceLanguages>ko</SatelliteResourceLanguages>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.IO.Compression" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="$(ProductIcon)" LogicalName="logo.ico" />
+  </ItemGroup>
+</Project>

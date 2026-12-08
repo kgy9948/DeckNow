@@ -1,0 +1,106 @@
+﻿using System.Drawing.Imaging;
+using PcLink.UI;
+
+namespace PcLink;
+
+/// <summary>
+/// 개발용 (테스트 프로필 + --dev 에서만): 창을 화면 밖에 띄워 DrawToBitmap 으로 캡처하고 끝낸다.
+///   DeckNow.exe --profile test --dev --shot C:\shots [--shot-themes 0,4]
+/// 호스트 창(페이지마다) · 서브 모니터 4화면(가로·세로) · 초기 설정 6단계 · 업데이트 로그. 게임 중에도 창이 보이지 않는다.
+/// </summary>
+static class DevShots
+{
+    public static string Dir;
+    public static int[] Themes;
+    public static bool SubOnly;
+    /// <summary>--shot-sub-size WxH: 서브 모니터를 이 크기 하나로만 · --shot-sub-quick: 페이지만 (시계 · 보호기 · 탭 모양 생략)</summary>
+    public static Size? SubSize; public static bool SubQuick;
+    /// <summary>이 페이지만 한 화면씩 끝까지 (--shot-pages submon,theme)</summary>
+    public static string[] PageFilter;
+    static readonly Point Off = new(-31900, -31900);
+
+    public static async void Run(HostWindow w)
+    {
+        Directory.CreateDirectory(Dir);
+        string original = T.Cur.Name;
+        try
+        {
+            foreach (int i in Themes ?? new[] { Array.FindIndex(Theme.All, x => x.Name == original) })
+            {
+                ThemeKit.Set(Theme.All[i].Name);
+                w.Rebuild();
+                await Task.Delay(600);
+                // 페이지마다 (긴 페이지는 맨 아래도)
+                if (SubOnly) { await SubMonitorForm.Shots(Dir, i, Off); continue; }
+                if (PageFilter != null)
+                {
+                    foreach (var key in PageFilter)
+                    {
+                        w.ShowPage(key); await Task.Delay(700);
+                        int n = 0; Capture(w, $"host_{i}_{key}_{n}.png");
+                        while (n < 15 && w.ScrollDown()) { await Task.Delay(350); n++; Capture(w, $"host_{i}_{key}_{n}.png"); }
+                        w.ScrollToTop();
+                    }
+                    continue;
+                }
+                foreach (var p in HostWindow.Pages)
+                {
+                    if (p.key == null) continue;
+                    w.ShowPage(p.key); await Task.Delay(p.key == "home" ? 900 : 500);
+                    Capture(w, $"host_{i}_{p.key}.png");
+                    if (w.ScrollToEnd()) { await Task.Delay(400); Capture(w, $"host_{i}_{p.key}_end.png"); w.ScrollToTop(); }
+                }
+                // 성능 프리셋: 사용자 지정 (설정 파일에는 저장하지 않음)
+                string mode0 = Program.Cfg.Resources.Mode;
+                Program.Cfg.Resources.Mode = "custom"; w.ShowPage("perf"); await Task.Delay(600);
+                Capture(w, $"host_{i}_perf_custom.png");
+                if (w.ScrollToEnd()) { await Task.Delay(400); Capture(w, $"host_{i}_perf_custom_end.png"); }
+                Program.Cfg.Resources.Mode = mode0; w.ShowPage("home"); await Task.Delay(300);
+                // 서브 모니터 (가로 1920×1080 · 세로 1080×1920, 화면 밖)
+                await SubMonitorForm.Shots(Dir, i, Off);
+                for (int st = 0; st < SetupWizard.Steps.Length; st++)
+                {
+                    var wz = new SetupWizard(null, st) { NoActivate = true, StartPosition = FormStartPosition.Manual, ShowInTaskbar = false, Location = Off };
+                    wz.Show();
+                    await Task.Delay(st == 1 ? 2500 : 900);
+                    Capture(wz, $"wiz_{i}_{st}.png");
+                    wz.Close(); wz.Dispose();
+                }
+                // 글꼴을 실행 중에 바꾸기 (테마 › 글꼴 버튼과 같은 길) → 테마 페이지 · 서브 모니터 덱
+                {
+                    string f0 = Theme.FontOverride;
+                    Theme.SetFontOverride(f0 == "Georgia" ? "Comic Sans MS" : "Georgia");
+                    ThemeKit.Set(Theme.All[i].Name); w.Rebuild(); w.ShowPage("theme"); await Task.Delay(600);
+                    if (w.ScrollToEnd()) await Task.Delay(400);
+                    Capture(w, $"host_{i}_theme_fontswap.png");
+                    Theme.SetFontOverride(f0);
+                    ThemeKit.Set(Theme.All[i].Name); w.Rebuild(); w.ShowPage("home"); await Task.Delay(300);
+                }
+                using (var fp = FontPicker.ForShot(Theme.FontOverride, "테마 기본 글꼴"))
+                {
+                    fp.StartPosition = FormStartPosition.Manual; fp.Location = Off; fp.Show(); await Task.Delay(700); Capture(fp, $"font_{i}.png"); fp.Close();
+                }
+                using (var cl = new ChangelogForm { StartPosition = FormStartPosition.Manual, ShowInTaskbar = false, Location = Off })
+                {
+                    cl.Show(); await Task.Delay(600); Capture(cl, $"log_{i}.png"); cl.Close();
+                }
+            }
+        }
+        catch (Exception ex) { Log.Write("스크린샷 오류: " + ex); }
+        finally
+        {
+            ThemeKit.Set(original);
+            File.WriteAllText(Path.Combine(Dir, "done.txt"), DateTime.Now.ToString("s"));
+            Environment.Exit(0);
+        }
+    }
+
+    static void Capture(Form f, string name)
+    {
+        using var bmp = new Bitmap(f.Width, f.Height, PixelFormat.Format24bppRgb);
+        f.DrawToBitmap(bmp, new Rectangle(Point.Empty, f.Size));
+        bmp.Save(Path.Combine(Dir, name), ImageFormat.Png);
+    }
+
+    public static Point OffscreenPoint => Off;
+}

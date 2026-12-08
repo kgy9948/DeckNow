@@ -1,0 +1,157 @@
+<div align="center">
+
+<img src="docs/images/logo.png" width="96" alt="DeckNow">
+
+# DeckNow
+
+**태블릿을 PC의 컨트롤 데크로: 스트림 덱 · PC 상태 · 볼륨 믹서 · 리모컨 · 미니 모니터**
+*Turn an Android tablet or phone (or a spare monitor) into a control deck for your Windows PC*
+
+![Windows](https://img.shields.io/badge/Windows-10%201903%2B%20%7C%2011-0078D4?logo=windows&logoColor=white)
+![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)
+![.NET](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-Compose-7F52FF?logo=kotlin&logoColor=white)
+![License](https://img.shields.io/badge/license-MIT-green)
+![Made with Claude](https://img.shields.io/badge/made%20with-Claude%20Code-D97757)
+![Version](https://img.shields.io/badge/version-1.0.0-orange)
+
+<img src="docs/images/tab_deck.png" width="85%" alt="DeckNow 덱">
+
+**[🌐 웹사이트](https://kgy9948.github.io/DeckNow/)** · **[⬇ 다운로드](https://github.com/kgy9948/DeckNow/releases/latest)**
+
+[기능](#-기능) · [스크린샷](#-스크린샷) · [설치](#-설치) · [직접 빌드](#%EF%B8%8F-직접-빌드) · [변경 사항](host/CHANGELOG.md) · [English](#-english)
+
+</div>
+
+> [!NOTE]
+> **AI로 만든 프로젝트입니다.** 이 앱의 코드 · 문서 · 웹사이트는 Anthropic의 AI 모델 **Claude(Claude Code)**를 사용해 만들었고, 작성자가 방향을 정하고 직접 써 보며 다듬었습니다.
+> *Built with AI: the code, docs and website were created with Claude (Claude Code) by Anthropic, directed and tested by the author.*
+
+PC에는 트레이에 상주하는 **DeckNow.exe**를, 태블릿 · 폰에는 **DeckNow 앱**을 설치하고 PIN을 한 번 입력하면 됩니다.
+태블릿이 없으면 PC의 보조 모니터를 그대로 덱으로 쓰는 **서브 모니터 모드**도 있습니다.
+
+---
+
+## ✨ 기능
+
+| | |
+|---|---|
+| 🎛️ **스트림 덱** | 버튼 · 토글 · 폴더 · 슬라이더 · 다이얼 · 길게 누르기. 단축키, 앱 실행, 미디어, OBS 장면 · 녹화 · 방송, 사운드 재생 |
+| 📊 **PC 상태** | CPU · GPU · RAM · 온도 · 네트워크 대시보드. 테마마다 그 OS의 작업 관리자처럼 그려짐 |
+| 🔊 **볼륨 믹서** | 전체 · 마이크 · 앱별 볼륨과 소리 막대, 지금 재생 중 · 앨범 아트 |
+| 🖱️ **리모컨** | 터치패드 · 키보드 · 게임패드 |
+| 🖥️ **미니 모니터 · 가상 모니터** | NVENC / AMF / QSV 하드웨어 인코딩 화면 보기, Virtual Display Driver로 진짜 두 번째 모니터처럼 |
+| 📁 **파일 · 클립보드** | PC ↔ 태블릿 파일 보내기, 클립보드 주고받기 |
+| 🎬 **ReNow 연동** | 리플레이 저장 · 클립 재생 · 녹음 믹서 ([ReNow](https://github.com/kgy9948/ReNow) 함께 설치) |
+| 🪟 **서브 모니터 모드** | 보조 모니터에 덱 · PC 상태 · 미디어 · 시계(5가지) · 알림 · ReNow. 누르면 포커스를 뺏지 않아 단축키가 게임으로 그대로 감. 번인 방지 · 화면 보호기 · 세로 모니터 · 게임 중 절약 |
+| 🎨 **테마 12종** | 심플 · Windows 11 · 10 · 7 · XP · macOS · Ubuntu 풍, 밝게/어둡게. 글꼴 · 글자 크기(80–150%) |
+| 🌐 **연결** | 같은 Wi-Fi에서 자동 검색 + PIN 페어링, Tailscale · ZeroTier 같은 VPN 주소로 자동 전환, Wake-on-LAN으로 PC 깨우기 |
+| ⚙️ **성능 프리셋 7단계** | 고효율 ~ 최고 · 사용자 지정: 화면 상한 · 갱신 간격 · 우선순위 · 전원 관리를 한 번에 |
+
+---
+
+## 📸 스크린샷
+
+**태블릿 앱**
+
+| 덱 | PC 상태 |
+|:-:|:-:|
+| <img src="docs/images/tab_deck.png" width="440"> | <img src="docs/images/tab_stats.png" width="440"> |
+| **믹서** | **리모컨** |
+| <img src="docs/images/tab_mixer.png" width="440"> | <img src="docs/images/tab_remote.png" width="440"> |
+| **미니 모니터** | **파일** |
+| <img src="docs/images/tab_monitor.png" width="440"> | <img src="docs/images/tab_files.png" width="440"> |
+| **ReNow 클립** | **설정** |
+| <img src="docs/images/tab_renow.png" width="440"> | <img src="docs/images/tab_settings.png" width="440"> |
+
+**서브 모니터 모드**
+
+| 덱 | PC 상태 |
+|:-:|:-:|
+| <img src="docs/images/sub_deck.png" width="440"> | <img src="docs/images/sub_stats.png" width="440"> |
+| **아날로그 시계** | **플립 시계** |
+| <img src="docs/images/sub_clock_analog.png" width="440"> | <img src="docs/images/sub_clock_flip.png" width="440"> |
+| **클래식(XP) 테마** | **ReNow** |
+| <img src="docs/images/sub_deck_classic.png" width="440"> | <img src="docs/images/sub_renow.png" width="440"> |
+
+**PC 창**
+
+| 테마 | 서브 모니터 설정 |
+|:-:|:-:|
+| <img src="docs/images/pc_theme.png" width="440"> | <img src="docs/images/pc_submon.png" width="440"> |
+
+---
+
+## 📦 설치
+
+모든 파일은 **[Releases](https://github.com/kgy9948/DeckNow/releases/latest)**에 있습니다.
+
+| 파일 | 내용 |
+|---|---|
+| `DeckNow-<버전>-Setup.exe` | 설치 프로그램: DeckNow + ReNow(선택) + 태블릿 APK, 시작 메뉴 · 앱 목록 등록 |
+| `DeckNow-<버전>-Portable.zip` | 설치 없이 바로 실행 (`DeckNow.exe`) |
+| `DeckNow-<버전>.apk` | 안드로이드 태블릿 · 폰 앱 |
+
+1. PC에서 `Setup.exe` 실행 → '나만'(관리자 권한 없이) 또는 '모든 사용자'
+2. 처음 켜면 언어 · 테마 → 방화벽 허용 → ReNow 설치 → Windows 시작 시 실행 → 태블릿 연결(PIN) 순서로 안내합니다
+3. 태블릿에 APK 설치 ('출처를 알 수 없는 앱' 허용이 필요할 수 있음)
+4. 앱에서 PC를 고르고 DeckNow 창에 보이는 PIN 입력
+
+> [!TIP]
+> Windows SmartScreen이 막으면 **추가 정보 → 실행**을 누르세요. 코드 서명 인증서가 없는 개인 프로젝트입니다. 방화벽 창이 뜨면 '개인 네트워크'에서 허용하세요.
+
+**필요한 것**: Windows 10 (1903+) / 11 64비트 · Android 8.0+ · PC와 태블릿이 같은 공유기(또는 VPN) · 미니 모니터용 FFmpeg (ReNow › 일반 › 자동 다운로드) · 게임 스트리밍은 선택으로 Sunshine / Apollo
+
+**지우기**: Windows 설정 › 앱 › DeckNow › 제거 (사용자 데이터 유지 / 전부 삭제 / 다시 설치). 포터블은 폴더만 지우면 됩니다 (설정: `%APPDATA%\PCLink`).
+명령줄 설치: `/S` 조용히 · `/allusers` · `/D=폴더` · `/noextra` (ReNow 빼기) · `/noapk`
+
+---
+
+## 🛠️ 직접 빌드
+
+```powershell
+git clone https://github.com/kgy9948/DeckNow.git
+cd DeckNow
+
+# PC 호스트 (.NET 10 SDK) → dist\host\DeckNow.exe (단일 파일)
+dotnet publish host/PcLinkHost.csproj -c Release -o dist/host
+
+# 안드로이드 앱 (JDK 17 + Android SDK 35)
+cd android
+./gradlew assembleDebug
+```
+
+- 릴리스 서명 키(`android/signing/keystore.properties`)는 저장소에 없습니다. 없으면 debug 키로 서명합니다.
+- ReNow는 별도 저장소입니다: [kgy9948/ReNow](https://github.com/kgy9948/ReNow). 옆 폴더에 clone하면 `tools/build.ps1`이 함께 빌드합니다.
+- 설치 프로그램 · 포터블 묶기: `tools/build.ps1` → `tools/package.ps1` (.NET SDK + Python 3).
+
+| 폴더 | 내용 |
+|---|---|
+| `host/` | PC 앱 (.NET 10, WinForms + ASP.NET Core) |
+| `android/` | 태블릿 앱 (Kotlin, Jetpack Compose) |
+| `installer/` | 설치 프로그램 껍데기 (.NET Framework) + `make_setup.py` |
+| `branding/` | 로고 · 아이콘 원본 |
+| `tools/` | 빌드 · 배포 스크립트, 배포 파일에 넣는 설명서 |
+| `docs/` | 웹사이트 (GitHub Pages) |
+
+> 게임 스트리밍 탭은 PC의 Sunshine / Apollo 상태를 보여 주고 GNow · Moonlight · Artemis를 엽니다. GNow(Artemis/Moonlight 포크, GPLv3)는 이 저장소와 릴리스에 들어 있지 않습니다.
+
+---
+
+## 🌍 English
+
+DeckNow turns an Android tablet or phone into a control deck for your Windows PC: a stream deck (buttons, toggles, folders, sliders, dials), a PC stats dashboard, a per-app volume mixer, a remote touchpad, keyboard and gamepad, a hardware-encoded mini monitor and virtual display, file and clipboard transfer, and [ReNow](https://github.com/kgy9948/ReNow) replay clips. No tablet? **Sub-monitor mode** turns a secondary monitor into the same deck, with clocks, notifications, burn-in protection and screensavers.
+
+Pair once with a PIN on the same Wi-Fi. DeckNow also shares VPN addresses (Tailscale, ZeroTier), switches between LAN and VPN automatically, and can wake the PC with Wake-on-LAN. 12 themes (Windows 11/10/7/XP, macOS and Ubuntu styles, light and dark), Korean and English UI.
+
+**Install**: run `DeckNow-<version>-Setup.exe` from [Releases](https://github.com/kgy9948/DeckNow/releases/latest) (or unzip the portable build), install the APK on the tablet, and enter the PIN shown on the PC. Requires Windows 10 1903+/11 (64-bit) and Android 8.0+.
+
+**Build**: `dotnet publish host/PcLinkHost.csproj -c Release -o dist/host` (.NET 10 SDK) and `cd android && ./gradlew assembleDebug` (JDK 17, Android SDK 35).
+
+---
+
+## 📄 라이선스
+
+[MIT](LICENSE) © 2026 kgy9948 · 사용한 오픈소스: [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt)
+
+Windows, macOS, Ubuntu, OBS Studio, Tailscale, Discord, Stream Deck은 각 소유자의 상표이며, 이 프로젝트는 그들과 관련이 없습니다.
