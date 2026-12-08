@@ -28,8 +28,7 @@ fs.copyFileSync(path.join(root, 'package.json'), path.join(work, 'package.json')
 fs.writeFileSync(path.join(work, 'src/common/transport.js'),
   `export { default } from './${net}.js'\n`)
 fs.rmSync(path.join(work, 'src/common', net === 'net-fetch' ? 'net-phone.js' : 'net-fetch.js'))
-fs.writeFileSync(path.join(work, 'src/common/variant.js'), `export default '${variant}'
-`)
+fs.writeFileSync(path.join(work, 'src/common/variant.js'), `export default '${variant}'` + String.fromCharCode(10))
 
 // manifest: band 는 fetch 대신 interconnect
 const mf = path.join(work, 'src/manifest.json')

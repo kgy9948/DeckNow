@@ -19,3 +19,5 @@ keystore/
 *.jks
 *.keystore
 keystore.properties
+# Xiaomi SDK (not ours to redistribute)
+xms-*.aar

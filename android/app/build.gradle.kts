@@ -6,6 +6,8 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+val xmsAar = file("libs/xms-wearable-lib_1.4_release.aar")
+
 android {
     namespace = "com.pclink.companion"
     compileSdk = 35
@@ -42,6 +44,8 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
+    // Xiaomi Smart Band 다리 (src/xms): Xiaomi 의 xms-wearable AAR 을 app/libs 에 넣었을 때만 함께 빌드 (AAR 은 저장소에 없음 · android/vela/BUILD.md)
+    if (xmsAar.exists()) sourceSets.getByName("main").java.srcDir("src/xms/java")
 }
 
 dependencies {
@@ -61,6 +65,7 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer:1.5.1")
     implementation("androidx.media3:media3-ui:1.5.1")
     implementation("androidx.media3:media3-datasource-okhttp:1.5.1")
+    if (xmsAar.exists()) implementation(files(xmsAar))
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
     androidTestImplementation("androidx.test:runner:1.6.2")

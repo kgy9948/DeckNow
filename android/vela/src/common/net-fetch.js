@@ -8,7 +8,8 @@ function raw(method, url, body, token) {
     fetch.fetch({
       url, method, header, data: method === 'GET' ? undefined : (body || ''), responseType: 'text',
       success: (r) => resolve({ code: r.code, body: typeof r.data === 'string' ? r.data : JSON.stringify(r.data) }),
-      fail: (data, code) => resolve({ code: 0, body: String(data || ('fetch ' + code)) })
+      // HTTP 4xx/5xx 도 fail 로 옴 (code = HTTP 상태) → 상태를 살려야 PIN 오류 (403) 를 알아봄
+      fail: (data, code) => resolve({ code: code >= 100 && code < 600 ? code : 0, body: String(data || ('fetch ' + code)) })
     })
   })
 }
