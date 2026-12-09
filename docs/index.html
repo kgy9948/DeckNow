@@ -12,7 +12,12 @@
 <!--KIT:BOOT--><script>/* theme + language before first paint */(()=>{const d=document.documentElement,g=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const th=g('kgy.theme')||'auto',lg=g('kgy.lang')||'auto',q=new URLSearchParams(location.search).get('lang');
 d.dataset.themePref=th;d.dataset.theme=(th==='dark'||(th==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))?'dark':'light';
-d.lang=(q==='ko'||q==='en')?q:lg!=='auto'?lg:((navigator.languages||[navigator.language||'']).some(l=>/^ko/i.test(l))?'ko':'en');})();</script><!--/KIT:BOOT-->
+d.lang=(q==='ko'||q==='en')?q:lg!=='auto'?lg:((navigator.languages||[navigator.language||'']).some(l=>/^ko/i.test(l))?'ko':'en');
+const M={};window.kgyRel=r=>{r=String(r).replace(/^kgy9948\//,'');if(M[r])return M[r];const k='kgy.rel.'+r;
+try{const c=JSON.parse(localStorage.getItem(k)||'null');if(c&&Date.now()-c.t<18e5)return M[r]=Promise.resolve(c.j)}catch(e){}
+return M[r]=fetch('https://api.github.com/repos/kgy9948/'+r+'/releases/latest').then(x=>x.ok?x.json():null).then(j=>{if(!j||!j.tag_name)return null;
+j={tag_name:j.tag_name,html_url:j.html_url,assets:(j.assets||[]).map(a=>({name:a.name,size:a.size,browser_download_url:a.browser_download_url}))};
+try{localStorage.setItem(k,JSON.stringify({t:Date.now(),j}))}catch(e){}return j}).catch(()=>null)};})();</script><!--/KIT:BOOT-->
 <!--INTRO:HEAD--><script>/* intro: once per visit to this site; ?intro plays it again, a #section link skips it */(()=>{const d=document.documentElement,q=new URLSearchParams(location.search);let s=false;try{s=sessionStorage.getItem('kgyIntro.DeckNow')==='1'}catch(e){}if(q.has('intro'))s=false;else if(location.hash)s=true;d.classList.add(s?'kin-seen':'kin-on');})();</script><style>
 /* ── intro: plays before the page on each visit to this site ── */
 html.kin-on,html.kin-on body{overflow:hidden}
@@ -247,7 +252,15 @@ footer a{color:var(--tx2)}
 .cols>*,.app>*,.themes>*{min-width:0}
 @media(max-width:560px){.deck{gap:6px}.key{font-size:8.5px;border-radius:8px;gap:3px}.key svg{width:17px;height:17px}.tablet{padding:10px;border-radius:22px}.app{grid-template-columns:34px 1fr}.rail i{width:16px;height:16px}.deckwrap{padding:12px 10px}.deckhead span{display:none}}
 /*KIT:CSS*/
-/* ── shared kit: language, app bar, switches, viewer ── */
+/* ── shared kit: language, app bar, switches, viewer, download menu ── */
+a.kdl-m::after{content:"▾";margin-left:6px;font-size:.8em;opacity:.75}
+.kdlm{position:fixed;z-index:300;min-width:250px;max-width:calc(100vw - 16px);padding:6px;border-radius:12px;background:var(--kf-bg,#14161b);color:var(--kf-tx,#b9bec8);border:1px solid var(--kf-line,rgba(255,255,255,.14));box-shadow:0 16px 44px rgba(0,0,0,.38);font:500 14px/1.3 Pretendard,"Pretendard Variable",system-ui,sans-serif;text-align:left;animation:kdlin .14s ease-out}
+.kdlm a{display:block;padding:9px 12px;border-radius:8px;color:inherit;text-decoration:none}
+.kdlm a:hover,.kdlm a:focus-visible{background:var(--kf-hov,rgba(255,255,255,.08));outline:none}
+.kdlm b{display:block;color:var(--kf-hi,#fff);font-weight:650}
+.kdlm small{display:block;margin-top:3px;opacity:.7;font-size:12px;word-break:break-all}
+.kdlm a.all{margin-top:4px;border-top:1px solid var(--kf-line,rgba(255,255,255,.14));border-radius:0 0 8px 8px;font-size:12.5px;opacity:.85}
+@keyframes kdlin{from{opacity:0;transform:translateY(-4px)}}
 html[lang=en] body [lang=ko],html[lang=ko] body [lang=en]{display:none!important}
 html.kgy-tt,html.kgy-tt *,html.kgy-tt *:before,html.kgy-tt *:after{transition:background-color .35s,color .35s,border-color .35s,fill .35s!important}
 .kfam{position:relative;z-index:40;background:var(--kf-bg);color:var(--kf-tx);border-bottom:1px solid var(--kf-line);font:var(--kf-font,500 12.5px/1 Pretendard,"Pretendard Variable",system-ui,sans-serif)}
@@ -363,9 +376,9 @@ nav.top .links a.kon{box-shadow:inset 0 -2px 0 currentColor}
     <h1><span lang="ko"><span class="k">폰 · 태블릿을</span><br><span class="g">PC의 컨트롤 데크</span><span class="k">로.</span></span><span lang="en">Your phone or tablet,<br>now a <span class="g">control deck</span><br>for your PC.</span></h1>
     <p class="lead"><span lang="ko">DeckNow는 안드로이드 태블릿이나 폰을 <b>스트림 덱 · PC 상태 모니터 · 볼륨 믹서 · 리모컨 · 미니 모니터</b>로 바꿔 주는 Windows 컴패니언 앱입니다. 태블릿이 없으면 PC의 보조 모니터를 그대로 덱으로 씁니다.</span><span lang="en">DeckNow is a Windows companion app that turns an Android tablet or phone into a <b>stream deck, PC stats monitor, volume mixer, remote and mini monitor</b>. No tablet? It turns a secondary monitor into the deck instead.</span></p>
     <div class="cta">
-      <a class="btn primary" data-asset="setup" href="https://github.com/kgy9948/DeckNow/releases/latest">⬇ <span lang="ko">Windows 설치 프로그램</span><span lang="en">Windows installer</span></a>
-      <a class="btn" data-asset="apk" href="https://github.com/kgy9948/DeckNow/releases/latest">🤖 <span lang="ko">안드로이드 앱 (APK)</span><span lang="en">Android app (APK)</span></a>
-      <a class="btn" data-asset="portable" href="https://github.com/kgy9948/DeckNow/releases/latest"><span lang="ko">포터블 zip</span><span lang="en">Portable zip</span></a>
+      <a class="btn primary" data-asset="setup" data-kdl="DeckNow-*-Setup.exe" href="https://github.com/kgy9948/DeckNow/releases/download/v1.0.3/DeckNow-1.0.3-Setup.exe">⬇ <span lang="ko">Windows 설치 프로그램</span><span lang="en">Windows installer</span></a>
+      <a class="btn" data-asset="apk" data-kdl="DeckNow-*.apk" href="https://github.com/kgy9948/DeckNow/releases/download/v1.0.3/DeckNow-1.0.3.apk">🤖 <span lang="ko">안드로이드 앱 (APK)</span><span lang="en">Android app (APK)</span></a>
+      <a class="btn" data-asset="portable" data-kdl="DeckNow-*-Portable.zip" href="https://github.com/kgy9948/DeckNow/releases/download/v1.0.3/DeckNow-1.0.3-Portable.zip"><span lang="ko">포터블 zip</span><span lang="en">Portable zip</span></a>
     </div>
     <div class="meta"><span lang="ko">무료 · 오픈소스(MIT) · 같은 Wi-Fi 또는 Tailscale 같은 VPN으로 연결 · 리플레이 녹화기 <a href="https://kgy9948.github.io/ReNow/">ReNow</a> 포함</span><span lang="en">Free · open source (MIT) · connects over the same Wi-Fi or a VPN like Tailscale · includes the <a href="https://kgy9948.github.io/ReNow/">ReNow</a> replay recorder</span></div>
   </div>
@@ -658,7 +671,7 @@ window.KIT = {
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
   document.querySelectorAll('.reveal:not(.in)').forEach(el => io.observe(el));
   // --- latest release ---
-  fetch(`https://api.github.com/repos/${REPO}/releases/latest`).then(r => r.ok ? r.json() : Promise.reject()).then(rel => {
+  kgyRel(REPO).then(j => j || Promise.reject()).then(rel => {
     document.querySelectorAll('[data-ver]').forEach(e => e.textContent = rel.tag_name);
     const set = (n, re) => { const a = rel.assets.find(x => re.test(x.name)); if (a) document.querySelectorAll(`[data-asset=${n}]`).forEach(el => el.href = a.browser_download_url); };
     set('setup', /Setup\.exe$/i); set('portable', /Portable\.zip$/i); set('apk', /\.apk$/i);
@@ -748,6 +761,34 @@ window.KIT = {
     if(innerHeight+scrollY>=d.scrollHeight-4) on=secs[secs.length-1].id;
     if(on===last) return; last=on; all.forEach(a=>a.classList.toggle('kon',a.getAttribute('href')==='#'+on));};
   addEventListener('scroll',()=>{if(!tk) tk=setTimeout(spy,80);},{passive:true}); spy();
+})();</script><script>window.KDL={"DeckNow":{"tag_name":"v1.0.3","html_url":"https://github.com/kgy9948/DeckNow/releases/tag/v1.0.3","assets":[{"name":"DeckNow-1.0.3-Portable.zip","size":69145921,"browser_download_url":"https://github.com/kgy9948/DeckNow/releases/download/v1.0.3/DeckNow-1.0.3-Portable.zip"},{"name":"DeckNow-1.0.3-Setup.exe","size":70212245,"browser_download_url":"https://github.com/kgy9948/DeckNow/releases/download/v1.0.3/DeckNow-1.0.3-Setup.exe"},{"name":"DeckNow-1.0.3.apk","size":3098480,"browser_download_url":"https://github.com/kgy9948/DeckNow/releases/download/v1.0.3/DeckNow-1.0.3.apk"},{"name":"DeckNow-Band-1.0.3.rpk","size":55692,"browser_download_url":"https://github.com/kgy9948/DeckNow/releases/download/v1.0.3/DeckNow-Band-1.0.3.rpk"},{"name":"DeckNow-Watch-1.0.3.rpk","size":44206,"browser_download_url":"https://github.com/kgy9948/DeckNow/releases/download/v1.0.3/DeckNow-Watch-1.0.3.rpk"},{"name":"DeckNow-Wear-1.0.3.zip","size":1246840,"browser_download_url":"https://github.com/kgy9948/DeckNow/releases/download/v1.0.3/DeckNow-Wear-1.0.3.zip"}]}};</script><script>/* shared kit: download buttons. links a[data-kdl="App-*-Setup.exe App-*.apk"] whose href names the repo (github.com/kgy9948/Repo/...); * is the version.
+   One file: the link is the file itself (baked by site-kit.py, updated from the latest release). Several: a menu of the files. */(()=>{
+  const K=window.KDL||{}, bi=(k,e)=>`<span lang="ko">${k}</span><span lang="en">${e}</span>`;
+  const rx=p=>new RegExp('^'+p.split('*').map(x=>x.replace(/[.+?^${}()|[\]\\-]/g,'\\$&')).join('[0-9][\\w.-]*?')+'$','i');
+  const btns=[...document.querySelectorAll('a[data-kdl]')]; if(!btns.length) return;
+  const LB=[[/Setup\.exe$/i,'설치 파일','Installer'],[/Portable\.zip$/i,'포터블 (zip)','Portable (zip)'],[/\.apk$/i,'안드로이드 앱 (APK)','Android app (APK)'],
+    [/datapack/i,'데이터팩','Data pack'],[/resourcepack/i,'리소스팩','Resource pack'],[/\.exe$/i,'PC 앱 (exe)','PC app (exe)']];
+  const mb=n=>(n/1048576).toFixed(1)+' MB';
+  const apply=(a,rel)=>{const fs=a.dataset.kdl.trim().split(/\s+/).map(p=>(rel.assets||[]).find(x=>rx(p).test(x.name))).filter(Boolean);
+    if(!fs.length) return; a._kdl=fs; a.href=fs[0].browser_download_url;
+    if(fs.length>1) a.classList.add('kdl-m'); else a.title=fs[0].name+' · '+mb(fs[0].size);};
+  btns.forEach(a=>{a._repo=a.dataset.repo||(a.getAttribute('href').match(/github\.com\/kgy9948\/([^/?#"]+)/)||[])[1]; if(K[a._repo]) apply(a,K[a._repo]);});
+  [...new Set(btns.map(a=>a._repo).filter(Boolean))].forEach(r=>window.kgyRel&&kgyRel(r).then(j=>{if(j&&j.assets) btns.filter(a=>a._repo===r).forEach(a=>apply(a,j));}));
+  let menu=null; const close=()=>{if(menu){menu.remove();menu=null;}};
+  document.addEventListener('click',e=>{
+    if(menu&&e.target.closest('.kdlm')){ if(e.target.closest('a')) setTimeout(close,0); return; }
+    const a=e.target.closest('a[data-kdl]'), was=menu&&menu._a; close();
+    if(!a||!a._kdl||a._kdl.length<2||e.ctrlKey||e.metaKey||e.shiftKey) return;
+    e.preventDefault(); if(was===a) return;
+    menu=document.createElement('div'); menu.className='kdlm'; menu.setAttribute('role','menu'); menu._a=a;
+    menu.innerHTML=a._kdl.map(f=>{const l=LB.find(x=>x[0].test(f.name))||[0,f.name,f.name];
+      return `<a role="menuitem" href="${f.browser_download_url}"><b>⬇ ${bi(l[1],l[2])}</b><small>${f.name} · ${mb(f.size)}</small></a>`;}).join('')
+      +`<a class="all" role="menuitem" href="https://github.com/kgy9948/${a._repo}/releases/latest">${bi('릴리스 노트 · 모든 파일 →','Release notes · all files →')}</a>`;
+    document.body.appendChild(menu);
+    const r=a.getBoundingClientRect(), w=menu.offsetWidth, h=menu.offsetHeight; let y=r.bottom+6; if(y+h>innerHeight-8) y=Math.max(8,r.top-h-6);
+    menu.style.left=Math.round(Math.min(Math.max(8,r.left),innerWidth-w-8))+'px'; menu.style.top=Math.round(y)+'px';
+  });
+  addEventListener('keydown',e=>{if(e.key==='Escape') close();}); addEventListener('resize',close); addEventListener('scroll',close,{passive:true});
 })();</script><!--/KIT:JS-->
 </body>
 </html>
