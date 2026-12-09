@@ -140,13 +140,30 @@ namespace PcLink
             return TaskOp(a[1], a[2], exe, args, user);
         }
 
+        /// <summary>
+        /// 작업 보안: 관리자 · SYSTEM 은 전부, 이 사용자는 읽기 · 실행.
+        /// 관리자 권한으로 만든 작업은 기본으로 일반 권한 프로세스에게 안 보여서, 업데이트 · 다시 시작 · 직접 실행된
+        /// 일반 권한 DeckNow 가 이 작업으로 관리자 권한 인스턴스를 띄울 수 없었다 (1.0.3 까지).
+        /// </summary>
+        static string TaskSddl(string user)
+        {
+            try
+            {
+                string sid = new NTAccount(user).Translate(typeof(SecurityIdentifier)).Value;
+                return $"D:(A;;FA;;;BA)(A;;FA;;;SY)(A;;GRGX;;;{sid})";
+            }
+            catch { return null; }
+        }
+
         static int TaskOp(string op, string name, string exe, string args, string user)
         {
             if (op == "delete") return Run("schtasks.exe", $"/Delete /F /TN \"{name}\"");
             string E(string s) => SecurityElement.Escape(s ?? "");
+            string sddl = TaskSddl(user);
+            string sd = sddl == null ? "" : $"<SecurityDescriptor>{E(sddl)}</SecurityDescriptor>";
             string xml = $@"<?xml version=""1.0"" encoding=""UTF-16""?>
 <Task version=""1.2"" xmlns=""http://schemas.microsoft.com/windows/2004/02/mit/task"">
-  <RegistrationInfo><Description>{E(name)}: 로그온하면 관리자 권한으로 실행 (UAC 창 없음)</Description></RegistrationInfo>
+  <RegistrationInfo><Description>{E(name)}: 로그온하면 관리자 권한으로 실행 (UAC 창 없음)</Description>{sd}</RegistrationInfo>
   <Triggers><LogonTrigger><Enabled>true</Enabled><UserId>{E(user)}</UserId><Delay>PT5S</Delay></LogonTrigger></Triggers>
   <Principals><Principal id=""Author""><UserId>{E(user)}</UserId><LogonType>InteractiveToken</LogonType><RunLevel>HighestAvailable</RunLevel></Principal></Principals>
   <Settings>
@@ -179,6 +196,105 @@ namespace PcLink
             {
                 string rest = string.Join(" ", args.Where(x => x != "--elevate").Select(x => x.Contains(' ') ? "\"" + x + "\"" : x));
                 Process.Start(new ProcessStartInfo(exe, rest) { UseShellExecute = true, Verb = "runas" });
+                return true;
+            }
+            catch { return false; }
+        }
+
+        /// <summary>config.json 의 startupMode (설정을 다 읽기 전, 시작하자마자 필요)</summary>
+        public static string ModeFrom(string jsonPath)
+        {
+            try
+            {
+                if (!File.Exists(jsonPath)) return "off";
+                var m = System.Text.RegularExpressions.Regex.Match(File.ReadAllText(jsonPath), @"""startupMode""\s*:\s*""(\w+)""", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+                return m.Success ? m.Groups[1].Value : "off";
+            }
+            catch { return "off"; }
+        }
+
+        const string HandoffFile = "elevate-handoff.txt";
+
+        /// <summary>
+        /// 시작 방식이 '관리자 · UAC 없음'(task) 인데 일반 권한으로 켜졌을 때 (업데이트 뒤 다시 시작 · 설정의 다시 시작 · 직접 실행):
+        /// 등록된 작업을 실행해 관리자 권한 인스턴스를 띄우고 true (호출자는 바로 끝낸다). 새 인스턴스는 이 프로세스가 끝나길 기다린다.
+        /// 작업을 실행할 수 없으면 (예전 방식으로 등록돼 안 보이는 작업 등) false → 일반 권한으로 그냥 계속.
+        /// </summary>
+        public static bool HandOffToTask(string name, string mode, string dir, bool showWindow)
+        {
+            if (mode != "task" || IsAdmin) return false;
+            // 작업이 이 exe 를 실행할 때만 (안 보이는 작업 · 다른 폴더의 예전 exe 를 가리키는 작업은 건너뜀)
+            string exe = Environment.ProcessPath ?? "";
+            string xml = RunOut("schtasks.exe", $"/Query /TN \"{name}\" /XML");
+            var cmd = System.Text.RegularExpressions.Regex.Match(xml ?? "", @"<Command>\s*""?([^<""]+?)""?\s*</Command>");
+            if (!cmd.Success || !string.Equals(Path.GetFullPath(cmd.Groups[1].Value.Trim()), Path.GetFullPath(exe), StringComparison.OrdinalIgnoreCase)) return false;
+            string f = Path.Combine(dir, HandoffFile);
+            try
+            {
+                File.WriteAllText(f, $"{Environment.ProcessId} {(showWindow ? 1 : 0)} {DateTime.UtcNow.Ticks}");
+                if (Run("schtasks.exe", $"/Run /TN \"{name}\"") == 0)
+                {
+                    // 관리자 권한 인스턴스가 실제로 켜져 넘김 파일을 가져갔는지 확인 (못 켜졌으면 일반 권한으로 계속 — DeckNow 가 꺼진 채로 남지 않게)
+                    for (int i = 0; i < 100 && File.Exists(f); i++) System.Threading.Thread.Sleep(100);
+                    if (!File.Exists(f)) return true;
+                }
+            }
+            catch { }
+            try { File.Delete(f); } catch { }
+            return false;
+        }
+
+        static string RunOut(string file, string args, int timeoutMs = 15000)
+        {
+            try
+            {
+                using var p = Process.Start(new ProcessStartInfo(file, args) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true });
+                var err = p.StandardError.ReadToEndAsync();
+                string o = p.StandardOutput.ReadToEnd();
+                if (!p.WaitForExit(timeoutMs)) { try { p.Kill(); } catch { } return null; }
+                return p.ExitCode == 0 ? o : null;
+            }
+            catch { return null; }
+        }
+
+        /// <summary>작업으로 켜진 관리자 인스턴스: 넘겨준 일반 권한 인스턴스가 끝나길 기다린다. 창을 열어야 하면 true</summary>
+        public static bool TakeHandoff(string dir)
+        {
+            if (!IsAdmin) return false;
+            string f = Path.Combine(dir, HandoffFile);
+            try
+            {
+                if (!File.Exists(f)) return false;
+                var p = File.ReadAllText(f).Split(' ');
+                File.Delete(f);
+                if (p.Length < 3 || !long.TryParse(p[2], out long ticks) || DateTime.UtcNow - new DateTime(ticks, DateTimeKind.Utc) > TimeSpan.FromSeconds(60)) return false;
+                if (int.TryParse(p[0], out int pid)) try { Process.GetProcessById(pid).WaitForExit(15000); } catch { }
+                return p[1] == "1";
+            }
+            catch { return false; }
+        }
+
+        /// <summary>
+        /// 관리자 권한 인스턴스에서 (로그온 작업으로 켜짐): 작업을 새 방식(일반 권한에서도 보이고 실행 가능)으로 다시 등록.
+        /// 1.0.3 까지 등록한 작업도 다음 로그온에 저절로 고쳐진다. UAC 없음 (이미 관리자).
+        /// </summary>
+        public static void RefreshTask(string name, string exe, string args)
+        {
+            if (!IsAdmin) return;
+            try { TaskOp("create", name, exe, args, WindowsIdentity.GetCurrent().Name); } catch { }
+        }
+
+        /// <summary>
+        /// 지금 일반 권한일 때 '관리자 권한으로 다시 시작': 작업이 보이면 작업으로 (UAC 없음), 아니면 UAC 로.
+        /// 시작했으면 true (호출자는 끝낸다).
+        /// </summary>
+        public static bool RestartElevated(string name, string mode, string dir, string exe, string args)
+        {
+            if (IsAdmin) return false;
+            if (mode == "task" && HandOffToTask(name, mode, dir, true)) return true;
+            try
+            {
+                Process.Start(new ProcessStartInfo(exe, $"{args} --wait-pid {Environment.ProcessId}".Trim()) { UseShellExecute = true, Verb = "runas" });
                 return true;
             }
             catch { return false; }

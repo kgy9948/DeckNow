@@ -71,6 +71,8 @@ public static class Program
             int pgi = Array.IndexOf(args, "--shot-pages");
             if (pgi >= 0 && pgi + 1 < args.Length) DevShots.PageFilter = args[pgi + 1].Split(',');
         }
+        // 일반 권한 인스턴스가 '관리자 · UAC 없음' 작업으로 넘겨 켜진 경우: 그 인스턴스가 끝나길 기다리고, 창을 열고 켜졌으면 창을 연다
+        if (Profile.Length == 0 && StartupManager.TakeHandoff(HostConfig.Dir)) args = args.Where(a => a != "--tray").ToArray();
         // 시작 방식 '관리자 (UAC 창)': 관리자가 아니면 UAC 로 다시 실행하고 끝 (취소하면 일반 권한으로 계속)
         if (StartupManager.ElevateIfAsked(args, Environment.ProcessPath)) return 0;
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
@@ -84,6 +86,11 @@ public static class Program
                 "DeckNow", I18n.T("DeckNow 가 이미 실행 중입니다"), ShowExisting, args.Contains("--tray"), out var mutex))
             return 0;
         using var _single = mutex;
+        // 시작 방식 '관리자 · UAC 없음' 인데 일반 권한으로 켜짐 (업데이트 뒤 다시 시작 · 다시 시작 · 직접 실행):
+        // 등록된 작업으로 관리자 권한 인스턴스를 띄우고 끝 (1.0.3 까지는 일반 권한으로 그냥 켜져 관리자 창을 조작할 수 없었다)
+        if (Profile.Length == 0 && !args.Contains("--no-elevate")
+            && StartupManager.HandOffToTask(StartupName, StartupManager.ModeFrom(Path.Combine(HostConfig.Dir, "config.json")), HostConfig.Dir, !args.Contains("--tray")))
+            return 0;
         // 실행 파일 이름이 PcLinkHost.exe → DeckNow.exe 로 바뀜: 시작 프로그램 · 탐색기 '보내기' 바로가기를 지금 exe 로 고친다
         StartupManager.Repair(StartupName, StartupName, Environment.ProcessPath, StartupArgs);
         Extras.RefreshSendTo();
@@ -93,6 +100,9 @@ public static class Program
         AppDomain.CurrentDomain.UnhandledException += (s, e) => Log.Write("치명적 예외: " + e.ExceptionObject);
 
         Cfg = HostConfig.Load();
+        // 관리자 권한으로 켜졌으면 '관리자 · UAC 없음' 작업을 새 방식(일반 권한에서도 실행 가능)으로 다시 등록 — 예전에 등록한 작업도 고쳐진다
+        if (Profile.Length == 0 && Cfg.StartupMode == "task" && StartupManager.IsAdmin)
+            System.Threading.Tasks.Task.Run(() => StartupManager.RefreshTask(StartupName, Environment.ProcessPath, StartupArgs));
         I18n.Init(Cfg.Language);
         int portArg = Array.IndexOf(args, "--port");
         if (portArg >= 0 && portArg + 1 < args.Length && int.TryParse(args[portArg + 1], out int pp)) Cfg.Port = pp;

@@ -2959,3 +2959,9 @@ Claude Code 알림 (ClaNotiNow)	Claude Code alerts (ClaNotiNow)
 짧은 작업	Short tasks
 폰 · 태블릿 앱 › 설정 › 실험실 › 'Claude Code 알림' 을 켜야 알림이 뜹니다. 후크는 ~/.claude/settings.json 에 더하며, 바꾸기 전에 백업하고 다른 설정은 그대로 둡니다. ClaNotiNow 앱을 따로 쓰고 있다면 알림이 두 번 오지 않게 한쪽 후크만 설치하세요.	Turn on Settings › Labs › 'Claude Code alerts' in the phone/tablet app to see alerts. Hooks are added to ~/.claude/settings.json with a backup first; other settings stay as they are. If you also use the ClaNotiNow app, install only one side's hooks so alerts don't come twice.
 Claude Code 가 일을 마치거나 답을 기다릴 때, 사용량이 높거나 초기화될 때 폰 · 태블릿 앱에 알림	Alerts on the phone/tablet when Claude Code finishes or waits, or when usage runs high or resets
+지금 권한	Current rights
+관리자 권한으로 실행 중 · 관리자로 실행된 프로그램도 폰/태블릿에서 조작할 수 있습니다.	Running as administrator · programs that run as administrator can be controlled from the phone/tablet too.
+관리자 권한으로 다시 시작	Restart as administrator
+일반 권한으로 실행 중 · 관리자로 실행된 프로그램이 앞에 있으면 Windows 가 폰/태블릿의 터치 · 키 입력을 막습니다. 'UAC 창 없음' 작업으로 다시 시작합니다 (안 되면 UAC 확인).	Running with normal rights · while a program that runs as administrator is in front, Windows blocks touch and key input from the phone/tablet. Restarts through the 'no UAC prompt' task (UAC prompt if that fails).
+일반 권한으로 실행 중 · 관리자로 실행된 프로그램이 앞에 있으면 Windows 가 폰/태블릿의 터치 · 키 입력을 막습니다. UAC 확인 후 다시 시작합니다.	Running with normal rights · while a program that runs as administrator is in front, Windows blocks touch and key input from the phone/tablet. Restarts after a UAC prompt.
+관리자 권한으로 다시 시작하지 못했습니다 (UAC 확인을 취소했을 수 있음).	Could not restart as administrator (the UAC prompt may have been cancelled).

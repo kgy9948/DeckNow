@@ -990,6 +990,23 @@ public sealed partial class HostWindow : ThemedForm
             })));
         };
         Row(c2, "Windows 시작 시", L.Stack(startup, startNote));
+        // 지금 권한: 일반 권한이면 관리자로 실행된 창(작업 관리자 · 일부 게임 · MemNow 같은 도구)이 앞에 있을 때 Windows 가 입력을 막는다
+        if (StartupManager.IsAdmin) Row(c2, "지금 권한", Sub("관리자 권한으로 실행 중 · 관리자로 실행된 프로그램도 폰/태블릿에서 조작할 수 있습니다."));
+        else
+        {
+            var up = new TButton("관리자 권한으로 다시 시작", BtnKind.Normal, "");
+            var upNote = Sub("일반 권한으로 실행 중 · 관리자로 실행된 프로그램이 앞에 있으면 Windows 가 폰/태블릿의 터치 · 키 입력을 막습니다. "
+                + (Program.Cfg.StartupMode == "task" ? "'UAC 창 없음' 작업으로 다시 시작합니다 (안 되면 UAC 확인)." : "UAC 확인 후 다시 시작합니다."));
+            up.Click += (s, e) =>
+            {
+                if (!StartupManager.RestartElevated(Program.StartupName, Program.Cfg.StartupMode, HostConfig.Dir, Environment.ProcessPath,
+                        Program.Profile.Length > 1 ? "--profile " + Program.Profile.Substring(1) : ""))
+                { upNote.Text = I18n.T("관리자 권한으로 다시 시작하지 못했습니다 (UAC 확인을 취소했을 수 있음)."); return; }
+                _exiting = true;
+                Close();
+            };
+            Row(c2, "지금 권한", L.Stack(up, upNote));
+        }
         var view = new TCombo(T.Dpi(380), StartupManager.Views.Select(m => (object)StartupManager.ViewLabel(m)).ToArray())
             { SelectedIndex = Math.Max(0, Array.IndexOf(StartupManager.Views, Program.Cfg.StartupView)) };
         view.SelectedIndexChanged += (s, e) => { Program.Cfg.StartupView = StartupManager.Views[Math.Max(0, view.SelectedIndex)]; Program.Cfg.Save(); };
