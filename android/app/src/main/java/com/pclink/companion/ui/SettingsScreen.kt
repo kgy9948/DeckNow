@@ -88,21 +88,6 @@ fun SettingsScreen() {
         }
         Spacer(Modifier.height(14.dp))
 
-        // 폰: 화면 방향 (태블릿은 늘 가로)
-        if (LocalConfiguration.current.smallestScreenWidthDp < 600) {
-            val act = LocalContext.current as? com.pclink.companion.MainActivity
-            SectionCard("화면 방향 (폰)") {
-                Text("폰에서는 세로로도 쓸 수 있습니다. 미니 모니터 · 게임처럼 넓은 화면이 필요한 탭은 가로로 돌리면 크게 보입니다.", color = TextSub, fontSize = 13.sp)
-                Spacer(Modifier.height(8.dp))
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("auto" to "돌리는 대로", "portrait" to "세로 고정", "landscape" to "가로 고정").forEach { (k, l) ->
-                        FilterChip(UiPrefs.phoneOrientation == k, { UiPrefs.choosePhoneOrientation(k); act?.applyOrientation() }, label = { Text(l) })
-                    }
-                }
-            }
-            Spacer(Modifier.height(14.dp))
-        }
-
         WristAppsCard()
         Spacer(Modifier.height(14.dp))
 

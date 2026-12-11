@@ -340,6 +340,24 @@ public sealed partial class HostWindow : ThemedForm
         Span(hc, L.Row(logo, L.Stack(name, ver)));
         hrow.Margin = new Padding(0, T.Dpi(10), 0, 0);
         Span(hc, hrow);
+        // ── 문의 · 후원 · 버그 리포트 (NAMU.LABS 공용) ──
+        var report = new TButton("버그 리포트", BtnKind.Normal, "\uEBE8");
+        report.Click += (s, e) => NamuLabs.SupportCore.ShowBugReport(this, new NamuLabs.SupportInfo
+        {
+            App = Program.AppName, Version = Program.Version, ReportDir = Path.Combine(HostConfig.Dir, "reports"),
+            Files = { Log.FilePath, Log.FilePath + ".old", Path.Combine(HostConfig.Dir, "config.json") },
+            English = I18n.En, Dark = T.Cur.Dark, Accent = T.Cur.Accent
+        });
+        var mail = new TButton("이메일", BtnKind.Normal, "\uE715"); mail.Click += (s, e) => NamuLabs.SupportCore.OpenEmail();
+        var xb = new TButton("X", BtnKind.Normal, ""); xb.Click += (s, e) => NamuLabs.SupportCore.OpenX();
+        var donate = new TButton("후원", BtnKind.Normal, "\uEB51"); donate.Click += (s, e) => NamuLabs.SupportCore.OpenDonate();
+        var sup = new List<Control> { report, mail, xb };
+        if (NamuLabs.SupportCore.HasDiscord) { var dc = new TButton("Discord", BtnKind.Normal, ""); dc.Click += (s, e) => NamuLabs.SupportCore.OpenDiscord(); sup.Add(dc); }
+        sup.Add(donate);
+        var srow = L.Row(sup.ToArray());
+        foreach (Control b in srow.Controls) b.Margin = new Padding(0, 0, T.Dpi(6), 0);
+        srow.Margin = new Padding(0, T.Dpi(6), 0, 0);
+        Span(hc, srow);
 
         // ── 태블릿 연결 ──
         var conn = Card(f, "폰/태블릿 연결", $"폰/태블릿의 {Program.AppName} 앱에서 이 PC 를 고르고 아래 PIN 을 입력하세요");

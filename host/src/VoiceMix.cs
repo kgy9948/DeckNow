@@ -24,7 +24,7 @@ public sealed class VoiceOptions
     public List<VoiceInput> Inputs { get; set; } = new();
     /// <summary>같이 들을 출력 장치들 (mic: 사운드보드 · speaker: PC 소리)</summary>
     public List<string> Monitors { get; set; } = new();
-    /// <summary>mic 모드에서 내 목소리도 듣기</summary>
+    /// <summary>mic 모드에서 내 목소리도 듣기 (고른 '같이 듣기' 장치로만 · Windows 기본 재생 장치로는 보내지 않음 = 방송 · 녹화 울림 방지)</summary>
     public bool MonitorSelf { get; set; }
     /// <summary>mic 모드: 사운드보드를 지금 쓰는 출력 장치(Windows 기본 재생 장치)로도. 기본 장치를 바꾸면 따라감</summary>
     public bool MonitorDefault { get; set; } = true;
@@ -726,7 +726,10 @@ public static class VoiceMix
         _monDefaultId = DefaultId(DataFlow.Render, Role.Multimedia);
         if (O.MonitorDefault && _monDefaultId != null && !IsCableIdAny(_monDefaultId) && !monIds.Contains(_monDefaultId)) monIds.Add(_monDefaultId);
         foreach (var id in monIds) AddMonitor(id, Fmt);
-        _tap = new Tap(fxOut, _board, _mons.Select(m => m.Buf).ToArray());
+        // '내 목소리도 듣기'는 Windows 기본 재생 장치로는 보내지 않는다: OBS 데스크톱 오디오 · Discord 화면 공유가 그 장치를 녹음해
+        // 마이크로 한 번, 스피커로 한 번 = 목소리가 두 번(울려) 들리기 때문. 사운드보드는 그대로 보냄
+        var voiceTo = monIds.Select(id => id != _monDefaultId).ToArray();
+        _tap = new Tap(fxOut, _board, _mons.Select(m => m.Buf).ToArray(), voiceTo);
         Retune();
         _outMeter = new Meter(_tap, () => 1f);
         _cableOut = new WasapiOut(cableRender, AudioClientShareMode.Shared, true, 30);
@@ -911,30 +914,38 @@ public static class VoiceMix
     /// 시계는 케이블 출력이 당겨 가는 속도 하나 → 같이 듣기는 버퍼로 맞춘다</summary>
     sealed class Tap : ISampleProvider
     {
-        readonly ISampleProvider _voice, _board; readonly BufferedWaveProvider[] _mon;
-        float[] _b = Array.Empty<float>(), _m = Array.Empty<float>(); byte[] _bytes = Array.Empty<byte>();
+        readonly ISampleProvider _voice, _board; readonly BufferedWaveProvider[] _mon; readonly bool[] _voiceTo;
+        float[] _b = Array.Empty<float>(), _m = Array.Empty<float>(), _mv = Array.Empty<float>(); byte[] _bytes = Array.Empty<byte>(), _bytesV = Array.Empty<byte>();
         public volatile float VoiceGain = 1, BoardGain = 1; public volatile bool MonitorVoice;
-        public Tap(ISampleProvider voice, ISampleProvider board, BufferedWaveProvider[] mon) { _voice = voice; _board = board; _mon = mon; }
+        /// <summary>voiceTo[i]: 같이 듣기 장치 i 에 내 목소리도 보내도 되는지 (기본 재생 장치는 false)</summary>
+        public Tap(ISampleProvider voice, ISampleProvider board, BufferedWaveProvider[] mon, bool[] voiceTo) { _voice = voice; _board = board; _mon = mon; _voiceTo = voiceTo; }
         public WaveFormat WaveFormat => Fmt;
         public int Read(float[] buf, int off, int count)
         {
             _voice.Read(buf, off, count);
-            if (_b.Length < count) { _b = new float[count]; _m = new float[count]; }
+            if (_b.Length < count) { _b = new float[count]; _m = new float[count]; _mv = new float[count]; }
             _board.Read(_b, 0, count);
             float vg = VoiceGain, bg = BoardGain;
             bool self = MonitorVoice;
             for (int i = 0; i < count; i++)
             {
                 float v = buf[off + i], b = _b[i];
-                _m[i] = self ? v + b : b;
+                _m[i] = b;
+                _mv[i] = self ? v + b : b;
                 buf[off + i] = Math.Clamp(v * vg + b * bg, -1f, 1f);
             }
             if (_mon.Length > 0)
             {
                 int nb = count * 4;
-                if (_bytes.Length < nb) _bytes = new byte[nb];
+                if (_bytes.Length < nb) { _bytes = new byte[nb]; _bytesV = new byte[nb]; }
                 Buffer.BlockCopy(_m, 0, _bytes, 0, nb);
-                foreach (var m in _mon) { if (m.BufferedDuration.TotalMilliseconds > 150) m.ClearBuffer(); m.AddSamples(_bytes, 0, nb); }
+                Buffer.BlockCopy(_mv, 0, _bytesV, 0, nb);
+                for (int k = 0; k < _mon.Length; k++)
+                {
+                    var m = _mon[k];
+                    if (m.BufferedDuration.TotalMilliseconds > 150) m.ClearBuffer();
+                    m.AddSamples(k < _voiceTo.Length && _voiceTo[k] ? _bytesV : _bytes, 0, nb);
+                }
             }
             return count;
         }

@@ -185,6 +185,17 @@ public sealed partial class HostWindow
             var self = new TCheck("내 목소리도 듣기 (변조 확인용 · 지연이 있음)") { Checked = (bool)st["monitorSelf"] };
             self.CheckedChanged += (s, e) => _ = ApplyVoice(new JsonObject { ["monitorSelf"] = self.Checked });
             Span(oc, self);
+            Span(oc, L.Text("내 목소리는 위에서 고른 장치로만 들립니다. Windows 기본 재생 장치로는 보내지 않습니다 — OBS 데스크톱 오디오 · Discord 화면 공유가 그 소리를 다시 잡아 목소리가 두 번(울려) 들리기 때문입니다.", true));
+        }
+
+        // ── 울림 검사: Windows '이 장치로 듣기'가 켜진 마이크는 목소리를 스피커로도 내보내 방송 · 녹화에서 두 번 들림 ──
+        var listen = NamuLabs.SupportCore.ListeningMics(I18n.En);
+        if (listen.Count > 0)
+        {
+            var ec = Card(f, "⚠ 목소리 울림 원인 발견", "Windows 소리 설정에서 '이 장치로 듣기'가 켜진 마이크가 있습니다. 목소리가 스피커로도 나가서 OBS 데스크톱 오디오 · Discord 화면 공유에 한 번 더 들어갑니다.");
+            Span(ec, L.Text(string.Join("\n", listen), true));
+            var fix = new TButton("녹음 장치 설정 열기"); fix.Click += (s, e) => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("control.exe", "mmsys.cpl,,1") { UseShellExecute = true }); } catch { } };
+            Span(ec, L.Row(fix, L.Text("마이크 › 속성 › 듣기 › '이 장치로 듣기' 끄기", true)));
         }
 
         // ── 5. 사운드보드 ──
