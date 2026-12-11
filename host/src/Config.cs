@@ -79,7 +79,7 @@ public sealed class HostConfig
     {
         get
         {
-            var d = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PCLink" + Program.Profile);
+            var d = BootAgent.ConfigDirOverride ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "PCLink" + Program.Profile);
             Directory.CreateDirectory(d);
             return d;
         }

@@ -21,7 +21,7 @@ public static class Input
     const uint MOVE = 0x1, LDOWN = 0x2, LUP = 0x4, RDOWN = 0x8, RUP = 0x10, MDOWN = 0x20, MUP = 0x40, WHEEL = 0x800, HWHEEL = 0x1000, ABSOLUTE = 0x8000, VIRTUALDESK = 0x4000;
     const uint KEYUP = 0x2, UNICODE = 0x4, EXTENDED = 0x1;
 
-    static void Send(params INPUT[] i) => SendInput((uint)i.Length, i, Marshal.SizeOf<INPUT>());
+    static void Send(params INPUT[] i) { BootAgent.AttachInputDesktop(); SendInput((uint)i.Length, i, Marshal.SizeOf<INPUT>()); }
     static INPUT M(uint flags, int dx = 0, int dy = 0, int data = 0) => new() { type = 0, u = new INPUTUNION { mi = new MOUSEINPUT { dx = dx, dy = dy, dwFlags = flags, mouseData = data } } };
 
     /// <summary>상대 이동 (터치패드)</summary>

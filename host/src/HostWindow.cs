@@ -1008,6 +1008,25 @@ public sealed partial class HostWindow : ThemedForm
             })));
         };
         Row(c2, "Windows 시작 시", L.Stack(startup, startNote));
+        // 부팅 직후 잠금 화면 (로그인 전): 작업 스케줄러 '컴퓨터를 시작할 때 · SYSTEM'
+        var boot = new TCheck("Windows 가 켜지면 로그인 전 잠금 화면부터 폰/태블릿으로 조작 (작업 스케줄러 · SYSTEM)") { Checked = BootAgent.TaskExists };
+        var bootNote = Sub("부팅 직후 잠금 화면에서도 덱 · 키 입력이 되도록 DeckNow 를 로그인 전에 실행합니다. 로그인하면 내 DeckNow 가 이어받습니다. 등록 · 해제할 때 관리자 확인(UAC)이 한 번 뜹니다. 페어링한 기기는 로그인 전 화면도 조작할 수 있으니 믿는 기기만 페어링하세요.");
+        bool bootBusy = false;
+        boot.CheckedChanged += (s, e) =>
+        {
+            if (bootBusy) return;
+            bool on = boot.Checked;
+            boot.Enabled = false; bootNote.Text = "바꾸는 중…";
+            System.Threading.Tasks.Task.Run(() => BootAgent.Apply(on)).ContinueWith(t => BeginInvoke(new Action(() =>
+            {
+                if (boot.IsDisposed) return;
+                bool now = BootAgent.TaskExists;
+                bootNote.Text = t.Result ?? (now ? "등록됨: 다음 부팅부터 잠금 화면에서도 조작됩니다." : "해제됨");
+                if (now != boot.Checked) { bootBusy = true; boot.Checked = now; bootBusy = false; }
+                boot.Enabled = true;
+            })));
+        };
+        Row(c2, "잠금 화면 (부팅 직후)", L.Stack(boot, bootNote));
         // 지금 권한: 일반 권한이면 관리자로 실행된 창(작업 관리자 · 일부 게임 · MemNow 같은 도구)이 앞에 있을 때 Windows 가 입력을 막는다
         if (StartupManager.IsAdmin) Row(c2, "지금 권한", Sub("관리자 권한으로 실행 중 · 관리자로 실행된 프로그램도 폰/태블릿에서 조작할 수 있습니다."));
         else

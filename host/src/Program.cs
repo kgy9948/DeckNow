@@ -37,6 +37,9 @@ public static class Program
     [STAThread]
     public static int Main(string[] args)
     {
+        // 부팅 직후 잠금 화면용: SYSTEM 감시자 · 작업 등록 도우미는 여기서 끝, 에이전트는 표시만 해 두고 계속
+        var early = BootAgent.HandleEarly(args);
+        if (early != null) return early.Value;
         // 가상 모니터 드라이버 설치/제거 (UAC 로 실행된 관리자 하위 프로세스) — 창·서버 없이 끝낸다
         if (args.Contains("--vdd-install") || args.Contains("--vdd-uninstall")) return VirtualDisplay.ElevatedMain(args);
         // Wake-on-LAN 설정 켜기 (UAC 로 실행된 관리자 하위 프로세스)
@@ -56,6 +59,8 @@ public static class Program
             try { System.Diagnostics.Process.GetProcessById(waitPid).WaitForExit(15000); } catch { }
         int pi = Array.IndexOf(args, "--profile");
         if (pi >= 0 && pi + 1 < args.Length) Profile = "-" + new string(args[pi + 1].Where(char.IsLetterOrDigit).ToArray());
+        if (BootAgent.IsAgent) Profile = "-boot";   // 사용자 DeckNow 와 단일 실행 잠금 · 시작 항목이 겹치지 않게 (설정 폴더는 --config-dir 로 사용자 것)
+        else BootAgent.YieldToUser();               // 로그인 직후: 잠금 화면 에이전트가 쓰던 포트를 넘겨받음
         Dev = args.Contains("--dev") && Profile.Length > 0;   // 테스트 프로필에서만
         DevDry.On = Dev && args.Contains("--dev-dry");   // 시험: PC 를 잠그거나 소리를 내지 않고 기록만
         int shi = Array.IndexOf(args, "--shot");
@@ -86,6 +91,8 @@ public static class Program
                 "DeckNow", I18n.T("DeckNow 가 이미 실행 중입니다"), ShowExisting, args.Contains("--tray"), out var mutex))
             return 0;
         using var _single = mutex;
+        BootAgent.AgentStarted();
+        BootAgent.RefreshCopy();
         // 시작 방식 '관리자 · UAC 없음' 인데 일반 권한으로 켜짐 (업데이트 뒤 다시 시작 · 다시 시작 · 직접 실행):
         // 등록된 작업으로 관리자 권한 인스턴스를 띄우고 끝 (1.0.3 까지는 일반 권한으로 그냥 켜져 관리자 창을 조작할 수 없었다)
         if (Profile.Length == 0 && !args.Contains("--no-elevate")
