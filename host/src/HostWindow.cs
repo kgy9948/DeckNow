@@ -194,7 +194,9 @@ public sealed partial class HostWindow : ThemedForm
         ActiveControl = null;
     }
 
-    public void ShowPage(string key)
+    // 그리기를 멈춘 채 페이지를 바꾸고 한 번에 그림 (바꾸는 동안 검은 칸 · 회색 칸이 보이지 않게)
+    public void ShowPage(string key) => NoFlicker.Freeze(this, () => ShowPageCore(key));
+    void ShowPageCore(string key)
     {
         if (key == null || !_builders.ContainsKey(key)) key = "home";
         _page = key;
@@ -1342,7 +1344,7 @@ public sealed partial class HostWindow : ThemedForm
         else _vdForm.Activate();
     }
 
-    void ShowMe() { Show(); WindowState = FormWindowState.Normal; Activate(); }
+    void ShowMe() => NoFlicker.ShowSmooth(this, () => { Show(); WindowState = FormWindowState.Normal; Activate(); });   // 트레이에서 열 때 검은 화면 · 반쯤 그린 모습 안 보이게
 
     void ApplyThemeSync(ThemeSync.State st)
     {
@@ -1360,7 +1362,7 @@ public sealed partial class HostWindow : ThemedForm
 
     protected override bool ShowWithoutActivation => DevShots.Dir != null;
     // 개발용 스크린샷
-    internal void Rebuild() => Build();
+    internal void Rebuild() => NoFlicker.Freeze(this, Build);
     /// <summary>다른 배율 모니터로 옮겼을 때: 새 배율로 창 내용을 다시 만든다 (보던 페이지 · 스크롤 유지)</summary>
     protected override bool RebuildsOnDpi => true;
     protected override void OnDpiRebuild(float factor)

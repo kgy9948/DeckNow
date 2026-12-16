@@ -678,7 +678,7 @@ static class ActionDialog
         ["clipboard_text"] = new[] { ("text", "넣을 글자", "") },
         ["open_folder"] = new[] { ("box", "폴더", "inbox / outbox / sounds") },
         ["power"] = new[] { ("action", "동작", "lock · display_off · sleep · hibernate · restart · shutdown · cancel") },
-        ["replay"] = new[] { ("op", "동작", "save · short · toggle"), ("seconds", "초 (short)", "15") },
+        ["replay"] = new[] { ("op", "동작", "save · short · toggle · record(녹화 시작/정지) · record_pause(녹화 일시정지)"), ("seconds", "초 (short)", "15") },
         ["renow_mixer"] = new[] { ("channel", "채널", "desktop · mic · app:discord"), ("delta", "변화량 %", "10 / -10"), ("level", "또는 값 (0~200 %)", ""), ("mute", "또는 음소거", "toggle / on / off") },
         ["command"] = new[] { ("cmd", "명령 (cmd /c)", "DeckNow 창에서 허용해야 동작") },
         ["page"] = new[] { ("page", "페이지 id (비우면 뒤로)", "") },

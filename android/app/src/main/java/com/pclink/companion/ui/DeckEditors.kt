@@ -122,7 +122,7 @@ fun ActionEditor(st: ActionState, pages: List<JSONObject>, onTest: (JSONObject) 
         }
         "power" -> Choice(linkedMapOf("lock" to "잠금", "display_off" to "화면 끄기", "sleep" to "절전", "hibernate" to "최대 절전", "restart" to "다시 시작", "shutdown" to "끄기", "cancel" to "끄기 취소"), st.fields["action"] ?: "lock") { st.fields["action"] = it }
         "replay" -> {
-            Choice(linkedMapOf("save" to "리플레이 저장", "short" to "최근 N초", "toggle" to "버퍼 켜기/끄기"), st.fields["op"] ?: "save") { st.fields["op"] = it }
+            Choice(linkedMapOf("save" to "리플레이 저장", "short" to "최근 N초", "toggle" to "버퍼 켜기/끄기", "record" to "녹화 시작/정지", "record_pause" to "녹화 일시정지"), st.fields["op"] ?: "save") { st.fields["op"] = it }
             if (st.fields["op"] == "short") Field("seconds", "초", "15")
         }
         "macro" -> {

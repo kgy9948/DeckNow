@@ -230,10 +230,18 @@ public sealed class Deck
             case "replay":
             {
                 string op = (string)action["op"] ?? "save";
-                string path = op switch { "short" => "/api/save?seconds=" + ((int?)action["seconds"] ?? 15), "toggle" => "/api/buffer?action=toggle", _ => "/api/save" };
+                string path = op switch
+                {
+                    "short" => "/api/save?seconds=" + ((int?)action["seconds"] ?? 15),
+                    "toggle" => "/api/buffer?action=toggle",
+                    "record" => "/api/record?action=toggle",            // 녹화 시작/정지 (ReNow 1.1.8+)
+                    "record_pause" => "/api/record?action=pausetoggle", // 녹화 일시정지/다시 시작
+                    _ => "/api/save"
+                };
                 var (code, body) = await _replay.Call("POST", path);
+                if (code == 404 && op.StartsWith("record")) throw new InvalidOperationException("ReNow 를 1.1.8 이상으로 업데이트하면 녹화를 쓸 수 있습니다");
                 if (code >= 400) throw new InvalidOperationException("ReNow: " + body);
-                return op == "toggle" ? "리플레이 버퍼 전환" : "리플레이 저장";
+                return op switch { "toggle" => "리플레이 버퍼 전환", "record" => "녹화 시작/정지", "record_pause" => "녹화 일시정지/다시 시작", _ => "리플레이 저장" };
             }
             case "page": return "페이지";   // 페이지 이동은 태블릿에서 처리
             case "delay": await Task.Delay(Math.Clamp((int?)action["ms"] ?? 100, 0, 10000)); return "대기";
