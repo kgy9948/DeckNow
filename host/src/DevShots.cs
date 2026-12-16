@@ -44,6 +44,22 @@ static class DevShots
                 {
                     foreach (var key in PageFilter)
                     {
+                        if (key == "action-multi")
+                        {
+                            // 동작 편집 창 (모달) — 잠시 뒤 캡처하고 닫기
+                            var tm = new System.Windows.Forms.Timer { Interval = 900 };
+                            tm.Tick += (s, e) => { tm.Stop(); var d = Application.OpenForms.Cast<Form>().LastOrDefault(x => x.Modal); if (d != null) { CapturePW(d, $"action_multi_{i}.png"); d.Close(); } };
+                            tm.Start();
+                            ActionDialog.Edit(w, new System.Text.Json.Nodes.JsonObject
+                            {
+                                ["type"] = "launch_multi",
+                                ["apps"] = new System.Text.Json.Nodes.JsonArray(
+                                    new System.Text.Json.Nodes.JsonObject { ["path"] = "discord:" },
+                                    new System.Text.Json.Nodes.JsonObject { ["path"] = @"C:\Program Files\obs-studio\bin\64bit\obs64.exe" },
+                                    new System.Text.Json.Nodes.JsonObject { ["path"] = "chrome.exe", ["args"] = "https://twitch.tv" })
+                            });
+                            continue;
+                        }
                         if (key == "dpi")
                         {
                             // 다른 배율 모니터로 옮기기 (화면 밖: 가장 가까운 모니터의 배율을 받음) → 모니터마다 캡처

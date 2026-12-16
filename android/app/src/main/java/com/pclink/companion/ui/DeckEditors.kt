@@ -109,6 +109,10 @@ fun ActionEditor(st: ActionState, pages: List<JSONObject>, onTest: (JSONObject) 
         "text" -> Field("text", "입력할 글자 (한글 가능)", single = false)
         "key" -> { Field("key", "키", "enter · space · a · f5"); Choice(linkedMapOf("" to "누르고 떼기", "down" to "누르고 있기", "up" to "떼기"), st.fields["state"] ?: "") { st.fields["state"] = it } }
         "launch" -> { Field("path", "프로그램 경로", "notepad.exe · C:\\Program Files\\…\\app.exe"); Field("args", "인수 (선택)") }
+        "launch_multi" -> {
+            Field("apps", "프로그램 목록 (한 줄에 하나)", "discord:\nobs64.exe\nchrome.exe | https://twitch.tv", single = false)
+            Text("버튼을 누르면 모두 한꺼번에 실행됩니다. 인수는 '경로 | 인수' 처럼 | 뒤에 적으세요.", color = TextSub, fontSize = 11.sp)
+        }
         "url" -> Field("url", "주소", "https://… · steam://rungameid/730 · discord://")
         "media" -> Choice(linkedMapOf("playpause" to "재생/일시정지", "next" to "다음", "prev" to "이전", "stop" to "정지", "volup" to "볼륨+", "voldown" to "볼륨-", "mute" to "음소거"), st.fields["action"] ?: "playpause") { st.fields["action"] = it }
         "volume" -> {

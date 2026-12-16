@@ -463,6 +463,7 @@ public sealed class DeckEditor : ThemedForm
             "text" => "글자: " + Trunc((string)a["text"]),
             "key" => "키 " + a["key"],
             "launch" => "실행: " + Path.GetFileName((string)a["path"] ?? ""),
+            "launch_multi" => $"{(a["apps"] as JsonArray)?.Count ?? 0}개 실행: " + Trunc(string.Join(", ", ((a["apps"] as JsonArray) ?? new JsonArray()).Select(x => Path.GetFileNameWithoutExtension((string)x?["path"] ?? "")))),
             "url" => "열기: " + Trunc((string)a["url"]),
             "media" => "미디어 " + a["action"],
             "volume" => a["level"] != null ? "볼륨 " + a["level"] : a["mute"] != null ? "음소거 전환" : "볼륨 " + ((int?)a["delta"] > 0 ? "+" : "") + a["delta"],
@@ -654,7 +655,7 @@ static class ActionDialog
 {
     static readonly (string key, string name)[] Types =
     {
-        ("hotkey","단축키"),("text","글자 입력"),("key","키 하나 (누르기/떼기)"),("launch","프로그램 실행"),("url","웹 주소 열기"),("media","미디어"),
+        ("hotkey","단축키"),("text","글자 입력"),("key","키 하나 (누르기/떼기)"),("launch","프로그램 실행"),("launch_multi","여러 프로그램 한꺼번에 실행"),("url","웹 주소 열기"),("media","미디어"),
         ("volume","볼륨"),("app_volume","앱 볼륨"),("audio_device","출력 장치 바꾸기"),("mic","마이크 켜기/끄기"),("sound","소리 재생 (사운드보드)"),("sound_stop","소리 모두 멈춤"),
         ("obs","OBS"),("power","전원"),("replay","리플레이 (ReNow)"),("renow_mixer","ReNow 녹음 믹서"),("macro","매크로 (여러 단계)"),("clipboard_text","클립보드에 글자 넣기"),("open_folder","받은 파일 폴더 열기"),("command","명령 실행"),("page","페이지 이동 (폰/태블릿)")
     };
@@ -702,11 +703,32 @@ static class ActionDialog
         f.AcceptButton = null; f.CancelButton = cancel;
 
         var boxes = new Dictionary<string, TextBox>();
-        TextBox steps = null;
+        TextBox steps = null, appList = null;
         void Build()
         {
-            body.Controls.Clear(); boxes.Clear(); steps = null;
+            body.Controls.Clear(); boxes.Clear(); steps = null; appList = null;
             string t = Types[type.SelectedIndex].key;
+            if (t == "launch_multi")
+            {
+                body.Controls.Add(new Label { Text = "한 줄에 프로그램 하나. 버튼을 누르면 모두 한꺼번에 실행됩니다.\r\n인수가 있으면 '경로 | 인수' 처럼 | 뒤에 적으세요.", AutoSize = true, MaximumSize = new Size(470, 0) });
+                appList = new TextBox
+                {
+                    Multiline = true, ScrollBars = ScrollBars.Vertical, AcceptsReturn = true, Width = 470, Height = 200, BackColor = Card, ForeColor = Fg, Font = new Font("Consolas", Theme.Pt(9.5f)),
+                    Text = cur != null && (string)cur["type"] == "launch_multi" ? AppsToText(cur["apps"] as JsonArray) : "",
+                    PlaceholderText = "discord:\r\nC:\\Program Files\\OBS\\obs64.exe\r\nchrome.exe | https://twitch.tv"
+                };
+                var browse = new Button { Text = "프로그램 찾아 추가…", FlatStyle = FlatStyle.Flat, AutoSize = true, Margin = new Padding(0, 6, 0, 0) };
+                var box = appList;
+                browse.Click += (s, e) =>
+                {
+                    using var dlg = new OpenFileDialog { Title = "추가할 프로그램", Filter = "프로그램 (*.exe;*.lnk;*.bat;*.cmd)|*.exe;*.lnk;*.bat;*.cmd|모든 파일 (*.*)|*.*", Multiselect = true };
+                    if (dlg.ShowDialog(f) != DialogResult.OK) return;
+                    string add = string.Join("\r\n", dlg.FileNames);
+                    box.Text = box.Text.TrimEnd() + (box.Text.Trim().Length > 0 ? "\r\n" : "") + add;
+                };
+                body.Controls.Add(appList); body.Controls.Add(browse);
+                return;
+            }
             if (t == "macro")
             {
                 body.Controls.Add(new Label { Text = "단계 목록 (JSON 배열). 각 단계는 다른 동작과 같고 {\"type\":\"delay\",\"ms\":200} 으로 기다립니다.", AutoSize = true, MaximumSize = new Size(470, 0) });
@@ -733,6 +755,24 @@ static class ActionDialog
             error = null;
             string t = Types[type.SelectedIndex].key;
             var a = new JsonObject { ["type"] = t };
+            if (t == "launch_multi")
+            {
+                var arr = new JsonArray();
+                foreach (var raw in appList.Text.Split('\n'))
+                {
+                    string line = raw.Trim();
+                    if (line.Length == 0) continue;
+                    int bar = line.IndexOf('|');
+                    string p = (bar < 0 ? line : line[..bar]).Trim().Trim('"'), args = bar < 0 ? "" : line[(bar + 1)..].Trim();
+                    if (p.Length == 0) continue;
+                    var o = new JsonObject { ["path"] = p };
+                    if (args.Length > 0) o["args"] = args;
+                    arr.Add(o);
+                }
+                if (arr.Count == 0) { error = "실행할 프로그램을 한 줄에 하나씩 적으세요"; return null; }
+                a["apps"] = arr;
+                return a;
+            }
             if (t == "macro")
             {
                 try { a["steps"] = JsonNode.Parse(steps.Text) as JsonArray ?? throw new FormatException("배열이 아닙니다"); }
@@ -749,6 +789,8 @@ static class ActionDialog
             return a;
         }
 
+        static string AppsToText(JsonArray apps) => string.Join("\r\n", (apps ?? new JsonArray()).Select(x =>
+            (string)x?["path"] + (string.IsNullOrEmpty((string)x?["args"]) ? "" : " | " + (string)x["args"])));
         type.SelectedIndexChanged += (s, e) => Build();
         type.SelectedIndex = Math.Max(0, Array.FindIndex(Types, t => t.key == ((string)cur?["type"] ?? "hotkey")));
         test.Click += async (s, e) =>

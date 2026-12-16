@@ -79,7 +79,7 @@ val DeckColors = listOf(
 )
 
 val ActionTypes = linkedMapOf(
-    "hotkey" to "단축키", "text" to "글자 입력", "key" to "키 하나", "launch" to "프로그램 실행", "url" to "웹 주소", "media" to "미디어",
+    "hotkey" to "단축키", "text" to "글자 입력", "key" to "키 하나", "launch" to "프로그램 실행", "launch_multi" to "여러 프로그램", "url" to "웹 주소", "media" to "미디어",
     "volume" to "볼륨", "power" to "전원", "replay" to "ReNow 리플레이", "renow_mixer" to "ReNow 믹서", "macro" to "매크로", "command" to "명령 실행", "page" to "페이지 이동"
 )
 
@@ -129,7 +129,8 @@ object DeckImages {
 class ActionState(init: JSONObject?) {
     var type by mutableStateOf(init?.optString("type")?.ifBlank { null } ?: "hotkey")
     val fields = mutableStateMapOf<String, String>().apply {
-        init?.keys()?.forEach { k -> if (k != "type" && k != "steps") put(k, init.opt(k).toString()) }
+        init?.keys()?.forEach { k -> if (k != "type" && k != "steps" && k != "apps") put(k, init.opt(k).toString()) }
+        init?.optJSONArray("apps")?.let { put("apps", appsToText(it)) }
         if (init?.optString("type") == "volume" || init?.optString("type") == "renow_mixer") put("mode", if (init.has("level")) "level" else if (init.has("mute")) "mute" else "delta")
     }
     var steps by mutableStateOf(
@@ -146,6 +147,7 @@ class ActionState(init: JSONObject?) {
             "text" -> a.put("text", fields["text"] ?: "")
             "key" -> { if (f("key").isEmpty()) return null to "키를 적으세요"; a.put("key", f("key")); if (f("state") == "down" || f("state") == "up") a.put("state", f("state")) }
             "launch" -> { if (f("path").isEmpty()) return null to "프로그램 경로를 적으세요"; a.put("path", f("path")); if (f("args").isNotEmpty()) a.put("args", f("args")) }
+            "launch_multi" -> { val arr = textToApps(fields["apps"].orEmpty()); if (arr.length() == 0) return null to "실행할 프로그램을 한 줄에 하나씩 적으세요"; a.put("apps", arr) }
             "url" -> { if (f("url").isEmpty()) return null to "주소를 적으세요"; a.put("url", f("url")) }
             "media" -> a.put("action", f("action").ifEmpty { "playpause" })
             "volume" -> when (f("mode").ifEmpty { "delta" }) {
@@ -178,6 +180,7 @@ fun actionSummary(a: JSONObject?): String {
         "text" -> "글자: ${a.optString("text").take(16)}"
         "key" -> "키 ${a.optString("key")}"
         "launch" -> "실행: ${a.optString("path").substringAfterLast('\\').take(20)}"
+        "launch_multi" -> "${a.optJSONArray("apps")?.length() ?: 0}개 실행: " + (a.optJSONArray("apps")?.objects()?.joinToString(", ") { it.optString("path").substringAfterLast('\\').substringBeforeLast('.') } ?: "").take(24)
         "url" -> "열기: ${a.optString("url").take(24)}"
         "media" -> "미디어 ${a.optString("action")}"
         "volume" -> if (a.has("level")) "볼륨 ${a.optInt("level")}" else if (a.has("mute")) "음소거 전환" else "볼륨 ${if (a.optInt("delta") > 0) "+" else ""}${a.optInt("delta")}"
@@ -188,5 +191,14 @@ fun actionSummary(a: JSONObject?): String {
         "renow_mixer" -> "ReNow ${a.optString("channel")} " + if (a.has("level")) "${a.optInt("level")}%" else if (a.has("delta")) "${a.optInt("delta")}" else "음소거 전환"
         "page" -> "페이지 이동"
         else -> a.optString("type")
+    }
+}
+
+/** 여러 프로그램 목록 ↔ 편집 글자 (한 줄에 하나, '경로 | 인수') */
+fun appsToText(apps: JSONArray): String = apps.objects().joinToString("\n") { o -> o.optString("path") + (o.optString("args").takeIf { it.isNotEmpty() }?.let { " | $it" } ?: "") }
+fun textToApps(text: String): JSONArray = JSONArray().apply {
+    text.lines().map { it.trim() }.filter { it.isNotEmpty() }.forEach { line ->
+        val path = line.substringBefore('|').trim().trim('"'); val args = if ('|' in line) line.substringAfter('|').trim() else ""
+        if (path.isNotEmpty()) put(JSONObject().put("path", path).apply { if (args.isNotEmpty()) put("args", args) })
     }
 }

@@ -192,6 +192,23 @@ public sealed class Deck
                 Process.Start(new ProcessStartInfo(path, (string)action["args"] ?? "") { UseShellExecute = true, WorkingDirectory = (string)action["cwd"] ?? "" });
                 return "실행: " + Path.GetFileName(path);
             }
+            case "launch_multi":
+            {
+                // 여러 프로그램을 한꺼번에 실행. 하나가 실패해도 나머지는 그대로 실행한다.
+                var apps = (action["apps"]?.AsArray() ?? new JsonArray()).Where(x => !string.IsNullOrWhiteSpace((string)x?["path"])).ToList();
+                if (apps.Count == 0) throw new ArgumentException("실행할 프로그램이 없습니다");
+                var jobs = apps.Select(app => Task.Run(() =>
+                {
+                    string p = Environment.ExpandEnvironmentVariables(((string)app["path"]).Trim());
+                    try { Process.Start(new ProcessStartInfo(p, (string)app["args"] ?? "") { UseShellExecute = true, WorkingDirectory = (string)app["cwd"] ?? "" }); return (name: Path.GetFileName(p), err: (string)null); }
+                    catch (Exception ex) { return (name: Path.GetFileName(p), err: ex is System.ComponentModel.Win32Exception w ? new System.ComponentModel.Win32Exception(w.NativeErrorCode).Message : ex.Message); }
+                })).ToArray();
+                var res = await Task.WhenAll(jobs);
+                var bad = res.Where(r => r.err != null).ToList();
+                if (bad.Count == res.Length) throw new InvalidOperationException("실행 실패: " + string.Join(", ", bad.Select(r => r.name + " (" + r.err + ")")));
+                string msg = $"{res.Length - bad.Count}개 실행: " + string.Join(", ", res.Where(r => r.err == null).Select(r => r.name));
+                return bad.Count == 0 ? msg : msg + " · 실패: " + string.Join(", ", bad.Select(r => r.name));
+            }
             case "url":
             {
                 string url = (string)action["url"] ?? "";
