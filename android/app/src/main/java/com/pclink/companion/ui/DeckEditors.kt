@@ -108,10 +108,16 @@ fun ActionEditor(st: ActionState, pages: List<JSONObject>, onTest: (JSONObject) 
         }
         "text" -> Field("text", "입력할 글자 (한글 가능)", single = false)
         "key" -> { Field("key", "키", "enter · space · a · f5"); Choice(linkedMapOf("" to "누르고 떼기", "down" to "누르고 있기", "up" to "떼기"), st.fields["state"] ?: "") { st.fields["state"] = it } }
-        "launch" -> { Field("path", "프로그램 경로", "notepad.exe · C:\\Program Files\\…\\app.exe"); Field("args", "인수 (선택)") }
+        "launch" -> {
+            LaunchPicker(st, multi = false)
+            Field("path", "프로그램 경로", "예: notepad.exe · C:\\Program Files\\OBS\\obs64.exe · discord:"); Field("args", "인수 (선택)", "예: --profile \"Game 1\""); Field("cwd", "작업 폴더 (선택)", "예: C:\\Games")
+            if (launchFrom(st) == "path") LaunchExamples(multi = false)
+        }
         "launch_multi" -> {
-            Field("apps", "프로그램 목록 (한 줄에 하나)", "discord:\nobs64.exe\nchrome.exe | https://twitch.tv", single = false)
+            LaunchPicker(st, multi = true)
+            Field("apps", "프로그램 목록 (한 줄에 하나)", "위 목록에서 고르거나 한 줄에 하나씩 경로", single = false)
             Text("버튼을 누르면 모두 한꺼번에 실행됩니다. 인수는 '경로 | 인수' 처럼 | 뒤에 적으세요.", color = TextSub, fontSize = 11.sp)
+            if (launchFrom(st) == "path") LaunchExamples(multi = true)
         }
         "url" -> Field("url", "주소", "https://… · steam://rungameid/730 · discord://")
         "media" -> Choice(linkedMapOf("playpause" to "재생/일시정지", "next" to "다음", "prev" to "이전", "stop" to "정지", "volup" to "볼륨+", "voldown" to "볼륨-", "mute" to "음소거"), st.fields["action"] ?: "playpause") { st.fields["action"] = it }
@@ -529,4 +535,75 @@ fun PageSettingsDialog(d: JSONObject, page: JSONObject, onDismiss: () -> Unit, o
         title = { Text("'${page.optString("name")}' 삭제") },
         text = { Text("이 페이지와 버튼 ${page.optJSONArray("buttons")?.length() ?: 0}개를 지웁니다. 되돌릴 수 없습니다.") }
     )
+}
+
+private fun launchFrom(st: ActionState) = st.fields["from"]?.ifEmpty { null }
+    ?: if (st.fields["path"].isNullOrEmpty() && st.fields["apps"].isNullOrEmpty()) "installed" else "path"
+
+/** 프로그램 실행: '설치된 프로그램(PC)에서 고르기' / '직접 경로 입력' */
+@Composable
+private fun LaunchPicker(st: ActionState, multi: Boolean) {
+    val from = launchFrom(st)
+    LaunchedEffect(Unit) { if (st.fields["from"].isNullOrEmpty()) st.fields["from"] = from }
+    Choice(linkedMapOf("installed" to "설치된 프로그램에서 고르기", "path" to "직접 경로 입력"), from) { st.fields["from"] = it }
+    Spacer(Modifier.height(6.dp))
+    if (from != "installed") return
+    var all by remember { mutableStateOf<List<Triple<String, String, Boolean>>?>(null) }
+    var err by remember { mutableStateOf<String?>(null) }
+    var q by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) {
+        try {
+            val a = PcClient.getArray("/api/deck/installed-apps")
+            all = (0 until a.length()).map { val o = a.getJSONObject(it); Triple(o.optString("name"), o.optString("path"), o.optBoolean("store")) }
+        } catch (e: Exception) { err = "PC 의 프로그램 목록을 못 불러왔습니다 (DeckNow PC 1.0.10 이상 필요). '직접 경로 입력'을 쓰세요." }
+    }
+    OutlinedTextField(q, { q = it }, label = { Text("검색") }, placeholder = { Text("예: obs, 디스코드, 계산기") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+    val list = all
+    when {
+        err != null -> Text(err!!, color = TextSub, fontSize = 12.sp)
+        list == null -> Text("PC 의 설치된 프로그램을 불러오는 중…", color = TextSub, fontSize = 12.sp)
+        else -> Column(Modifier.fillMaxWidth().heightIn(max = 220.dp).verticalScroll(rememberScrollState()).padding(vertical = 4.dp)) {
+            list.filter { q.isBlank() || it.first.contains(q, true) || it.second.contains(q, true) }.take(200).forEach { (name, path, store) ->
+                val picked = if (multi) st.fields["apps"].orEmpty().lines().any { it.substringBefore('|').trim().equals(path, true) } else st.fields["path"] == path
+                Row(Modifier.fillMaxWidth().clickable {
+                    if (multi) {
+                        val cur = st.fields["apps"].orEmpty().trimEnd()
+                        if (!picked) st.fields["apps"] = if (cur.isEmpty()) path else "$cur\n$path"
+                        else st.fields["apps"] = cur.lines().filterNot { it.substringBefore('|').trim().equals(path, true) }.joinToString("\n")
+                    } else { st.fields["path"] = path; st.fields["name"] = name; st.fields["namefor"] = path }
+                }.padding(vertical = 8.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(if (picked) Icons.Filled.CheckCircle else Icons.Filled.Apps, null, tint = if (picked) MaterialTheme.colorScheme.primary else TextSub, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Text(name + if (store) "  (스토어 앱)" else "", fontSize = 14.sp)
+                }
+            }
+        }
+    }
+    Text(if (multi) "누를 때마다 목록에 넣고 빼집니다. 인수는 아래 목록에서 '경로 | 인수' 로." else "고르면 아래 '프로그램 경로'에 들어갑니다. 스토어 앱은 인수를 받지 않습니다.", color = TextSub, fontSize = 11.sp)
+    Spacer(Modifier.height(6.dp))
+}
+
+@Composable
+private fun LaunchExamples(multi: Boolean) {
+    Text("문법 예시", color = TextSub, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+    val ex = if (multi) listOf(
+        "C:\\Program Files\\obs-studio\\bin\\64bit\\obs64.exe | --startreplaybuffer" to "",
+        "chrome.exe | https://twitch.tv" to "",
+        "%LOCALAPPDATA%\\Discord\\Update.exe | --processStart Discord.exe" to "",
+        "steam://rungameid/730" to "",
+        "# memo" to "# 으로 시작하는 줄은 메모 (실행하지 않음)"
+    ) else listOf(
+        "notepad.exe" to "Windows 에 있는 프로그램 이름",
+        "C:\\Program Files\\OBS\\obs64.exe" to "전체 경로 (따옴표 없이)",
+        "%LOCALAPPDATA%\\Discord\\Update.exe" to "환경 변수",
+        "C:\\Tools\\start.bat · game.lnk" to "배치 파일 · 바로 가기",
+        "discord: · steam://rungameid/730" to "앱 주소",
+        "shell:AppsFolder\\<AppID>" to "스토어 앱 (목록에서 고르면 자동)"
+    )
+    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(8.dp)).padding(10.dp)) {
+        ex.forEach { (code, what) ->
+            Text(code, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, fontSize = 12.sp)
+            if (what.isNotEmpty()) Text(what, color = TextSub, fontSize = 11.sp, modifier = Modifier.padding(bottom = 4.dp))
+        }
+    }
 }

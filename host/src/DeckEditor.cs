@@ -462,8 +462,8 @@ public sealed class DeckEditor : ThemedForm
             "hotkey" => "단축키 " + a["keys"],
             "text" => "글자: " + Trunc((string)a["text"]),
             "key" => "키 " + a["key"],
-            "launch" => "실행: " + Path.GetFileName((string)a["path"] ?? ""),
-            "launch_multi" => $"{(a["apps"] as JsonArray)?.Count ?? 0}개 실행: " + Trunc(string.Join(", ", ((a["apps"] as JsonArray) ?? new JsonArray()).Select(x => Path.GetFileNameWithoutExtension((string)x?["path"] ?? "")))),
+            "launch" => "실행: " + ((string)a["name"] ?? Path.GetFileName((string)a["path"] ?? "")),
+            "launch_multi" => $"{(a["apps"] as JsonArray)?.Count ?? 0}개 실행: " + Trunc(string.Join(", ", ((a["apps"] as JsonArray) ?? new JsonArray()).Select(x => (string)x?["name"] ?? Path.GetFileNameWithoutExtension((string)x?["path"] ?? "")))),
             "url" => "열기: " + Trunc((string)a["url"]),
             "media" => "미디어 " + a["action"],
             "volume" => a["level"] != null ? "볼륨 " + a["level"] : a["mute"] != null ? "음소거 전환" : "볼륨 " + ((int?)a["delta"] > 0 ? "+" : "") + a["delta"],
@@ -665,7 +665,7 @@ static class ActionDialog
         ["hotkey"] = new[] { ("keys", "키 조합", "ctrl+shift+esc · win+d · alt+tab · f12") },
         ["text"] = new[] { ("text", "입력할 글자", "한글 가능") },
         ["key"] = new[] { ("key", "키", "enter · space · a · f5"), ("state", "상태 (비우면 누르고 떼기)", "down / up") },
-        ["launch"] = new[] { ("path", "프로그램 경로", @"notepad.exe · C:\...\app.exe"), ("args", "인수 (선택)", ""), ("cwd", "작업 폴더 (선택)", "") },
+        ["launch"] = new[] { ("path", "프로그램 경로", @"예: notepad.exe · C:\Program Files\OBS\obs64.exe · discord:"), ("args", "인수 (선택)", ""), ("cwd", "작업 폴더 (선택)", "") },
         ["url"] = new[] { ("url", "주소", "https://… · steam://rungameid/730") },
         ["media"] = new[] { ("action", "동작", "playpause · next · prev · stop · volup · voldown · mute") },
         ["volume"] = new[] { ("delta", "변화량 (예: 10, -10)", ""), ("level", "또는 값 (0~100)", ""), ("mute", "또는 음소거", "toggle / on / off") },
@@ -688,7 +688,7 @@ static class ActionDialog
     public static JsonObject Edit(IWin32Window owner, JsonObject cur)
     {
         var Bg = T.Cur.Window; var Card = TCard.CardFill; var Fg = T.Cur.Text;
-        using var f = new ThemedForm { ShowMinMax = false, Text = "동작 편집", Size = new Size(540, 520), StartPosition = FormStartPosition.CenterParent, BackColor = Bg, ForeColor = Fg, Font = new Font(Theme.UiFamily(), Theme.Pt(9.5f)), MinimizeBox = false, MaximizeBox = false };
+        using var f = new ThemedForm { ShowMinMax = false, Text = "동작 편집", Size = new Size(540, 600), StartPosition = FormStartPosition.CenterParent, BackColor = Bg, ForeColor = Fg, Font = new Font(Theme.UiFamily(), Theme.Pt(9.5f)), MinimizeBox = false, MaximizeBox = false };
         var type = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Top, BackColor = Card, ForeColor = Fg };
         foreach (var t in Types) type.Items.Add(t.name);
         var body = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Padding = new Padding(0, 8, 0, 0) };
@@ -710,23 +710,17 @@ static class ActionDialog
             string t = Types[type.SelectedIndex].key;
             if (t == "launch_multi")
             {
-                body.Controls.Add(new Label { Text = "한 줄에 프로그램 하나. 버튼을 누르면 모두 한꺼번에 실행됩니다.\r\n인수가 있으면 '경로 | 인수' 처럼 | 뒤에 적으세요.", AutoSize = true, MaximumSize = new Size(470, 0) });
+                LaunchModeRow(true);
+                body.Controls.Add(new Label { Text = "한 줄에 프로그램 하나. 버튼을 누르면 모두 한꺼번에 실행됩니다.", AutoSize = true, MaximumSize = new Size(470, 0), Margin = new Padding(0, 8, 0, 2) });
                 appList = new TextBox
                 {
-                    Multiline = true, ScrollBars = ScrollBars.Vertical, AcceptsReturn = true, Width = 470, Height = 200, BackColor = Card, ForeColor = Fg, Font = new Font("Consolas", Theme.Pt(9.5f)),
+                    Multiline = true, ScrollBars = ScrollBars.Vertical, AcceptsReturn = true, Width = 470, Height = 120, BackColor = Card, ForeColor = Fg, Font = new Font("Consolas", Theme.Pt(9.5f)),
                     Text = cur != null && (string)cur["type"] == "launch_multi" ? AppsToText(cur["apps"] as JsonArray) : "",
-                    PlaceholderText = "discord:\r\nC:\\Program Files\\OBS\\obs64.exe\r\nchrome.exe | https://twitch.tv"
+                    PlaceholderText = "위 목록에서 고르거나, 한 줄에 하나씩 경로를 적으세요"
                 };
-                var browse = new Button { Text = "프로그램 찾아 추가…", FlatStyle = FlatStyle.Flat, AutoSize = true, Margin = new Padding(0, 6, 0, 0) };
-                var box = appList;
-                browse.Click += (s, e) =>
-                {
-                    using var dlg = new OpenFileDialog { Title = "추가할 프로그램", Filter = "프로그램 (*.exe;*.lnk;*.bat;*.cmd)|*.exe;*.lnk;*.bat;*.cmd|모든 파일 (*.*)|*.*", Multiselect = true };
-                    if (dlg.ShowDialog(f) != DialogResult.OK) return;
-                    string add = string.Join("\r\n", dlg.FileNames);
-                    box.Text = box.Text.TrimEnd() + (box.Text.Trim().Length > 0 ? "\r\n" : "") + add;
-                };
-                body.Controls.Add(appList); body.Controls.Add(browse);
+                body.Controls.Add(appList);
+                DirectPanel(true);
+                ApplyLaunchMode();
                 return;
             }
             if (t == "macro")
@@ -741,13 +735,121 @@ static class ActionDialog
                 body.Controls.Add(steps);
                 return;
             }
+            if (t == "launch") LaunchModeRow(false);
             foreach (var (key, label, hint) in Fields.GetValueOrDefault(t, Array.Empty<(string, string, string)>()))
             {
                 body.Controls.Add(new Label { Text = label, AutoSize = true, ForeColor = T.Cur.SubText, Margin = new Padding(0, 6, 0, 2) });
                 var tb = new TextBox { Width = 470, BackColor = Card, ForeColor = Fg, BorderStyle = BorderStyle.FixedSingle, PlaceholderText = hint, Text = cur != null && (string)cur["type"] == t ? cur[key]?.ToString() ?? "" : "" };
                 boxes[key] = tb; body.Controls.Add(tb);
             }
+            if (t == "launch") { DirectPanel(false); ApplyLaunchMode(); }
             if (t == "command") body.Controls.Add(new Label { Text = "주의: 아무 명령이나 실행됩니다. DeckNow 창의 '명령 실행 허용'이 켜져 있어야 합니다.", AutoSize = true, ForeColor = Color.Orange, MaximumSize = new Size(470, 0) });
+        }
+
+        // ── 프로그램 실행: '설치된 프로그램에서 고르기' / '직접 경로 입력' ──
+        string launchMode = cur != null && ((string)cur["type"] == "launch" || (string)cur["type"] == "launch_multi")
+            ? ((string)cur["from"] == "installed" ? "installed" : "path") : "installed";
+        Control pickPanel = null, directPanel = null;
+        void ApplyLaunchMode()
+        {
+            if (pickPanel != null) pickPanel.Visible = launchMode == "installed";
+            if (directPanel != null) directPanel.Visible = launchMode != "installed";
+        }
+        void LaunchModeRow(bool multi)
+        {
+            var row = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = new Padding(0, 0, 0, 4) };
+            var rbApps = new RadioButton { Text = "설치된 프로그램에서 고르기", AutoSize = true, Checked = launchMode == "installed" };
+            var rbPath = new RadioButton { Text = "직접 경로 입력", AutoSize = true, Checked = launchMode != "installed", Margin = new Padding(16, 3, 3, 3) };
+            rbApps.CheckedChanged += (s, e) => { if (rbApps.Checked) { launchMode = "installed"; ApplyLaunchMode(); } };
+            rbPath.CheckedChanged += (s, e) => { if (rbPath.Checked) { launchMode = "path"; ApplyLaunchMode(); } };
+            row.Controls.Add(rbApps); row.Controls.Add(rbPath);
+            body.Controls.Add(row);
+
+            var panel = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false, Margin = new Padding(0) };
+            var search = new TextBox { Width = 470, BackColor = Card, ForeColor = Fg, BorderStyle = BorderStyle.FixedSingle, PlaceholderText = "검색 (예: obs, 디스코드, 계산기)" };
+            var list = new ListBox { Width = 470, Height = 150, BackColor = Card, ForeColor = Fg, BorderStyle = BorderStyle.FixedSingle, IntegralHeight = false, SelectionMode = multi ? SelectionMode.MultiExtended : SelectionMode.One };
+            var info = new Label { AutoSize = true, ForeColor = T.Cur.SubText, Text = "설치된 프로그램을 불러오는 중…", MaximumSize = new Size(470, 0) };
+            panel.Controls.Add(search); panel.Controls.Add(list);
+            List<InstalledApps.App> all = new();
+            void Fill()
+            {
+                string q = search.Text.Trim();
+                list.BeginUpdate(); list.Items.Clear();
+                foreach (var a in all.Where(a => q.Length == 0 || a.Name.Contains(q, StringComparison.OrdinalIgnoreCase) || a.Path.Contains(q, StringComparison.OrdinalIgnoreCase))) list.Items.Add(a);
+                list.EndUpdate();
+            }
+            search.TextChanged += (s, e) => Fill();
+            if (multi)
+            {
+                var add = new Button { Text = "선택한 프로그램 넣기 ↓", FlatStyle = FlatStyle.Flat, AutoSize = true, Margin = new Padding(0, 6, 0, 0) };
+                void AddSel()
+                {
+                    var lines = list.SelectedItems.Cast<InstalledApps.App>().Select(a => a.Path).ToList();
+                    if (lines.Count == 0 || appList == null) return;
+                    appList.Text = appList.Text.TrimEnd() + (appList.Text.Trim().Length > 0 ? "\r\n" : "") + string.Join("\r\n", lines);
+                    list.ClearSelected();
+                }
+                add.Click += (s, e) => AddSel();
+                list.DoubleClick += (s, e) => AddSel();
+                panel.Controls.Add(add);
+                info.Text = "Ctrl · Shift 로 여러 개를 고른 뒤 '넣기' (두 번 눌러도 들어갑니다). 경로 뒤에 | 를 붙여 인수를 줄 수 있습니다.";
+            }
+            else
+            {
+                list.SelectedIndexChanged += (s, e) =>
+                {
+                    if (list.SelectedItem is InstalledApps.App a && boxes.TryGetValue("path", out var pb)) pb.Text = a.Path;
+                };
+            }
+            panel.Controls.Add(info);
+            body.Controls.Add(panel);
+            pickPanel = panel;
+            string doneText = multi ? info.Text : "고르면 아래 '프로그램 경로'에 들어갑니다. 스토어 앱은 인수를 받지 않습니다.";
+            info.Text = "설치된 프로그램을 불러오는 중…";
+            void Loaded(Task<List<InstalledApps.App>> t2)
+            {
+                if (list.IsDisposed) return;
+                if (t2.IsFaulted) { info.Text = "목록을 불러오지 못했습니다. '직접 경로 입력'을 쓰세요."; return; }
+                all = t2.Result; Fill(); info.Text = $"{all.Count}개 · " + doneText;
+            }
+            var load = InstalledApps.LoadAsync();
+            if (load.IsCompleted) Loaded(load);   // 두 번째부터는 바로 (창 핸들이 아직 없어도)
+            else load.ContinueWith(Loaded, TaskScheduler.FromCurrentSynchronizationContext());
+        }
+        void DirectPanel(bool multi)
+        {
+            var panel = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false, Margin = new Padding(0) };
+            var browse = new Button { Text = multi ? "프로그램 찾아 추가…" : "찾아보기…", FlatStyle = FlatStyle.Flat, AutoSize = true, Margin = new Padding(0, 6, 0, 0) };
+            browse.Click += (s, e) =>
+            {
+                using var dlg = new OpenFileDialog { Title = multi ? "추가할 프로그램" : "실행할 프로그램", Filter = "프로그램 (*.exe;*.lnk;*.bat;*.cmd)|*.exe;*.lnk;*.bat;*.cmd|모든 파일 (*.*)|*.*", Multiselect = multi };
+                if (dlg.ShowDialog(f) != DialogResult.OK) return;
+                if (multi && appList != null) appList.Text = appList.Text.TrimEnd() + (appList.Text.Trim().Length > 0 ? "\r\n" : "") + string.Join("\r\n", dlg.FileNames);
+                else if (boxes.TryGetValue("path", out var pb)) pb.Text = dlg.FileName;
+            };
+            panel.Controls.Add(browse);
+            panel.Controls.Add(new Label { Text = "문법 예시", AutoSize = true, ForeColor = T.Cur.SubText, Margin = new Padding(0, 10, 0, 2) });
+            static string Ex(params (string code, string what)[] rows) => string.Join("\r\n", rows.Select(r => r.what == null ? r.code : r.code.PadRight(40) + "  " + r.what));
+            string ex = multi
+                ? Ex((@"C:\Program Files\obs-studio\bin\64bit\obs64.exe | --startreplaybuffer", null),
+                     ("chrome.exe | https://twitch.tv", null),
+                     (@"%LOCALAPPDATA%\Discord\Update.exe | --processStart Discord.exe", null),
+                     ("steam://rungameid/730", null),
+                     (@"shell:AppsFolder\Microsoft.WindowsCalculator_8wekyb3d8bbwe!App", null),
+                     ("# memo", "# 으로 시작하는 줄은 메모 (실행하지 않음)"))
+                : Ex(("notepad.exe", "Windows 에 있는 프로그램 이름"),
+                     (@"C:\Program Files\OBS\obs64.exe", "전체 경로 (따옴표 없이)"),
+                     (@"%LOCALAPPDATA%\Discord\Update.exe", "환경 변수"),
+                     (@"C:\Tools\start.bat  /  game.lnk", "배치 파일 / 바로 가기"),
+                     ("discord:  /  steam://rungameid/730", "앱 주소"),
+                     (@"shell:AppsFolder\<AppID>", "스토어 앱 (목록에서 고르면 자동)"),
+                     ("--profile \"Game 1\"", "인수 칸 예시"),
+                     (@"C:\Games", "작업 폴더 칸 예시"));
+            var exBox = new TextBox { Text = ex, Multiline = true, ReadOnly = true, Width = 470, Height = multi ? 122 : 150, BorderStyle = BorderStyle.FixedSingle, BackColor = Card, ForeColor = T.Cur.SubText, Font = new Font("Consolas", Theme.Pt(8.5f)), ScrollBars = ScrollBars.Horizontal, WordWrap = false };
+            panel.Controls.Add(exBox);
+            if (multi) panel.Controls.Add(new Label { Text = "인수는 '경로 | 인수' 처럼 | 뒤에. 경로에 띄어쓰기가 있어도 따옴표는 필요 없습니다.", AutoSize = true, ForeColor = T.Cur.SubText, MaximumSize = new Size(470, 0) });
+            body.Controls.Add(panel);
+            directPanel = panel;
         }
 
         JsonObject Result(out string error)
@@ -761,16 +863,18 @@ static class ActionDialog
                 foreach (var raw in appList.Text.Split('\n'))
                 {
                     string line = raw.Trim();
-                    if (line.Length == 0) continue;
+                    if (line.Length == 0 || line.StartsWith('#')) continue;
                     int bar = line.IndexOf('|');
                     string p = (bar < 0 ? line : line[..bar]).Trim().Trim('"'), args = bar < 0 ? "" : line[(bar + 1)..].Trim();
                     if (p.Length == 0) continue;
                     var o = new JsonObject { ["path"] = p };
                     if (args.Length > 0) o["args"] = args;
+                    if (InstalledApps.NameOf(p) is string nm) o["name"] = nm;
                     arr.Add(o);
                 }
                 if (arr.Count == 0) { error = "실행할 프로그램을 한 줄에 하나씩 적으세요"; return null; }
                 a["apps"] = arr;
+                a["from"] = launchMode;
                 return a;
             }
             if (t == "macro")
@@ -785,6 +889,11 @@ static class ActionDialog
                 if (v.Length == 0) continue;
                 if (IntFields.Contains(k)) { if (int.TryParse(v, out int n)) a[k] = n; else { error = k + " 는 숫자여야 합니다"; return null; } }
                 else a[k] = k == "text" ? tb.Text : v;
+            }
+            if (t == "launch")
+            {
+                a["from"] = launchMode;
+                if (InstalledApps.NameOf((string)a["path"] ?? "") is string nm) a["name"] = nm;
             }
             return a;
         }

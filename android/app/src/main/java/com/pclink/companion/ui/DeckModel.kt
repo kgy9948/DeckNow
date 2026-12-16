@@ -131,6 +131,7 @@ class ActionState(init: JSONObject?) {
     val fields = mutableStateMapOf<String, String>().apply {
         init?.keys()?.forEach { k -> if (k != "type" && k != "steps" && k != "apps") put(k, init.opt(k).toString()) }
         init?.optJSONArray("apps")?.let { put("apps", appsToText(it)) }
+        if (init?.has("name") == true) put("namefor", init.optString("path"))
         if (init?.optString("type") == "volume" || init?.optString("type") == "renow_mixer") put("mode", if (init.has("level")) "level" else if (init.has("mute")) "mute" else "delta")
     }
     var steps by mutableStateOf(
@@ -146,8 +147,12 @@ class ActionState(init: JSONObject?) {
             "hotkey" -> { if (f("keys").isEmpty()) return null to "키 조합을 적으세요"; a.put("keys", f("keys")) }
             "text" -> a.put("text", fields["text"] ?: "")
             "key" -> { if (f("key").isEmpty()) return null to "키를 적으세요"; a.put("key", f("key")); if (f("state") == "down" || f("state") == "up") a.put("state", f("state")) }
-            "launch" -> { if (f("path").isEmpty()) return null to "프로그램 경로를 적으세요"; a.put("path", f("path")); if (f("args").isNotEmpty()) a.put("args", f("args")) }
-            "launch_multi" -> { val arr = textToApps(fields["apps"].orEmpty()); if (arr.length() == 0) return null to "실행할 프로그램을 한 줄에 하나씩 적으세요"; a.put("apps", arr) }
+            "launch" -> {
+                if (f("path").isEmpty()) return null to "프로그램 경로를 적으세요"; a.put("path", f("path"))
+                if (f("args").isNotEmpty()) a.put("args", f("args")); if (f("cwd").isNotEmpty()) a.put("cwd", f("cwd"))
+                a.put("from", f("from").ifEmpty { "path" }); if (f("name").isNotEmpty() && f("namefor") == f("path")) a.put("name", f("name"))
+            }
+            "launch_multi" -> { val arr = textToApps(fields["apps"].orEmpty()); if (arr.length() == 0) return null to "실행할 프로그램을 한 줄에 하나씩 적으세요"; a.put("apps", arr); a.put("from", f("from").ifEmpty { "path" }) }
             "url" -> { if (f("url").isEmpty()) return null to "주소를 적으세요"; a.put("url", f("url")) }
             "media" -> a.put("action", f("action").ifEmpty { "playpause" })
             "volume" -> when (f("mode").ifEmpty { "delta" }) {
@@ -179,7 +184,7 @@ fun actionSummary(a: JSONObject?): String {
         "hotkey" -> "단축키 ${a.optString("keys")}"
         "text" -> "글자: ${a.optString("text").take(16)}"
         "key" -> "키 ${a.optString("key")}"
-        "launch" -> "실행: ${a.optString("path").substringAfterLast('\\').take(20)}"
+        "launch" -> "실행: ${a.optString("name").ifEmpty { a.optString("path").substringAfterLast('\\') }.take(20)}"
         "launch_multi" -> "${a.optJSONArray("apps")?.length() ?: 0}개 실행: " + (a.optJSONArray("apps")?.objects()?.joinToString(", ") { it.optString("path").substringAfterLast('\\').substringBeforeLast('.') } ?: "").take(24)
         "url" -> "열기: ${a.optString("url").take(24)}"
         "media" -> "미디어 ${a.optString("action")}"
@@ -197,7 +202,7 @@ fun actionSummary(a: JSONObject?): String {
 /** 여러 프로그램 목록 ↔ 편집 글자 (한 줄에 하나, '경로 | 인수') */
 fun appsToText(apps: JSONArray): String = apps.objects().joinToString("\n") { o -> o.optString("path") + (o.optString("args").takeIf { it.isNotEmpty() }?.let { " | $it" } ?: "") }
 fun textToApps(text: String): JSONArray = JSONArray().apply {
-    text.lines().map { it.trim() }.filter { it.isNotEmpty() }.forEach { line ->
+    text.lines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }.forEach { line ->
         val path = line.substringBefore('|').trim().trim('"'); val args = if ('|' in line) line.substringAfter('|').trim() else ""
         if (path.isNotEmpty()) put(JSONObject().put("path", path).apply { if (args.isNotEmpty()) put("args", args) })
     }

@@ -190,7 +190,7 @@ public sealed class Deck
             {
                 string path = Environment.ExpandEnvironmentVariables((string)action["path"] ?? "");
                 Process.Start(new ProcessStartInfo(path, (string)action["args"] ?? "") { UseShellExecute = true, WorkingDirectory = (string)action["cwd"] ?? "" });
-                return "실행: " + Path.GetFileName(path);
+                return "실행: " + ((string)action["name"] ?? Path.GetFileName(path));
             }
             case "launch_multi":
             {
@@ -200,8 +200,8 @@ public sealed class Deck
                 var jobs = apps.Select(app => Task.Run(() =>
                 {
                     string p = Environment.ExpandEnvironmentVariables(((string)app["path"]).Trim());
-                    try { Process.Start(new ProcessStartInfo(p, (string)app["args"] ?? "") { UseShellExecute = true, WorkingDirectory = (string)app["cwd"] ?? "" }); return (name: Path.GetFileName(p), err: (string)null); }
-                    catch (Exception ex) { return (name: Path.GetFileName(p), err: ex is System.ComponentModel.Win32Exception w ? new System.ComponentModel.Win32Exception(w.NativeErrorCode).Message : ex.Message); }
+                    try { Process.Start(new ProcessStartInfo(p, (string)app["args"] ?? "") { UseShellExecute = true, WorkingDirectory = (string)app["cwd"] ?? "" }); return (name: (string)app["name"] ?? Path.GetFileName(p), err: (string)null); }
+                    catch (Exception ex) { return (name: (string)app["name"] ?? Path.GetFileName(p), err: ex is System.ComponentModel.Win32Exception w ? new System.ComponentModel.Win32Exception(w.NativeErrorCode).Message : ex.Message); }
                 })).ToArray();
                 var res = await Task.WhenAll(jobs);
                 var bad = res.Where(r => r.err != null).ToList();

@@ -286,6 +286,9 @@ public static class Program
         app.MapGet("/api/deck/slidervalue", async (string target, string app, string channel) =>
             Results.Json(new { value = await Deck.SliderValue(new JsonObject { ["target"] = target ?? "volume", ["app"] = app ?? "", ["channel"] = channel ?? "desktop" }) }));
         app.MapGet("/api/deck/profiles", () => Results.Json(DeckStore.Status()));
+        // 폰의 덱 편집: '설치된 프로그램에서 고르기' 목록
+        app.MapGet("/api/deck/installed-apps", async () =>
+            Results.Json((await InstalledApps.LoadAsync()).Select(a => new { name = a.Name, path = a.Path, store = a.Store })));
         app.MapPost("/api/deck/profiles", (string op, string name, string from, string to) =>
         {
             switch (op)

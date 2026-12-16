@@ -44,19 +44,20 @@ static class DevShots
                 {
                     foreach (var key in PageFilter)
                     {
-                        if (key == "action-multi")
+                        if (key.StartsWith("action-"))
                         {
-                            // 동작 편집 창 (모달) — 잠시 뒤 캡처하고 닫기
-                            var tm = new System.Windows.Forms.Timer { Interval = 900 };
-                            tm.Tick += (s, e) => { tm.Stop(); var d = Application.OpenForms.Cast<Form>().LastOrDefault(x => x.Modal); if (d != null) { CapturePW(d, $"action_multi_{i}.png"); d.Close(); } };
+                            // 동작 편집 창 (모달) — 잠시 뒤(설치된 프로그램 목록을 불러온 뒤) 캡처하고 닫기
+                            var tm = new System.Windows.Forms.Timer { Interval = 2500 };
+                            string shot = key.Replace('-', '_') + $"_{i}.png";
+                            tm.Tick += (s, e) => { tm.Stop(); var d = Application.OpenForms.Cast<Form>().LastOrDefault(x => x.Modal); if (d != null) { CapturePW(d, shot); d.Close(); } };
                             tm.Start();
-                            ActionDialog.Edit(w, new System.Text.Json.Nodes.JsonObject
+                            System.Text.Json.Nodes.JsonObject J(string json) => System.Text.Json.Nodes.JsonNode.Parse(json).AsObject();
+                            ActionDialog.Edit(w, key switch
                             {
-                                ["type"] = "launch_multi",
-                                ["apps"] = new System.Text.Json.Nodes.JsonArray(
-                                    new System.Text.Json.Nodes.JsonObject { ["path"] = "discord:" },
-                                    new System.Text.Json.Nodes.JsonObject { ["path"] = @"C:\Program Files\obs-studio\bin\64bit\obs64.exe" },
-                                    new System.Text.Json.Nodes.JsonObject { ["path"] = "chrome.exe", ["args"] = "https://twitch.tv" })
+                                "action-launch-pick" => J("{\"type\":\"launch\",\"from\":\"installed\",\"path\":\"notepad.exe\"}"),
+                                "action-launch-path" => J("{\"type\":\"launch\",\"from\":\"path\",\"path\":\"C:\\\\Program Files\\\\obs-studio\\\\bin\\\\64bit\\\\obs64.exe\",\"args\":\"--startreplaybuffer\"}"),
+                                "action-multi-pick" => J("{\"type\":\"launch_multi\",\"from\":\"installed\",\"apps\":[{\"path\":\"discord:\"},{\"path\":\"chrome.exe\",\"args\":\"https://twitch.tv\"}]}"),
+                                _ => J("{\"type\":\"launch_multi\",\"from\":\"path\",\"apps\":[{\"path\":\"discord:\"},{\"path\":\"C:\\\\Program Files\\\\obs-studio\\\\bin\\\\64bit\\\\obs64.exe\"},{\"path\":\"chrome.exe\",\"args\":\"https://twitch.tv\"}]}")
                             });
                             continue;
                         }
