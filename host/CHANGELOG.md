@@ -1,5 +1,35 @@
 # DeckNow 변경 내역
 
+## 1.2.0 (2026-12-18)
+
+### 실험실 2차 — 시스템을 건드리는 실험 기능 (기본 꺼짐, ⚙ 표시)
+켤 때 무엇을 바꾸는지 · 생길 수 있는 문제 · 되돌리는 법을 보여 주는 경고 창이 뜨고, '이해했고 켭니다' 를 눌러야 켜집니다. 끄면 바꾸기 전 값으로 정확히 되돌립니다 (그사이 직접 바꾼 값은 건드리지 않음).
+- 🧪 ⚙ **덱을 쓰는 동안 PC 잠들지 않게** (PC): 폰 · 태블릿이 화면을 보거나 버튼을 누르는 동안(마지막 사용 뒤 2분까지) Windows 절전을 막습니다. '화면도 켜 두기' 선택. Windows 전원 요청이라 끄거나 DeckNow 를 끝내면 바로 사라집니다.
+- 🧪 ⚙ **Wi-Fi 어댑터 절전 끄기** (PC): DeckNow 가 켜져 있는 동안 지금 전원 계획의 '무선 어댑터 설정 › 절전 모드' (전원 연결 · 배터리)를 최대 성능으로. 원래 값은 설정 폴더의 `labs-restore.json` 에 적어 두고, 끄거나 · 끝내거나 · 강제 종료 뒤 다음 시작 때 · 제거할 때 되돌립니다.
+- 🧪 ⚙ **화면을 보는 동안 Wi-Fi 스트리밍 모드** (PC): 화면을 보거나 조작하는 동안 Wi-Fi 백그라운드 검색을 멈추고 스트리밍 모드로 (몇 초마다 끊기듯 멈추는 현상 줄이기). 저장되는 설정 없음.
+- 🧪 ⚙ **Wi-Fi 지연 줄이기** (폰 · 태블릿): DeckNow 화면이 앞에 있는 동안 Wi-Fi 저지연 잠금.
+- 🧪 ⚙ **충전 중에는 화면 안 꺼짐** (폰 · 태블릿): `stay_on_while_plugged_in` 을 충전기 · USB · 무선 충전(7)으로. 권한(WRITE_SECURE_SETTINGS)은 앱이 알려 주는 adb 명령으로 한 번 줍니다.
+- 🧪 ⚙ **배터리 최적화에서 빼기** (폰 · 태블릿): Android 가 DeckNow 를 뒤에서 멈추지 않게. 끄면 원래 상태로 바꿀 설정 화면을 열어 줍니다.
+- **실험실 › 모두 되돌리기** (PC · 폰): 실험 기능을 모두 끄고 바꾼 시스템 값을 원래대로. PC 제거 프로그램도 파일을 지우기 전에 되돌립니다.
+
+### 그 밖에
+- 폰 · Wear OS · 샤오미 시계/밴드 앱 버전을 1.2.0 으로 맞췄습니다. ReNow 1.2.0 동봉.
+
+---
+
+### Labs round 2 — experiments that change system settings (off by default, marked ⚙)
+Turning one on shows a warning with what changes, possible problems and how to undo it, and needs 'I understand, turn it on'. Turning it off restores the exact previous values (values you changed yourself meanwhile are left alone).
+- 🧪 ⚙ **Keep the PC awake while the deck is in use** (PC): blocks Windows sleep while the phone/tablet views the screen or presses buttons (up to 2 minutes after the last use), optionally keeping the screen on too. It is a Windows power request, gone as soon as you turn it off or quit DeckNow.
+- 🧪 ⚙ **Turn off Wi-Fi adapter power saving** (PC): while DeckNow runs, sets the current power plan's 'Wireless Adapter Settings › Power Saving Mode' (plugged in and battery) to Maximum Performance. The original values are saved in `labs-restore.json` in the settings folder and restored when turned off, on quit, on the next start after a crash, or on uninstall.
+- 🧪 ⚙ **Wi-Fi streaming mode while viewing the screen** (PC): stops Wi-Fi background scans and uses streaming mode while the screen is viewed or controlled (less stutter every few seconds). Nothing is saved.
+- 🧪 ⚙ **Lower Wi-Fi latency** (phone/tablet): low-latency Wi-Fi lock while DeckNow is on screen.
+- 🧪 ⚙ **Screen stays on while charging** (phone/tablet): sets `stay_on_while_plugged_in` to charger · USB · wireless (7). The permission (WRITE_SECURE_SETTINGS) is granted once with the adb command the app shows.
+- 🧪 ⚙ **Exclude from battery optimization** (phone/tablet): keeps Android from stopping DeckNow in the background. Turning it off opens the settings screen to set it back.
+- **Labs › Revert all** (PC · phone): turns off all experiments and restores changed system values. The PC uninstaller also restores them before removing files.
+
+### Other
+- Phone, Wear OS and Xiaomi watch/band apps are now 1.2.0. Bundles ReNow 1.2.0.
+
 ## 1.1.0 (2026-12-18)
 
 ### 새 기능

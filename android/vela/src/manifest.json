@@ -1,8 +1,8 @@
 {
   "package": "com.pclink.companion",
   "name": "DeckNow",
-  "versionName": "1.1.0",
-  "versionCode": 19,
+  "versionName": "1.2.0",
+  "versionCode": 20,
   "minAPILevel": 1,
   "icon": "/common/logo.png",
   "deviceTypeList": ["watch"],

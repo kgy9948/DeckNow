@@ -913,6 +913,7 @@ public sealed partial class HostWindow : ThemedForm
         f.Controls.Add(warn);
         BuildLabLock(f);
         BuildLabBackup(f);
+        BuildLabSystem(f);
         var c = Card(f, "🧪 Claude Code 알림 (ClaNotiNow)", "Claude Code 가 일을 마치거나 답을 기다릴 때, 사용량이 높거나 초기화될 때 폰 · 태블릿 앱에 알림");
         var state = Sub(""); state.MaximumSize = new Size(T.Dpi(560), 0);
         var result = Sub(""); result.MaximumSize = new Size(T.Dpi(560), 0);
@@ -995,6 +996,78 @@ public sealed partial class HostWindow : ThemedForm
         var note = Sub("기기가 한 번 연결된 뒤 끊겼을 때만 잠급니다 (DeckNow 를 막 켰을 때 · 기기가 없을 때는 잠그지 않음). 끊길 때마다 한 번만 잠급니다.");
         note.MaximumSize = new Size(T.Dpi(640), 0);
         Span(c, note);
+    }
+
+    /// <summary>실험실 시스템 튜닝 켜기/끄기 줄: 켤 때 경고 창 (LabWarnForm), 끌 때 바로 원래대로</summary>
+    TCheck LabSysCheck(string key, string title, string[] change, string[] risk, string[] undo, Label result)
+    {
+        var on = new TCheck("켜기") { Checked = Labs.On(key) };
+        on.CheckedChanged += (s, e) =>
+        {
+            if (on.Checked == Labs.On(key)) return;
+            if (!on.Checked) { Labs.Set(key, false); result.Text = "껐습니다 · 바꾼 값은 원래대로 되돌렸습니다."; I18n.Apply(result); return; }
+            if (!LabWarnForm.Confirm(this, title, change, risk, undo)) { on.Checked = false; return; }
+            string err = Labs.Enable(key);
+            if (err != null) { on.Checked = false; result.Text = "켜지 못했습니다: " + err; }
+            else result.Text = "켰습니다.";
+            I18n.Apply(result);
+        };
+        return on;
+    }
+
+    /// <summary>실험실: Windows 를 건드리는 실험 기능 3개 + 모두 되돌리기 (Labs.cs · LabSystem.cs)</summary>
+    void BuildLabSystem(FlowLayoutPanel f)
+    {
+        // ── PC 잠들지 않게 ──
+        var c1 = Card(f, "🧪 ⚙ 덱을 쓰는 동안 PC 잠들지 않게", "폰 · 태블릿이 화면을 보거나 버튼을 누르는 동안(마지막 사용 뒤 2분까지) Windows 절전 · 최대 절전으로 들어가지 않게 합니다");
+        var r1 = Sub(""); r1.MaximumSize = new Size(T.Dpi(640), 0);
+        var on1 = LabSysCheck(Labs.KeepAwake, "PC 잠자기 막기 (시스템)",
+            new[] { "Windows 전원 요청 'DeckNow' (시스템 필요 · 화면도 켜 두기를 고르면 화면 필요)", "전원 계획 값은 바꾸지 않습니다 (powercfg /requests 에 보임)" },
+            new[] { "폰 · 태블릿을 쓰는 동안에는 PC 가 잠들지 않아 전기를 더 씁니다 (노트북 배터리)", "앱이 연결된 채 두면 마지막 사용 뒤 2분까지 깨어 있습니다" },
+            new[] { "여기서 끄거나 DeckNow 를 끝내면 Windows 가 바로 원래대로 합니다", "설정 › 실험실 › 모두 되돌리기" }, r1);
+        var disp = new TCheck("화면도 켜 두기") { Checked = Program.Cfg.LabKeepDisplay };
+        disp.CheckedChanged += (s, e) => { Program.Cfg.LabKeepDisplay = disp.Checked; Program.Cfg.Save(); };
+        Row(c1, "사용", on1);
+        Row(c1, "화면", disp);
+        Span(c1, r1);
+
+        // ── 무선 어댑터 절전 끄기 ──
+        var c2 = Card(f, "🧪 ⚙ Wi-Fi 어댑터 절전 끄기", "DeckNow 가 켜져 있는 동안 전원 계획의 무선 어댑터 절전 모드를 '최대 성능' 으로 — 버튼 반응 · 화면 지연이 들쭉날쭉한 노트북에");
+        var r2 = Sub(LabSystem.Pending().Length > 0 ? "지금 적용 중 · 원래 값은 설정 폴더의 labs-restore.json 에 있습니다." : ""); r2.MaximumSize = new Size(T.Dpi(640), 0);
+        var on2 = LabSysCheck(Labs.WifiPower, "Wi-Fi 어댑터 절전 끄기 (시스템)",
+            new[] { "지금 쓰는 전원 계획 › 무선 어댑터 설정 › 절전 모드 (전원 연결 · 배터리 둘 다) → 최대 성능", "바꾸기 전 값은 설정 폴더의 labs-restore.json 에 적어 둡니다" },
+            new[] { "노트북 배터리가 조금 더 빨리 닳습니다", "회사 · 학교 PC 는 정책 때문에 바뀌지 않을 수 있습니다" },
+            new[] { "여기서 끄거나 DeckNow 를 끝내면 적어 둔 값으로 정확히 되돌립니다 (다음에 켜면 다시 적용)", "DeckNow 가 강제로 끝났으면 다음 시작 때 · 제거할 때 되돌립니다", "그사이 직접 바꾼 값은 건드리지 않습니다" }, r2);
+        Row(c2, "사용", on2);
+        Span(c2, r2);
+
+        // ── Wi-Fi 스트리밍 모드 ──
+        var c3 = Card(f, "🧪 ⚙ 화면을 보는 동안 Wi-Fi 스트리밍 모드", "폰 · 태블릿이 PC 화면을 보거나 조작하는 동안 Wi-Fi 백그라운드 검색을 멈추고 스트리밍 모드로 — 몇 초마다 끊기듯 멈추는 현상을 줄입니다");
+        var r3 = Sub(Labs.WlanNote ?? ""); r3.MaximumSize = new Size(T.Dpi(640), 0);
+        var on3 = LabSysCheck(Labs.WlanStream, "Wi-Fi 스트리밍 모드 (시스템)",
+            new[] { "연결된 Wi-Fi 어댑터의 백그라운드 검색 끄기 · 미디어 스트리밍 모드 켜기 (Windows WLAN API)", "화면을 보거나 조작하는 동안만 · 저장되는 설정은 없습니다" },
+            new[] { "그동안 Windows 가 더 좋은 Wi-Fi 를 찾아 옮겨 가지 않고, Wi-Fi 목록이 늦게 새로 고쳐집니다", "일부 Wi-Fi 드라이버는 무시합니다 (유선 연결이면 효과 없음)" },
+            new[] { "화면 보기를 멈추거나 · 여기서 끄거나 · DeckNow 를 끝내면 Windows 가 바로 원래대로 합니다", "설정 › 실험실 › 모두 되돌리기" }, r3);
+        Row(c3, "사용", on3);
+        Span(c3, r3);
+
+        // ── 모두 되돌리기 ──
+        var c4 = Card(f, "실험실 › 모두 되돌리기", "실험 기능을 모두 끄고, 실험실이 바꾼 Windows 설정을 원래 값으로 되돌립니다");
+        var all = new TButton("모두 되돌리기", BtnKind.Danger, "");
+        all.Click += (s, e) =>
+        {
+            if (I18n.Box(this, "실험 기능을 모두 끄고 바꾼 시스템 값을 원래대로 되돌릴까요?", "실험실", MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
+            int n = Labs.RevertAll();
+            BeginInvoke(() =>
+            {
+                ShowPage("lab");   // 위쪽 카드의 켜기 표시도 모두 꺼진 모습으로
+                I18n.Box(this, string.Format(I18n.T("되돌렸습니다: 실험 기능을 모두 끄고 시스템 값 {0}개를 원래대로."), n), "실험실");
+            });
+        };
+        Span(c4, all);
+        var note = Sub("제거 프로그램도 지우기 전에 되돌립니다. Claude Code 알림(ClaNotiNow)은 아래 카드에서 따로 제거하세요.");
+        note.MaximumSize = new Size(T.Dpi(640), 0);
+        Span(c4, note);
     }
 
     /// <summary>실험실: 덱 자동 백업 (Labs.cs · lab.autoBackup)</summary>

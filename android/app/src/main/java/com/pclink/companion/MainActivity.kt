@@ -194,6 +194,12 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         Idle.lastTouch = System.currentTimeMillis()
         Idle.saverOn = false
+        com.pclink.companion.ui.LabSys.onResume(this)   // 실험실 'Wi-Fi 지연 줄이기' (켰을 때만)
+    }
+
+    override fun onPause() {
+        com.pclink.companion.ui.LabSys.onPause()
+        super.onPause()
     }
 
     override fun onNewIntent(intent: android.content.Intent) {

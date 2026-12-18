@@ -40,6 +40,8 @@ public static class Program
         // 부팅 직후 잠금 화면용: SYSTEM 감시자 · 작업 등록 도우미는 여기서 끝, 에이전트는 표시만 해 두고 계속
         var early = BootAgent.HandleEarly(args);
         if (early != null) return early.Value;
+        // 제거 프로그램: 실험실이 바꿔 둔 시스템 값(전원 계획 등)을 원래대로 하고 끝 — 창 · 서버 없이
+        if (args.Contains("--labs-restore")) return Labs.RestoreOnly();
         // 가상 모니터 드라이버 설치/제거 (UAC 로 실행된 관리자 하위 프로세스) — 창·서버 없이 끝낸다
         if (args.Contains("--vdd-install") || args.Contains("--vdd-uninstall")) return VirtualDisplay.ElevatedMain(args);
         // Wake-on-LAN 설정 켜기 (UAC 로 실행된 관리자 하위 프로세스)
@@ -174,6 +176,7 @@ public static class Program
         Application.Run(new HostWindow(fromTray && Cfg.StartupView != "window"));
         VoiceMix.Shutdown();
         _idleTimer?.Dispose();
+        if (!BootAgent.IsAgent) Labs.Stop();   // 실험실이 바꾼 시스템 값을 원래대로 (다음 시작 때 다시 적용)
         Resources.Stop();
 
         Discovery.Stop();

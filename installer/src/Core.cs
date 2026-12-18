@@ -102,7 +102,7 @@ namespace NowSetup
     /// <summary>설치할 앱 하나 (setup.ini 의 앞부분 = 주 앱, 'extra.' 로 시작하는 키 = 같이 설치하는 앱)</summary>
     sealed class Product
     {
-        public string Name, Version, Exe, Publisher, DescKo, DescEn, Prefix, Apk, KeepKo, KeepEn, PurgeExec, PurgeIf, PurgeWhatKo, PurgeWhatEn;
+        public string Name, Version, Exe, Publisher, DescKo, DescEn, Prefix, Apk, KeepKo, KeepEn, PurgeExec, PurgeIf, PurgeWhatKo, PurgeWhatEn, RestoreExec;
         public string[] Firewall = new string[0], SendTo = new string[0], Startup = new string[0], Data = new string[0];
         public string Desc => L.Ko ? DescKo : DescEn;
 
@@ -114,6 +114,8 @@ namespace NowSetup
             // 전부 삭제 때 관리자 권한으로 실행할 앱 명령 (purge.if 경로가 있을 때만) — DeckNow: 가상 모니터 드라이버 제거
             PurgeExec = ini.Get(p + "purge.exec", ""), PurgeIf = ini.Get(p + "purge.if", ""),
             PurgeWhatKo = ini.Get(p + "purge.what.ko", ""), PurgeWhatEn = ini.Get(p + "purge.what.en", ""),
+            // 제거할 때마다 (전부 삭제가 아니어도) 일반 권한으로 실행할 앱 명령 — DeckNow: 실험실이 바꾼 시스템 값 되돌리기
+            RestoreExec = ini.Get(p + "restore.exec", ""),
             Firewall = Split(ini[p + "firewall"]), SendTo = Split(ini[p + "sendto"]), Startup = Split(ini[p + "startup"]), Data = Split(ini[p + "data"]),
         };
         static string[] Split(string s) => string.IsNullOrEmpty(s) ? new string[0] : s.Split('|').Select(x => x.Trim()).Where(x => x.Length > 0).ToArray();

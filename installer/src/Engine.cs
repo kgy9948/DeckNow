@@ -172,6 +172,7 @@ namespace NowSetup
             dat.Add("firewall", Product.Join(pr.Firewall)); dat.Add("sendto", Product.Join(pr.SendTo));
             dat.Add("startup", Product.Join(pr.Startup)); dat.Add("data", Product.Join(pr.Data));
             dat.Add("purge.exec", pr.PurgeExec); dat.Add("purge.if", pr.PurgeIf); dat.Add("purge.what.ko", pr.PurgeWhatKo); dat.Add("purge.what.en", pr.PurgeWhatEn);
+            dat.Add("restore.exec", pr.RestoreExec);
             dat.Add("source", Payload.Self);   // 다시 설치할 때 쓸 설치 파일
             dat.Add("apk", pr.Apk);
             if (pr == p.Main && p.Extra != null) dat.Add("companion", p.Extra.Name);
@@ -238,6 +239,14 @@ namespace NowSetup
                     else elevated.Add("netsh advfirewall firewall delete rule name=\"" + r + "\" >nul");
                     check.Add(() => Sys.FirewallRuleExists(r) ? L.S("방화벽 규칙: ", "Firewall rule: ") + r : null);
                 }
+            }
+
+            // 앱이 바꿔 둔 시스템 값 되돌리기 (DeckNow 실험실: 전원 계획 등) — 앱 파일을 지우기 전에, 이 사용자 권한으로
+            string rexec = dat.Get("restore.exec", "");
+            if (global && rexec.Length > 0 && File.Exists(exe))
+            {
+                progress(0.18, L.S("바꾼 설정 되돌리는 중", "Restoring changed settings"));
+                try { Sys.Run(exe, rexec, false, 30000); } catch (Exception ex) { Log("restore.exec: " + ex.Message); }
             }
 
             // 전부 삭제: 앱이 정한 정리 명령 (DeckNow: 가상 모니터 드라이버 · ProgramData\PCLink). 앱 파일을 지우기 전에, 관리자 권한으로

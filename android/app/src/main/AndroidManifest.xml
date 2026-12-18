@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
@@ -9,6 +10,11 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- 업데이트: 받은 APK 로 Android 설치 화면 열기 (사용자가 '업데이트' 를 눌러야 설치됨) -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- 실험실 시스템 튜닝 (LabSystem.kt · 기본 꺼짐): Wi-Fi 저지연 잠금 · 배터리 최적화 예외 요청 ·
+         충전 중 화면 켜 두기(WRITE_SECURE_SETTINGS 는 사용자가 adb pm grant 로 줄 때만 쓰임) -->
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
+    <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" tools:ignore="ProtectedPermissions" />
 
     <!-- Moonlight 설치 여부 확인 / 실행 -->
     <queries>

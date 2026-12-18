@@ -78,6 +78,8 @@ public sealed class HostConfig
     /// <summary>실험실 '기기가 멀어지면 PC 잠금': 폰 · 태블릿 소식이 끊긴 뒤 잠글 때까지 초</summary>
     public int LabAutoLockSeconds { get; set; } = 90;
     public DateTime LabLastBackupUtc { get; set; }
+    /// <summary>실험실 'PC 잠들지 않게': 화면 꺼짐도 막기</summary>
+    public bool LabKeepDisplay { get; set; }
 
     static readonly JsonSerializerOptions Opt = new() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
     public static string Dir

@@ -44,6 +44,10 @@ object Experiments {
     var claude by mutableStateOf(false)         // ClaNotiNow: Claude Code 작업 완료 알림 (ClaNotiNowLab.kt)
     var speak by mutableStateOf(false)          // lab.speak: 버튼 결과 읽어 주기 (LabFeatures.kt)
     var proximityWake by mutableStateOf(false)  // lab.proximityWake: 손을 가까이 대면 화면 보호기 끄기
+    // 시스템 튜닝 (LabSystem.kt · 켤 때 경고 · 끄면 원래대로)
+    var wifiLowLatency by mutableStateOf(false) // lab.wifiLowLatency: 앞에 있는 동안 Wi-Fi 저지연 잠금
+    var stayOnCharging by mutableStateOf(false) // lab.stayOnCharging: Settings.Global.stay_on_while_plugged_in
+    var batteryExempt by mutableStateOf(false)  // lab.batteryExempt: 배터리 최적화 예외
     fun init(ctx: Context) {
         p = ctx.getSharedPreferences("pclink", Context.MODE_PRIVATE)
         airMouse = p.getBoolean("x_air", false); shake = p.getBoolean("x_shake", false); flip = p.getBoolean("x_flip", false)
@@ -51,12 +55,20 @@ object Experiments {
         voice = p.getBoolean("x_voice", false); notifications = p.getBoolean("x_notif", false); audio = p.getBoolean("x_audio", false)
         claude = p.getBoolean("x_claude", false)
         speak = p.getBoolean("lab.speak", false); proximityWake = p.getBoolean("lab.proximityWake", false)
+        wifiLowLatency = p.getBoolean("lab.wifiLowLatency", false); stayOnCharging = p.getBoolean("lab.stayOnCharging", false); batteryExempt = p.getBoolean("lab.batteryExempt", false)
     }
     fun save() {
         p.edit().putBoolean("x_air", airMouse).putBoolean("x_shake", shake).putBoolean("x_flip", flip)
             .putString("x_shakeBtn", shakeButton).putString("x_flipBtn", flipButton)
             .putBoolean("x_voice", voice).putBoolean("x_notif", notifications).putBoolean("x_audio", audio).putBoolean("x_claude", claude)
-            .putBoolean("lab.speak", speak).putBoolean("lab.proximityWake", proximityWake).apply()
+            .putBoolean("lab.speak", speak).putBoolean("lab.proximityWake", proximityWake)
+            .putBoolean("lab.wifiLowLatency", wifiLowLatency).putBoolean("lab.stayOnCharging", stayOnCharging).putBoolean("lab.batteryExempt", batteryExempt).apply()
+    }
+    /** 실험실 › 모두 되돌리기: 실험 기능을 모두 끔 (시스템 값 되돌리기는 LabSys.revertAll) */
+    fun offAll() {
+        airMouse = false; shake = false; flip = false; voice = false; notifications = false; audio = false; claude = false
+        speak = false; proximityWake = false; wifiLowLatency = false; stayOnCharging = false; batteryExempt = false
+        save()
     }
 }
 
@@ -251,6 +263,7 @@ fun SettingsScreen() {
             ExpRow(Icons.Filled.PanTool, "손을 가까이 대면 깨우기", if (prox) "화면 보호기 중에 근접 센서(보통 화면 위쪽) 앞에 손을 대면 보호기를 끕니다. 화면을 만지지 않아도 됩니다."
                 else "이 기기에는 근접 센서가 없어 동작하지 않습니다.", Experiments.proximityWake) { Experiments.proximityWake = it; Experiments.save() }
             ExpRow(Icons.Filled.VolumeUp, "PC 소리 이 기기로", "미니 모니터·믹서 화면에서 PC 소리를 이 기기 스피커로 들을 수 있습니다 (지연 약 0.1초).", Experiments.audio) { Experiments.audio = it; Experiments.save() }
+            LabSystemSection()   // 시스템을 건드리는 실험 기능 + 모두 되돌리기 (LabSystem.kt)
         }
         Spacer(Modifier.height(16.dp))
         SectionCard("정보") {
@@ -279,7 +292,7 @@ private fun OptionRow(label: String, content: @Composable RowScope.() -> Unit) {
 }
 
 @Composable
-private fun ExpRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, desc: String, on: Boolean, set: (Boolean) -> Unit) {
+internal fun ExpRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, desc: String, on: Boolean, set: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().clickable { set(!on) }.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, null, tint = if (on) Accent else TextSub)
         Spacer(Modifier.width(14.dp))
