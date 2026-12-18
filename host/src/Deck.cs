@@ -7,7 +7,7 @@ namespace PcLink;
 
 /// <summary>
 /// 스트림 덱: 페이지 → 버튼 → 동작. 설정은 %APPDATA%\PCLink\deck.json (태블릿에서 편집 가능).
-/// 동작 종류: hotkey, text, key, launch, url, media, volume, power, replay, macro(여러 단계 + delay), command(PC에서 허용했을 때만), page(태블릿)
+/// 동작 종류: hotkey, text, key, launch, url, http(웹 요청), window(창 제어), media, volume, power, replay, macro(여러 단계 + delay), command(PC에서 허용했을 때만), page(태블릿)
 /// 덱: columns, rows(0=스크롤), labelSize, gap, radius, background, autoSwitch
 /// 페이지: id, name, hidden(폴더 전용), apps["chrome.exe"](앞 창이 이 프로그램이면 자동 전환), background
 /// 버튼: id, label, icon, image(data URL), color, textColor, labelSize, hideLabel, kind(button|toggle|dial|slider|folder|empty),
@@ -303,6 +303,8 @@ public sealed class Deck
             }
             case "clipboard_text": Extras.ClipboardSet(new System.Text.Json.Nodes.JsonObject { ["type"] = "text", ["text"] = (string)action["text"] ?? "" }); return "클립보드에 넣음";
             case "open_folder": Extras.OpenFolder((string)action["box"] ?? "inbox"); return "폴더 열기";
+            case "http": return await WebRequest(action);
+            case "window": return WindowControl.Run(action);
             case "command":
             {
                 if (!_cfg.AllowCommands) throw new UnauthorizedAccessException("PC에서 '명령 실행' 동작이 꺼져 있습니다 (DeckNow 창 → 설정)");
@@ -311,6 +313,46 @@ public sealed class Deck
             }
             default: throw new ArgumentException("알 수 없는 동작: " + type);
         }
+    }
+
+    static readonly HttpClient Http = new(new SocketsHttpHandler { RequestHeaderEncodingSelector = (_, _) => System.Text.Encoding.UTF8 }) { Timeout = TimeSpan.FromSeconds(10) };   // 헤더 값에 한글이 있어도 보냄
+
+    /// <summary>
+    /// 웹 요청 (웹훅): Home Assistant · IFTTT · Discord 웹훅 · 스마트 전구 같은 HTTP API 부르기.
+    /// method(GET · POST · PUT · PATCH · DELETE · HEAD) · url · body(선택) · contentType(비우면 { [ 로 시작하면 JSON) · headers('이름: 값' 한 줄에 하나)
+    /// </summary>
+    static async Task<string> WebRequest(JsonNode a)
+    {
+        string url = ((string)a["url"] ?? "").Trim();
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || (u.Scheme != "http" && u.Scheme != "https")) throw new ArgumentException("http:// 또는 https:// 로 시작하는 주소가 필요합니다: " + url);
+        string method = ((string)a["method"] ?? "GET").Trim().ToUpperInvariant();
+        if (method.Length == 0) method = "GET";
+        if (method is not ("GET" or "POST" or "PUT" or "PATCH" or "DELETE" or "HEAD")) throw new ArgumentException("지원하지 않는 방식: " + method);
+        using var req = new HttpRequestMessage(new HttpMethod(method), u);
+        string body = (string)a["body"] ?? "";
+        if (body.Length > 0 && method is not ("GET" or "HEAD"))
+        {
+            string ct = ((string)a["contentType"] ?? "").Trim();
+            if (ct.Length == 0) ct = body.TrimStart().StartsWith('{') || body.TrimStart().StartsWith('[') ? "application/json" : "text/plain";
+            req.Content = new StringContent(body, System.Text.Encoding.UTF8);
+            req.Content.Headers.ContentType = System.Net.Http.Headers.MediaTypeHeaderValue.Parse(ct.Contains("charset", StringComparison.OrdinalIgnoreCase) ? ct : ct + "; charset=utf-8");
+        }
+        foreach (var raw in ((string)a["headers"] ?? "").Split('\n'))
+        {
+            int i = raw.IndexOf(':');
+            if (i <= 0) continue;
+            string k = raw[..i].Trim(), v = raw[(i + 1)..].Trim();
+            if (k.Equals("Content-Type", StringComparison.OrdinalIgnoreCase)) continue;   // 위 contentType 칸으로
+            if (!req.Headers.TryAddWithoutValidation(k, v)) req.Content?.Headers.TryAddWithoutValidation(k, v);
+        }
+        if (!req.Headers.UserAgent.Any()) req.Headers.TryAddWithoutValidation("User-Agent", "DeckNow/" + Program.Version);
+        using var res = await Http.SendAsync(req);
+        string text = "";
+        try { text = await res.Content.ReadAsStringAsync(); } catch { }
+        text = string.Join(' ', text.Split((char[])null, StringSplitOptions.RemoveEmptyEntries));
+        if (text.Length > 80) text = text[..80] + "…";
+        if (!res.IsSuccessStatusCode) throw new InvalidOperationException($"HTTP {(int)res.StatusCode} {res.ReasonPhrase}" + (text.Length > 0 ? ": " + text : ""));
+        return $"HTTP {(int)res.StatusCode}" + (text.Length > 0 ? " · " + text : "");
     }
 
     const string DefaultDeck = """

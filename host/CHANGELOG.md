@@ -1,5 +1,41 @@
 # DeckNow 변경 내역
 
+## 1.1.0 (2026-12-18)
+
+### 새 기능
+- **웹 요청 (웹훅 · HTTP API) 동작**: 버튼으로 Home Assistant · IFTTT · Discord 웹훅 · 스마트 조명 같은 주소에 GET · POST · PUT · PATCH · DELETE 요청을 보냅니다. 보낼 내용 · 내용 형식 · 헤더(`이름: 값`)를 적을 수 있고, 결과 코드와 응답 앞부분을 알려 줍니다 (10초 제한).
+- **창 제어 동작**: 앱 창을 앞으로 가져오기(창이 없으면 적어 둔 경로로 실행) · 최소화 · 최대화 ↔ 원래 크기 · 닫기 · 항상 위 켜기/끄기 · 다음 모니터로 옮기기. 앱을 비우면 지금 앞에 있는 창에 합니다.
+- **버튼에 실시간 값 표시**: 버튼마다 시계 · 날짜 · CPU/GPU 사용률 · CPU/GPU 온도 · 메모리 · 내려받기/올리기 속도 · PC 볼륨 중 하나를 크게 보여 줍니다 (폰 · 태블릿 덱). 그런 버튼이 화면에 있을 때만 2초마다 PC 값을 읽습니다.
+- PC · 폰 덱 편집 모두에서 새 동작과 실시간 값을 고를 수 있습니다.
+
+### 실험실 (기본 꺼짐)
+- 실험실 맨 위에 경고 문구를 넣고, 실험 기능 이름 앞에 🧪 를 붙였습니다.
+- 🧪 **기기가 멀어지면 PC 잠금** (PC): 폰 · 태블릿의 DeckNow 소식이 정해 둔 시간(30초~10분) 동안 끊기면 PC 를 잠급니다. 켤 때 한 번 더 확인합니다.
+- 🧪 **덱 자동 백업** (PC): 하루 한 번 덱과 프리셋을 설정 폴더의 `backups` 에 zip 으로 (최근 7개). '지금 백업' · '백업 폴더 열기'.
+- 🧪 **버튼 결과 읽어 주기** (폰 · 태블릿): 덱 버튼 결과를 기기 음성(TTS)으로 읽습니다.
+- 🧪 **손을 가까이 대면 깨우기** (폰 · 태블릿): 화면 보호기 중 근접 센서 앞에 손을 대면 보호기를 끕니다.
+
+### 그 밖에
+- 폰 · Wear OS · 샤오미 시계/밴드 앱 버전을 1.1.0 으로 맞췄습니다. ReNow 1.1.9 동봉.
+
+---
+
+### New
+- **Web request (webhook · HTTP API) action**: send GET · POST · PUT · PATCH · DELETE requests to Home Assistant, IFTTT, Discord webhooks, smart lights and so on, with optional body, content type and headers (`Name: value`). Shows the status code and the start of the reply (10 s timeout).
+- **Window control action**: bring an app to the front (runs a given path if it has no window) · minimize · maximize ↔ restore · close · always on top · move to the next monitor. With no app it acts on the window in front.
+- **Live values on buttons**: show a clock, date, CPU/GPU usage, CPU/GPU temperature, memory, download/upload speed or PC volume in large text on a button (phone/tablet deck). PC values are read every 2 s only while such a button is on screen.
+- Both the PC and the phone deck editors can set the new actions and live values.
+
+### Labs (off by default)
+- Labs now starts with a warning, and experimental features are marked with 🧪.
+- 🧪 **Lock the PC when the device goes away** (PC): locks the PC when the phone/tablet DeckNow goes silent for a set time (30 s – 10 min). Asks once more when turned on.
+- 🧪 **Automatic deck backup** (PC): once a day, zips the deck and presets into `backups` in the settings folder (last 7 kept), plus 'Back up now' and 'Open backup folder'.
+- 🧪 **Read button results aloud** (phone/tablet): reads deck button results with the device's text-to-speech.
+- 🧪 **Wake with a hand wave** (phone/tablet): holding a hand over the proximity sensor turns off the screen saver.
+
+### Other
+- Phone, Wear OS and Xiaomi watch/band apps are now 1.1.0. Bundles ReNow 1.1.9.
+
 ## 1.0.10 (2026-12-16)
 
 ### 새 기능

@@ -120,6 +120,24 @@ fun ActionEditor(st: ActionState, pages: List<JSONObject>, onTest: (JSONObject) 
             if (launchFrom(st) == "path") LaunchExamples(multi = true)
         }
         "url" -> Field("url", "주소", "https://… · steam://rungameid/730 · discord://")
+        "http" -> {
+            Choice(linkedMapOf("GET" to "GET", "POST" to "POST", "PUT" to "PUT", "PATCH" to "PATCH", "DELETE" to "DELETE"), st.fields["method"]?.ifEmpty { null } ?: "GET") { st.fields["method"] = it }
+            Spacer(Modifier.height(6.dp))
+            Field("url", "주소", "http://homeassistant.local:8123/api/services/light/toggle")
+            if ((st.fields["method"] ?: "GET") != "GET") {
+                Field("body", "보낼 내용 (선택)", "{\"entity_id\": \"light.desk\"}", single = false)
+                Field("contentType", "내용 형식 (선택)", "비우면 { [ 로 시작하면 application/json")
+            }
+            Field("headers", "헤더 (선택, 한 줄에 '이름: 값')", "Authorization: Bearer …", single = false)
+            Text("PC 가 이 주소로 요청을 보냅니다 (Home Assistant · IFTTT · Discord 웹훅 · 스마트 조명 등). 결과 코드와 응답 앞부분을 알려 줍니다.", color = TextSub, fontSize = 11.sp)
+        }
+        "window" -> {
+            Choice(linkedMapOf("focus" to "앞으로 가져오기", "minimize" to "최소화", "maximize" to "최대화 ↔ 원래 크기", "close" to "닫기", "topmost" to "항상 위", "next_monitor" to "다음 모니터로"), st.fields["op"]?.ifEmpty { null } ?: "focus") { st.fields["op"] = it }
+            Spacer(Modifier.height(6.dp))
+            val op = st.fields["op"]?.ifEmpty { null } ?: "focus"
+            Field("app", if (op == "focus") "앱 (실행 파일 이름)" else "앱 (실행 파일 이름, 비우면 지금 앞 창)", "chrome · discord · obs64")
+            if (op == "focus") Field("path", "창이 없으면 실행할 경로 (선택)", "예: C:\\Program Files\\obs-studio\\bin\\64bit\\obs64.exe")
+        }
         "media" -> Choice(linkedMapOf("playpause" to "재생/일시정지", "next" to "다음", "prev" to "이전", "stop" to "정지", "volup" to "볼륨+", "voldown" to "볼륨-", "mute" to "음소거"), st.fields["action"] ?: "playpause") { st.fields["action"] = it }
         "volume" -> {
             Choice(linkedMapOf("delta" to "올리기/내리기", "level" to "값으로", "mute" to "음소거 전환"), st.fields["mode"] ?: "delta") { st.fields["mode"] = it }
@@ -175,6 +193,7 @@ fun ButtonEditor(
     var label by remember { mutableStateOf(b0.optString("label")) }
     var hideLabel by remember { mutableStateOf(b0.optBoolean("hideLabel")) }
     var labelSize by remember { mutableIntStateOf(b0.optInt("labelSize", 0)) }
+    var live by remember { mutableStateOf(b0.optString("live")) }
     var color by remember { mutableStateOf<String?>(b0.str("color") ?: "#6E56CF") }
     var textColor by remember { mutableStateOf(b0.str("textColor")) }
     var icon by remember { mutableStateOf(b0.str("icon") ?: "bolt") }
@@ -218,6 +237,7 @@ fun ButtonEditor(
         if (kind != "button") o.put("kind", kind)
         textColor?.let { o.put("textColor", it) }; image?.let { o.put("image", it) }
         if (hideLabel) o.put("hideLabel", true); if (labelSize > 0) o.put("labelSize", labelSize)
+        if (live.isNotEmpty() && (kind == "button" || kind == "toggle" || kind == "folder")) o.put("live", live)
         if (useLong) o.put("longAction", JSONObject())
         if (useDouble && (kind == "button" || kind == "toggle")) o.put("doubleAction", JSONObject())
         if (useTriple && (kind == "button" || kind == "toggle")) o.put("tripleAction", JSONObject())
@@ -307,6 +327,11 @@ fun ButtonEditor(
                                 Spacer(Modifier.width(20.dp))
                                 Text("글자 크기 ${if (labelSize == 0) "기본" else "$labelSize"}", modifier = Modifier.width(110.dp), fontSize = 13.sp)
                                 Slider(labelSize.toFloat(), { labelSize = it.toInt() }, valueRange = 0f..28f, steps = 27, modifier = Modifier.weight(1f))
+                            }
+                            if (kind == "button" || kind == "toggle" || kind == "folder") {
+                                SubTitle("실시간 값")
+                                Choice(LiveKinds, live) { live = it }
+                                Text("버튼 위에 PC 의 지금 값(또는 시계)을 크게 보여 줍니다. 누르면 원래 동작을 그대로 실행합니다.", color = TextSub, fontSize = 11.sp)
                             }
                             SubTitle("그림")
                             Row(verticalAlignment = Alignment.CenterVertically) {

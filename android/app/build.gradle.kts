@@ -15,8 +15,8 @@ android {
         applicationId = "com.pclink.companion"
         minSdk = 26
         targetSdk = 35
-        versionCode = 18
-        versionName = "1.0.10"
+        versionCode = 19
+        versionName = "1.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     // 배포 키: android/signing/keystore.properties + release.jks (저장소에 넣지 말 것 · 잃어버리면 업데이트 불가). 없으면 debug 키

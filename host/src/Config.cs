@@ -73,6 +73,11 @@ public sealed class HostConfig
     /// <summary>마이크 · 사운드보드 · 가상 케이블 'DeckNow' (VB-CABLE) · 음성 변조</summary>
     public VoiceOptions Voice { get; set; } = new();
     public DateTime LastUpdateCheckUtc { get; set; }
+    /// <summary>실험실 켜기/끄기 ("lab.이름" → 켬). 없으면 꺼짐 (Labs.cs)</summary>
+    public Dictionary<string, bool> Labs { get; set; } = new();
+    /// <summary>실험실 '기기가 멀어지면 PC 잠금': 폰 · 태블릿 소식이 끊긴 뒤 잠글 때까지 초</summary>
+    public int LabAutoLockSeconds { get; set; } = 90;
+    public DateTime LabLastBackupUtc { get; set; }
 
     static readonly JsonSerializerOptions Opt = new() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
     public static string Dir

@@ -42,17 +42,21 @@ object Experiments {
     var notifications by mutableStateOf(false)  // PC 알림 미러링
     var audio by mutableStateOf(false)          // PC 소리 태블릿으로
     var claude by mutableStateOf(false)         // ClaNotiNow: Claude Code 작업 완료 알림 (ClaNotiNowLab.kt)
+    var speak by mutableStateOf(false)          // lab.speak: 버튼 결과 읽어 주기 (LabFeatures.kt)
+    var proximityWake by mutableStateOf(false)  // lab.proximityWake: 손을 가까이 대면 화면 보호기 끄기
     fun init(ctx: Context) {
         p = ctx.getSharedPreferences("pclink", Context.MODE_PRIVATE)
         airMouse = p.getBoolean("x_air", false); shake = p.getBoolean("x_shake", false); flip = p.getBoolean("x_flip", false)
         shakeButton = p.getString("x_shakeBtn", "") ?: ""; flipButton = p.getString("x_flipBtn", "") ?: ""
         voice = p.getBoolean("x_voice", false); notifications = p.getBoolean("x_notif", false); audio = p.getBoolean("x_audio", false)
         claude = p.getBoolean("x_claude", false)
+        speak = p.getBoolean("lab.speak", false); proximityWake = p.getBoolean("lab.proximityWake", false)
     }
     fun save() {
         p.edit().putBoolean("x_air", airMouse).putBoolean("x_shake", shake).putBoolean("x_flip", flip)
             .putString("x_shakeBtn", shakeButton).putString("x_flipBtn", flipButton)
-            .putBoolean("x_voice", voice).putBoolean("x_notif", notifications).putBoolean("x_audio", audio).putBoolean("x_claude", claude).apply()
+            .putBoolean("x_voice", voice).putBoolean("x_notif", notifications).putBoolean("x_audio", audio).putBoolean("x_claude", claude)
+            .putBoolean("lab.speak", speak).putBoolean("lab.proximityWake", proximityWake).apply()
     }
 }
 
@@ -227,6 +231,7 @@ fun SettingsScreen() {
         Spacer(Modifier.height(16.dp))
 
         SectionCard("실험실", trailing = { Text("실험적 기능", color = Warn, fontSize = 12.sp) }) {
+            Text("⚠ 실험 기능은 불안정하거나 예고 없이 바뀌거나 빠질 수 있습니다. 문제가 생기면 끄세요.", color = Warn, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Text("아직 다듬는 중인 기능입니다. 기기나 PC 환경에 따라 동작하지 않을 수 있습니다.", color = TextSub, fontSize = 13.sp)
             Spacer(Modifier.height(6.dp))
             ExpRow(Icons.Filled.ScreenRotation, "기울여서 마우스 (에어 마우스)", "리모컨 화면에서 '에어 마우스'를 누르고 있는 동안 이 기기 기울기로 PC 커서를 움직입니다.", Experiments.airMouse) { Experiments.airMouse = it; Experiments.save() }
@@ -238,6 +243,13 @@ fun SettingsScreen() {
             ExpRow(Icons.Filled.Notifications, "PC 알림 미러링", "PC 의 Windows 알림을 이 기기에 띄웁니다. PC 에서 알림 기록을 읽을 수 있어야 합니다.", Experiments.notifications) { Experiments.notifications = it; Experiments.save() }
             ExpRow(Icons.Filled.NotificationsActive, "Claude Code 알림 (ClaNotiNow)", "PC 의 Claude Code 가 일을 마치거나 답을 기다릴 때, 사용량이 80 · 90 · 99 · 100% 를 넘거나 초기화될 때 알려 줍니다.", Experiments.claude) { Experiments.claude = it; Experiments.save() }
             if (Experiments.claude) ClaNotiNowLabSettings()
+            ExpRow(Icons.Filled.RecordVoiceOver, "버튼 결과 읽어 주기", "덱 버튼을 누른 결과(예: '볼륨 40', 'HTTP 200')를 이 기기의 음성(TTS)으로 읽어 줍니다. 화면을 보지 않고 쓸 때.", Experiments.speak) {
+                Experiments.speak = it; Experiments.save(); if (!it) LabSpeech.release()
+            }
+            val ctx2 = LocalContext.current
+            val prox = remember { hasProximitySensor(ctx2) }
+            ExpRow(Icons.Filled.PanTool, "손을 가까이 대면 깨우기", if (prox) "화면 보호기 중에 근접 센서(보통 화면 위쪽) 앞에 손을 대면 보호기를 끕니다. 화면을 만지지 않아도 됩니다."
+                else "이 기기에는 근접 센서가 없어 동작하지 않습니다.", Experiments.proximityWake) { Experiments.proximityWake = it; Experiments.save() }
             ExpRow(Icons.Filled.VolumeUp, "PC 소리 이 기기로", "미니 모니터·믹서 화면에서 PC 소리를 이 기기 스피커로 들을 수 있습니다 (지연 약 0.1초).", Experiments.audio) { Experiments.audio = it; Experiments.save() }
         }
         Spacer(Modifier.height(16.dp))
@@ -272,7 +284,7 @@ private fun ExpRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title:
         Icon(icon, null, tint = if (on) Accent else TextSub)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, color = TextMain, fontWeight = FontWeight.Medium)
+            Row { androidx.compose.material3.Text("🧪 ", color = TextMain, fontWeight = FontWeight.Medium); Text(title, color = TextMain, fontWeight = FontWeight.Medium) }
             Text(desc, color = TextSub, fontSize = 12.sp)
         }
         Switch(on, set)

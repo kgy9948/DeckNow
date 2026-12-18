@@ -140,6 +140,7 @@ public static class Program
         Log.Write($"DeckNow 호스트 {Version} 시작 · 포트 {Cfg.Port} · {string.Join(", ", Net.LanIPs())}");
 
         Nudger.Start();
+        if (!BootAgent.IsAgent) Labs.Start();   // 실험실 (켠 것만 동작)
         // 태블릿이 오래 안 쓰면 가상 모니터 끄기
         _idleTimer = new System.Threading.Timer(_ =>
         {

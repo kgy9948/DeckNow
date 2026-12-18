@@ -79,9 +79,13 @@ val DeckColors = listOf(
 )
 
 val ActionTypes = linkedMapOf(
-    "hotkey" to "단축키", "text" to "글자 입력", "key" to "키 하나", "launch" to "프로그램 실행", "launch_multi" to "여러 프로그램", "url" to "웹 주소", "media" to "미디어",
+    "hotkey" to "단축키", "text" to "글자 입력", "key" to "키 하나", "launch" to "프로그램 실행", "launch_multi" to "여러 프로그램", "url" to "웹 주소", "http" to "웹 요청", "window" to "창 제어", "media" to "미디어",
     "volume" to "볼륨", "power" to "전원", "replay" to "ReNow 리플레이", "renow_mixer" to "ReNow 믹서", "macro" to "매크로", "command" to "명령 실행", "page" to "페이지 이동"
 )
+
+/** 버튼 위에 크게 보여 줄 실시간 값 (LiveStats) */
+val LiveKinds = linkedMapOf("" to "없음", "clock" to "시계", "date" to "날짜", "cpu" to "CPU 사용률", "cputemp" to "CPU 온도", "gpu" to "GPU 사용률", "gputemp" to "GPU 온도",
+    "ram" to "메모리 사용률", "down" to "내려받기 속도", "up" to "올리기 속도", "volume" to "PC 볼륨")
 
 val ButtonKinds = linkedMapOf("button" to "버튼", "toggle" to "켜기/끄기", "dial" to "회전 다이얼", "slider" to "슬라이더", "folder" to "폴더", "empty" to "빈 칸")
 
@@ -154,6 +158,17 @@ class ActionState(init: JSONObject?) {
             }
             "launch_multi" -> { val arr = textToApps(fields["apps"].orEmpty()); if (arr.length() == 0) return null to "실행할 프로그램을 한 줄에 하나씩 적으세요"; a.put("apps", arr); a.put("from", f("from").ifEmpty { "path" }) }
             "url" -> { if (f("url").isEmpty()) return null to "주소를 적으세요"; a.put("url", f("url")) }
+            "http" -> {
+                if (!f("url").startsWith("http://") && !f("url").startsWith("https://")) return null to "http:// 또는 https:// 로 시작하는 주소를 적으세요"
+                a.put("method", f("method").ifEmpty { "GET" }); a.put("url", f("url"))
+                if (f("body").isNotEmpty()) a.put("body", fields["body"] ?: ""); if (f("contentType").isNotEmpty()) a.put("contentType", f("contentType"))
+                if (f("headers").isNotEmpty()) a.put("headers", f("headers"))
+            }
+            "window" -> {
+                val op = f("op").ifEmpty { "focus" }; a.put("op", op)
+                if (op == "focus" && f("app").isEmpty()) return null to "앞으로 가져올 앱(실행 파일 이름)을 적으세요"
+                if (f("app").isNotEmpty()) a.put("app", f("app")); if (op == "focus" && f("path").isNotEmpty()) a.put("path", f("path"))
+            }
             "media" -> a.put("action", f("action").ifEmpty { "playpause" })
             "volume" -> when (f("mode").ifEmpty { "delta" }) {
                 "mute" -> a.put("mute", "toggle")
@@ -187,6 +202,8 @@ fun actionSummary(a: JSONObject?): String {
         "launch" -> "실행: ${a.optString("name").ifEmpty { a.optString("path").substringAfterLast('\\') }.take(20)}"
         "launch_multi" -> "${a.optJSONArray("apps")?.length() ?: 0}개 실행: " + (a.optJSONArray("apps")?.objects()?.joinToString(", ") { it.optString("path").substringAfterLast('\\').substringBeforeLast('.') } ?: "").take(24)
         "url" -> "열기: ${a.optString("url").take(24)}"
+        "http" -> "${a.optString("method", "GET")} ${a.optString("url").substringAfter("://").take(22)}"
+        "window" -> "창 ${a.optString("op", "focus")}" + (a.optString("app").takeIf { it.isNotEmpty() }?.let { ": $it" } ?: "")
         "media" -> "미디어 ${a.optString("action")}"
         "volume" -> if (a.has("level")) "볼륨 ${a.optInt("level")}" else if (a.has("mute")) "음소거 전환" else "볼륨 ${if (a.optInt("delta") > 0) "+" else ""}${a.optInt("delta")}"
         "power" -> "전원 ${a.optString("action")}"

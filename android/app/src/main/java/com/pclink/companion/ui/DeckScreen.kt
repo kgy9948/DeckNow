@@ -175,7 +175,7 @@ fun DeckScreen() {
                     // 내 토글 때문에 오른 rev면 다시 읽지 않음 (다시 읽으면 누르던 제스처가 끊김)
                     if (r.optInt("revFrom", -1) == knownRev) knownRev = r.optInt("rev", knownRev)
                 }
-                if (!quiet) toast.show(r.optString("message", "실행"))
+                if (!quiet) { toast.show(r.optString("message", "실행")); LabSpeech.say(ctx, r.optString("message")) }
             } catch (e: Exception) { toast.show(e.message ?: "실패", true) }
             finally { if (running == id) running = null }
         }
@@ -411,6 +411,9 @@ private fun DeckGrid(
     val dialDeg = deck.optInt("dialDeg", 24).coerceIn(8, 90).toFloat()
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current
+    // 실시간 값 버튼이 있으면 그동안만 PC 값을 읽음
+    val liveKinds = remember(buttons) { buttons.mapNotNull { it.str("live") }.toSet() }
+    if (liveKinds.isNotEmpty() && !editMode) LivePoller(liveKinds)
 
     BoxWithConstraints(modifier) {
         val cellW = (maxWidth - gap * (cols - 1)) / cols
@@ -594,7 +597,8 @@ fun DeckTile(b: JSONObject, deckLabelSize: Int, radius: Dp, running: Boolean, ed
                 .background(Color.White.copy(alpha = 0.22f)))
         }
         BoxWithConstraints(Modifier.fillMaxSize().padding(6.dp)) {
-            val iconSize = maxWidth * if (hideLabel) 0.52f else 0.34f
+            val live = if (kind == "button" || kind == "toggle" || kind == "folder") b.str("live") else null
+            val iconSize = maxWidth * (if (hideLabel) 0.52f else 0.34f) * (if (live != null) 0.62f else 1f)
             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                 if (kind == "dial") {
                     // 회전 다이얼: 바깥 고리 + 돌린 만큼 움직이는 점, 가운데에 아이콘
@@ -613,6 +617,8 @@ fun DeckTile(b: JSONObject, deckLabelSize: Int, radius: Dp, running: Boolean, ed
                 }
                 else if (img != null) Image(img, null, Modifier.size(iconSize * 1.35f).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop)
                 else Icon(DeckIcons[iconKey] ?: Icons.Filled.Bolt, null, tint = textColor, modifier = Modifier.size(iconSize))
+                if (live != null)
+                    androidx.compose.material3.Text(LiveStats.text(live), color = textColor, fontSize = (ls + 6).sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 if (kind == "slider" && b.optJSONObject("slider")?.optString("target") != "steps" && setupHint(b) == null)
                     Text(if (sliderValue != null) "$sliderValue%" else "—", color = textColor, fontSize = (ls + 1).sp, fontWeight = FontWeight.Bold)
                 if (!hideLabel) {

@@ -25,6 +25,12 @@ public sealed class DeckEditor : ThemedForm
         "chart","cpu","memory","storage","fire","rocket","flag","pin","bookmark","tag","gift","shop","car","travel","coffee","food","pets","sports","fitness",
         "person","group","smile","translate","dictionary","school","work","money","key","shield","eye","eyeoff","back","apps","grid","list","dial","toggle"
     };
+    /// <summary>버튼 위에 크게 보여 줄 실시간 값 (폰 · 태블릿 앱이 /api/stats 로 채움)</summary>
+    internal static readonly Dictionary<string, string> LiveKinds = new()
+    {
+        [""] = "없음", ["clock"] = "시계", ["date"] = "날짜", ["cpu"] = "CPU 사용률", ["cputemp"] = "CPU 온도", ["gpu"] = "GPU 사용률", ["gputemp"] = "GPU 온도",
+        ["ram"] = "메모리 사용률", ["down"] = "내려받기 속도", ["up"] = "올리기 속도", ["volume"] = "PC 볼륨"
+    };
     static readonly Dictionary<string, string> Kinds = new() { ["button"] = "버튼", ["toggle"] = "켜기/끄기", ["dial"] = "회전 다이얼", ["slider"] = "슬라이더", ["folder"] = "폴더", ["empty"] = "빈 칸" };
     static readonly Dictionary<string, string> SliderTargets = new() { ["volume"] = "PC 볼륨", ["app"] = "앱 볼륨", ["mic"] = "마이크 볼륨", ["renow"] = "ReNow 녹음 믹서", ["steps"] = "단계 (끈 만큼 동작 반복)" };
     /// <summary>편집 중인 프리셋 (기본 = PC 공용)</summary>
@@ -379,6 +385,8 @@ public sealed class DeckEditor : ThemedForm
         var hide = new CheckBox { Text = "이름 숨기기", Checked = (bool?)b["hideLabel"] == true, ForeColor = Fg, AutoSize = true };
         hide.CheckedChanged += (s, e) => { if (hide.Checked) b["hideLabel"] = true; else b.Remove("hideLabel"); Dirty(); _grid.Invalidate(); };
         flow.Controls.Add(hide);
+        if (kind is "button" or "toggle" or "folder")
+            Combo(LiveKinds, (string)b["live"] ?? "", v => { if (v.Length == 0) b.Remove("live"); else b["live"] = v; Dirty(); _grid.Invalidate(); }, "실시간 값 표시 (폰/태블릿)");
         Combo(Icons.Select(i => new KeyValuePair<string, string>(i, i)), (string)b["icon"] ?? "bolt", v => { b["icon"] = v; Dirty(); _grid.Invalidate(); }, "아이콘 (폰/태블릿에서 그림으로 보임)");
         var imgRow = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
         var pick = new Button { Text = "이미지 고르기…", FlatStyle = FlatStyle.Flat, AutoSize = true, ForeColor = Fg };
@@ -465,6 +473,8 @@ public sealed class DeckEditor : ThemedForm
             "launch" => "실행: " + ((string)a["name"] ?? Path.GetFileName((string)a["path"] ?? "")),
             "launch_multi" => $"{(a["apps"] as JsonArray)?.Count ?? 0}개 실행: " + Trunc(string.Join(", ", ((a["apps"] as JsonArray) ?? new JsonArray()).Select(x => (string)x?["name"] ?? Path.GetFileNameWithoutExtension((string)x?["path"] ?? "")))),
             "url" => "열기: " + Trunc((string)a["url"]),
+            "http" => ((string)a["method"] ?? "GET").ToUpperInvariant() + " " + Trunc((string)a["url"]),
+            "window" => "창 " + ((string)a["op"] ?? "focus") + (string.IsNullOrEmpty((string)a["app"]) ? "" : ": " + a["app"]),
             "media" => "미디어 " + a["action"],
             "volume" => a["level"] != null ? "볼륨 " + a["level"] : a["mute"] != null ? "음소거 전환" : "볼륨 " + ((int?)a["delta"] > 0 ? "+" : "") + a["delta"],
             "power" => "전원 " + a["action"],
@@ -655,7 +665,7 @@ static class ActionDialog
 {
     static readonly (string key, string name)[] Types =
     {
-        ("hotkey","단축키"),("text","글자 입력"),("key","키 하나 (누르기/떼기)"),("launch","프로그램 실행"),("launch_multi","여러 프로그램 한꺼번에 실행"),("url","웹 주소 열기"),("media","미디어"),
+        ("hotkey","단축키"),("text","글자 입력"),("key","키 하나 (누르기/떼기)"),("launch","프로그램 실행"),("launch_multi","여러 프로그램 한꺼번에 실행"),("url","웹 주소 열기"),("http","웹 요청 (웹훅 · HTTP API)"),("window","창 제어 (앞으로 · 최소화 · 모니터 옮기기)"),("media","미디어"),
         ("volume","볼륨"),("app_volume","앱 볼륨"),("audio_device","출력 장치 바꾸기"),("mic","마이크 켜기/끄기"),("sound","소리 재생 (사운드보드)"),("sound_stop","소리 모두 멈춤"),
         ("obs","OBS"),("power","전원"),("replay","리플레이 (ReNow)"),("renow_mixer","ReNow 녹음 믹서"),("macro","매크로 (여러 단계)"),("clipboard_text","클립보드에 글자 넣기"),("open_folder","받은 파일 폴더 열기"),("command","명령 실행"),("page","페이지 이동 (폰/태블릿)")
     };
@@ -667,6 +677,8 @@ static class ActionDialog
         ["key"] = new[] { ("key", "키", "enter · space · a · f5"), ("state", "상태 (비우면 누르고 떼기)", "down / up") },
         ["launch"] = new[] { ("path", "프로그램 경로", @"예: notepad.exe · C:\Program Files\OBS\obs64.exe · discord:"), ("args", "인수 (선택)", ""), ("cwd", "작업 폴더 (선택)", "") },
         ["url"] = new[] { ("url", "주소", "https://… · steam://rungameid/730") },
+        ["http"] = new[] { ("method", "방식", "GET · POST · PUT · PATCH · DELETE"), ("url", "주소", "http://homeassistant.local:8123/api/services/light/toggle"), ("body", "보낼 내용 (선택, GET 은 무시)", "{\"entity_id\": \"light.desk\"}"), ("contentType", "내용 형식 (선택)", "비우면 { [ 로 시작하면 application/json"), ("headers", "헤더 (선택, 한 줄에 '이름: 값')", "Authorization: Bearer …") },
+        ["window"] = new[] { ("op", "동작", "focus(앞으로) · minimize · maximize · close · topmost(항상 위) · next_monitor"), ("app", "앱 (실행 파일 이름, 비우면 지금 앞 창)", "chrome · discord · obs64"), ("path", "없으면 실행할 경로 (focus, 선택)", @"C:\Program Files\Discord\Update.exe") },
         ["media"] = new[] { ("action", "동작", "playpause · next · prev · stop · volup · voldown · mute") },
         ["volume"] = new[] { ("delta", "변화량 (예: 10, -10)", ""), ("level", "또는 값 (0~100)", ""), ("mute", "또는 음소거", "toggle / on / off") },
         ["app_volume"] = new[] { ("app", "앱 (실행 파일 이름)", "discord · chrome · spotify · system"), ("delta", "변화량", "10 / -10"), ("level", "또는 값 (0~100)", ""), ("mute", "또는 음소거", "toggle / on / off") },
@@ -684,6 +696,8 @@ static class ActionDialog
         ["page"] = new[] { ("page", "페이지 id (비우면 뒤로)", "") },
     };
     static readonly HashSet<string> IntFields = new() { "delta", "level", "seconds", "volume" };
+    /// <summary>여러 줄 칸 (웹 요청의 내용 · 헤더)</summary>
+    static readonly HashSet<string> MultiFields = new() { "body", "headers" };
 
     public static JsonObject Edit(IWin32Window owner, JsonObject cur)
     {
@@ -740,6 +754,7 @@ static class ActionDialog
             {
                 body.Controls.Add(new Label { Text = label, AutoSize = true, ForeColor = T.Cur.SubText, Margin = new Padding(0, 6, 0, 2) });
                 var tb = new TextBox { Width = 470, BackColor = Card, ForeColor = Fg, BorderStyle = BorderStyle.FixedSingle, PlaceholderText = hint, Text = cur != null && (string)cur["type"] == t ? cur[key]?.ToString() ?? "" : "" };
+                if (MultiFields.Contains(key)) { tb.Multiline = true; tb.AcceptsReturn = true; tb.ScrollBars = ScrollBars.Vertical; tb.Height = 70; tb.Font = new Font("Consolas", Theme.Pt(9f)); tb.Text = tb.Text.Replace("\r\n", "\n").Replace("\n", "\r\n"); }
                 boxes[key] = tb; body.Controls.Add(tb);
             }
             if (t == "launch") { DirectPanel(false); ApplyLaunchMode(); }
@@ -888,7 +903,7 @@ static class ActionDialog
                 string v = tb.Text.Trim();
                 if (v.Length == 0) continue;
                 if (IntFields.Contains(k)) { if (int.TryParse(v, out int n)) a[k] = n; else { error = k + " 는 숫자여야 합니다"; return null; } }
-                else a[k] = k == "text" ? tb.Text : v;
+                else a[k] = k == "text" ? tb.Text : MultiFields.Contains(k) ? tb.Text.Replace("\r\n", "\n") : v;
             }
             if (t == "launch")
             {

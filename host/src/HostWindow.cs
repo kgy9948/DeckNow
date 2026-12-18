@@ -908,7 +908,12 @@ public sealed partial class HostWindow : ThemedForm
     void BuildLab(FlowLayoutPanel f)
     {
         PageHeader(f, "실험실", "아직 다듬는 중인 기능입니다. 켜거나 설치하기 전에는 아무 것도 하지 않습니다.");
-        var c = Card(f, "Claude Code 알림 (ClaNotiNow)", "Claude Code 가 일을 마치거나 답을 기다릴 때, 사용량이 높거나 초기화될 때 폰 · 태블릿 앱에 알림");
+        var warn = L.Text("⚠ 실험 기능은 불안정하거나 예고 없이 바뀌거나 빠질 수 있습니다. 문제가 생기면 끄세요.", false, 760);
+        warn.Tag = null; warn.ForeColor = T.Cur.Warn; warn.Font = new Font(T.Cur.Font, FontStyle.Bold); warn.Margin = new Padding(0, 0, 0, T.Dpi(12));
+        f.Controls.Add(warn);
+        BuildLabLock(f);
+        BuildLabBackup(f);
+        var c = Card(f, "🧪 Claude Code 알림 (ClaNotiNow)", "Claude Code 가 일을 마치거나 답을 기다릴 때, 사용량이 높거나 초기화될 때 폰 · 태블릿 앱에 알림");
         var state = Sub(""); state.MaximumSize = new Size(T.Dpi(560), 0);
         var result = Sub(""); result.MaximumSize = new Size(T.Dpi(560), 0);
         void Refresh()
@@ -967,6 +972,55 @@ public sealed partial class HostWindow : ThemedForm
         Refresh();
     }
     static int ClaNotiHooksTotal => ClaNotiNow.HookSetup.Events.Length;
+
+    /// <summary>실험실: 기기가 멀어지면 PC 잠금 (Labs.cs · lab.autoLock)</summary>
+    void BuildLabLock(FlowLayoutPanel f)
+    {
+        var c = Card(f, "🧪 기기가 멀어지면 PC 잠금", "폰 · 태블릿의 DeckNow 소식이 끊기면 (앱을 닫거나 · 화면이 꺼지거나 · Wi-Fi 밖으로 나가면) PC 를 잠급니다");
+        var on = new TCheck("켜기") { Checked = Labs.On(Labs.AutoLock) };
+        on.CheckedChanged += (s, e) =>
+        {
+            if (on.Checked == Labs.On(Labs.AutoLock)) return;
+            if (on.Checked && I18n.Box(this, "폰 · 태블릿 앱을 닫거나 화면이 꺼져도 PC 가 잠깁니다. 앱이 잠깐 끊기면 쓰는 중에도 잠길 수 있습니다.\n\n켤까요?", "실험실", MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK)
+            { on.Checked = false; return; }
+            Labs.Set(Labs.AutoLock, on.Checked);
+        };
+        int[] secs = { 30, 60, 90, 180, 300, 600 };
+        var wait = new TCombo(T.Dpi(260), new object[] { "30초", "1분", "1분 30초", "3분", "5분", "10분" });
+        int ix = Array.IndexOf(secs, Program.Cfg.LabAutoLockSeconds);
+        wait.SelectedIndex = ix >= 0 ? ix : 2;
+        wait.SelectedIndexChanged += (s, e) => { Program.Cfg.LabAutoLockSeconds = secs[Math.Max(0, wait.SelectedIndex)]; Program.Cfg.Save(); };
+        Row(c, "사용", on);
+        Row(c, "소식이 끊긴 뒤", wait);
+        var note = Sub("기기가 한 번 연결된 뒤 끊겼을 때만 잠급니다 (DeckNow 를 막 켰을 때 · 기기가 없을 때는 잠그지 않음). 끊길 때마다 한 번만 잠급니다.");
+        note.MaximumSize = new Size(T.Dpi(640), 0);
+        Span(c, note);
+    }
+
+    /// <summary>실험실: 덱 자동 백업 (Labs.cs · lab.autoBackup)</summary>
+    void BuildLabBackup(FlowLayoutPanel f)
+    {
+        var c = Card(f, "🧪 덱 자동 백업", "하루 한 번 덱(기본 덱 + 프리셋)을 설정 폴더의 backups 에 zip 으로 남깁니다 (최근 7개)");
+        var on = new TCheck("켜기") { Checked = Labs.On(Labs.AutoBackup) };
+        on.CheckedChanged += (s, e) => { if (on.Checked != Labs.On(Labs.AutoBackup)) Labs.Set(Labs.AutoBackup, on.Checked); };
+        var result = Sub(Program.Cfg.LabLastBackupUtc == default ? "아직 백업하지 않았습니다." : "마지막 백업: " + Program.Cfg.LabLastBackupUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm"));
+        result.MaximumSize = new Size(T.Dpi(640), 0);
+        var now = new TButton("지금 백업", BtnKind.Normal, "");
+        var open = new TButton("백업 폴더 열기", BtnKind.Normal, "");
+        now.Click += (s, e) =>
+        {
+            try { result.Text = "백업했습니다: " + Labs.BackupNow(); }
+            catch (Exception ex) { result.Text = "백업 실패: " + ex.Message; }
+            I18n.Apply(result);
+        };
+        open.Click += (s, e) => { Directory.CreateDirectory(Labs.BackupDir); Process.Start("explorer.exe", Labs.BackupDir); };
+        Row(c, "사용", on);
+        Span(c, L.Row(now, open));
+        Span(c, result);
+        var note = Sub("되돌리려면 zip 을 풀고 덱 편집 › 가져오기 로 deck.json (또는 decks 안의 프리셋)을 고르세요.");
+        note.MaximumSize = new Size(T.Dpi(640), 0);
+        Span(c, note);
+    }
 
     // ─────────────────────────────────────────────
     //  일반: 도구 · 언어 · Windows 시작

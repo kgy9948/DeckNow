@@ -144,6 +144,7 @@ fun DisplayEffects(activity: Activity, onMonitor: Boolean) {
         }
     }
     LaunchedEffect(Idle.saverOn) { if (!Idle.saverOn) allowOff = false }
+    ProximityWakeEffect()   // 실험실 '손을 가까이 대면 깨우기' (켰을 때만 센서 등록)
 }
 
 /** 번인 방지: 화면 전체를 90초마다 몇 픽셀씩 옮긴다 (눈에 거의 안 띔) */
