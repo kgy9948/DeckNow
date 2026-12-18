@@ -89,11 +89,15 @@ object PcClient {
     @Volatile var addressRev = 0; private set
 
     /** 이 주소에서 같은 PC(id)가 응답하는지 */
-    private fun probe(address: String, h: SavedHost): Boolean = try {
+    private fun probe(address: String, h: SavedHost): Boolean = probeAddrs(address, h) != null
+
+    /** 같은 PC 가 응답하면 그 PC 가 알려 준 주소들 (예: PC 가 UPnP 로 연 공유기 바깥 주소), 아니면 null */
+    private fun probeAddrs(address: String, h: SavedHost): List<String>? = try {
         probeHttp.newCall(Request.Builder().url("http://$address:${h.port}/api/hello").build()).execute().use { r ->
-            r.isSuccessful && JSONObject(r.body?.string() ?: "{}").optString("id") == h.id
+            if (!r.isSuccessful) null
+            else JSONObject(r.body?.string() ?: "{}").let { o -> if (o.optString("id") == h.id) addrsOf(o) else null }
         }
-    } catch (_: Exception) { false }
+    } catch (_: Exception) { null }
 
     /** 우선순위: LAN → VPN → 나머지 (같으면 지금 주소 먼저) */
     private fun ordered(h: SavedHost): List<String> =
@@ -122,12 +126,17 @@ object PcClient {
 
     /** 저장된 PC 가 어느 주소로든 응답하는지 (응답한 주소가 다르면 그 주소로 바꿔 저장) */
     suspend fun reachable(h: SavedHost): Boolean = withContext(Dispatchers.IO) {
-        for (a in ordered(h)) if (probe(a, h)) {
-            if (a != h.address) synchronized(switchLock) {
-                val cur = savedHosts().firstOrNull { it.id == h.id } ?: return@synchronized
-                val nh = cur.copy(address = a, alts = cur.addresses - a)
-                saveHosts(savedHosts().map { if (it.id == nh.id) nh else it })
-                if (host?.id == nh.id) { host = nh; addressRev++ }
+        for (a in ordered(h)) {
+            val addrs = probeAddrs(a, h) ?: continue
+            synchronized(switchLock) {
+                if (a != h.address) run {
+                    val cur = savedHosts().firstOrNull { it.id == h.id } ?: return@run
+                    val nh = cur.copy(address = a, alts = cur.addresses - a)
+                    saveHosts(savedHosts().map { if (it.id == nh.id) nh else it })
+                    if (host?.id == nh.id) { host = nh; addressRev++ }
+                }
+                // PC 가 새로 알려 준 주소 저장 (PC 에서 UPnP 를 켜면 공유기 바깥 주소 → 집 밖에서 자동 전환)
+                learnAddresses(h.id, addrs)
             }
             return@withContext true
         }

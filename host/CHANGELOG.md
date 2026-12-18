@@ -1,5 +1,43 @@
 # DeckNow 변경 내역
 
+## 1.3.0 (2026-12-18)
+
+### 인터넷에서 연결 — UPnP 로 공유기 포트 자동 열기 (PC · 기본 꺼짐)
+- **설정 › 기능 · 권한 › 🌐 인터넷에서 연결 (UPnP)**: 켜면 공유기(UPnP IGD)에 DeckNow 포트 **TCP 48101**(설정한 포트)을 이 PC 로 엽니다. 화면 · 입력 · 덱 · 파일이 모두 이 포트 하나라 이것만 엽니다 (검색용 UDP 48100 은 같은 네트워크용이라 열지 않음).
+- 켤 때 경고 창: 포트가 인터넷에 공개되고 연결은 암호화되지 않음(HTTP) · 페어링(PIN)은 그대로 필요 · 믿을 수 있는 내 네트워크에서만 · 더 안전한 VPN 안내.
+- 상태 표시: 찾은 공유기 · 바깥 주소 (사설 주소면 이중 공유기 · 통신사 공유 IP 경고) · 열린 포트 · 마지막 확인 시각 · 오류. '공유기 확인' 버튼은 꺼져 있을 때 읽기만 합니다.
+- 매핑은 설명 'DeckNow', 기한 1시간 · 20분마다 다시 열기 (없어졌으면 다시 추가, IP 가 바뀌면 다시 맞춤). 기한 있는 매핑을 받지 않는 공유기는 기한 없이 엽니다.
+- 끄거나 · DeckNow 를 끝내거나 · 제거할 때 (`DeckNow.exe --upnp-remove`) 지웁니다. 강제 종료돼도 1시간 뒤 공유기가 닫고 다음 시작 때 지웁니다. DeckNow 가 이 PC 로 연 매핑만 지우고, 다른 기기 · 프로그램의 매핑은 덮거나 지우지 않습니다.
+- 켜 둔 동안 **인터넷(공인 주소)에서 오는 페어링은 거절**합니다 — PIN 을 인터넷에서 계속 맞혀 보지 못하게. 같은 Wi-Fi 에서 페어링하면 PC 가 바깥 주소를 알려 주고, 폰/태블릿이 집 밖에서 그 주소로 자동 전환합니다.
+
+### 처음 설정 새로 구성 (PC · 폰/태블릿)
+- PC: 환영 · 언어 · 테마 (Windows 밝은/어두운 모드 따라가기 추가) → 방화벽 → ReNow → Windows 시작 시 → DeckNow 마이크 → **주요 옵션** (연결 알림 · 원격 전원 · 명령 실행 · 가상 모니터 · 업데이트 확인) → **원격 · 네트워크** (UPnP · 포트 · 페어링 · VPN) → 폰/태블릿 연결 → **실험실** (시스템 튜닝은 원래 경고 창 그대로) → 요약 · 시작하기.
+- 폰/태블릿: 언어 → 테마 → 메뉴 → **화면** (화면 켜짐 · 밝기 · 번인 방지) → PC 연결 → **집 밖에서 연결** (PC 의 UPnP · VPN · 저장된 주소) → **실험실** → 요약.
+- 모든 단계 건너뛰기 가능, 고르지 않으면 기본값 그대로. 중간에 닫아도 다시 뜨지 않고 (업데이트 뒤에도), PC 는 '처음이신가요?' · 일반 › 초기 설정 다시 열기, 폰은 설정 › 초기 설정 다시 하기로 언제든 다시 엽니다.
+
+### 그 밖에
+- 폰/태블릿: PC 에 연결을 확인할 때 PC 가 알려 주는 새 주소(UPnP 바깥 주소 등)를 저장합니다.
+- 폰 · Wear OS · 샤오미 시계/밴드 앱 버전을 1.3.0 으로 맞췄습니다. ReNow 1.3.1 동봉.
+
+---
+
+### Connect from the internet — open the router port automatically with UPnP (PC · off by default)
+- **Settings › Features · permissions › 🌐 Connect from the internet (UPnP)**: when on, maps the DeckNow port **TCP 48101** (your configured port) on the router (UPnP IGD) to this PC. Screen, input, deck and files all use this one port, so only it is opened (discovery UDP 48100 is for the same network and is not opened).
+- A warning appears before it turns on: the port is exposed to the internet and the connection is not encrypted (HTTP) · pairing (PIN) is still required · only on a network you trust · a VPN is the safer option.
+- Status: router found · external address (warns about double NAT / carrier-shared IPs) · open ports · last check time · errors. 'Check router' only reads while it is off.
+- Mappings use the description 'DeckNow' with a 1-hour lease, renewed every 20 minutes (re-added if missing, updated when the PC's IP changes). Routers that refuse leased mappings get a permanent one.
+- Removed when turned off, when DeckNow quits, and on uninstall (`DeckNow.exe --upnp-remove`). If DeckNow is killed, the router closes it after 1 hour and it is removed on the next start. Only mappings DeckNow made for this PC are removed; mappings of other devices or programs are never overwritten or removed.
+- While it is on, **pairing requests from the internet (public addresses) are refused** so the PIN can't be guessed from the internet. Pair on the same Wi-Fi; the PC then reports its external address and the phone/tablet switches to it automatically when away.
+
+### First-run setup rebuilt (PC · phone/tablet)
+- PC: welcome · language · theme (now with follow Windows light/dark) → firewall → ReNow → start with Windows → DeckNow mic → **main options** (connection alerts · remote power · run command · virtual display · update check) → **remote · network** (UPnP · port · pairing · VPN) → connect phone/tablet → **labs** (system tweaks keep their original warning) → summary · Get started.
+- Phone/tablet: language → theme → menu → **screen** (screen on · brightness · burn-in protection) → connect PC → **connect away from home** (UPnP on the PC · VPN · saved addresses) → **labs** → summary.
+- Every step can be skipped; anything not chosen stays at its default. Closing it midway counts as seen (it won't come back, also after updates); reopen it anytime with 'New here?' / General › Open setup again on the PC or Settings › Run initial setup again on the phone.
+
+### Other
+- Phone/tablet: saves new addresses the PC reports (such as the UPnP external address) when checking the connection.
+- Phone, Wear OS and Xiaomi watch/band apps are now 1.3.0. Bundles ReNow 1.3.1.
+
 ## 1.2.1 (2026-12-18)
 - 업데이트 확인이 사이트의 releases.json 을 먼저 읽어 GitHub 요청 한도(403)에 덜 걸립니다.
 

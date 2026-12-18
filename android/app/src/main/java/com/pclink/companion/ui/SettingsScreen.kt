@@ -154,7 +154,7 @@ fun SettingsScreen() {
         Spacer(Modifier.height(16.dp))
 
         SectionCard("초기 설정") {
-            Text("처음 실행할 때 나온 안내(언어 · 테마 · 메뉴 · PC 연결)를 다시 엽니다. 지금 연결과 설정은 그대로 둡니다.", color = TextSub, fontSize = 13.sp)
+            Text("처음 실행할 때 나온 안내(언어 · 테마 · 메뉴 · 화면 · PC 연결 · 집 밖에서 연결 · 실험실)를 다시 엽니다. 지금 연결과 설정은 그대로 둡니다.", color = TextSub, fontSize = 13.sp)
             Spacer(Modifier.height(8.dp))
             OutlinedButton(onClick = { SetupState.open() }) { Icon(Icons.Filled.Refresh, null); Spacer(Modifier.width(8.dp)); Text("초기 설정 다시 하기") }
         }
@@ -242,7 +242,28 @@ fun SettingsScreen() {
         }
         Spacer(Modifier.height(16.dp))
 
-        SectionCard("실험실", trailing = { Text("실험적 기능", color = Warn, fontSize = 12.sp) }) {
+        SectionCard("실험실", trailing = { Text("실험적 기능", color = Warn, fontSize = 12.sp) }) { LabsBody(buttons) }
+        Spacer(Modifier.height(16.dp))
+        SectionCard("정보") {
+            // 버전은 설치된 APK 의 versionName (build.gradle.kts) 을 그대로 보여 준다 — 손으로 적지 않음
+            val ctx = LocalContext.current
+            val ver = remember { try { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName } catch (_: Exception) { null } ?: "?" }
+            Text("DeckNow $ver", color = TextMain)
+            Text("연결된 PC: ${PcClient.host?.let { "${it.name} (${it.address})" } ?: "없음"}", color = TextSub, fontSize = 13.sp)
+            com.pclink.companion.net.VersionMatch.pc?.let { pv ->
+                Text(tr("PC 의 DeckNow: v") + pv, color = TextSub, fontSize = 13.sp)
+                if (com.pclink.companion.net.VersionMatch.mismatch(ver))
+                    Text("PC 와 이 앱의 버전이 맞지 않습니다", color = Warn, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            }
+            // 업데이트 확인: 늘 GitHub 저장소의 최신 릴리스 · 받아서 설치 · 자동 확인 (UpdateUi.kt)
+            UpdateSection()
+        }
+    }
+}
+
+/** 실험실 목록 (설정 › 실험실 · 초기 설정 › 실험실이 같이 씀). 시스템을 건드리는 것은 LabSystemSection 이 켤 때 경고 창을 띄운다 */
+@Composable
+internal fun LabsBody(buttons: List<Pair<String, String>>) {
             Text("⚠ 실험 기능은 불안정하거나 예고 없이 바뀌거나 빠질 수 있습니다. 문제가 생기면 끄세요.", color = Warn, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             Text("아직 다듬는 중인 기능입니다. 기기나 PC 환경에 따라 동작하지 않을 수 있습니다.", color = TextSub, fontSize = 13.sp)
             Spacer(Modifier.height(6.dp))
@@ -264,23 +285,26 @@ fun SettingsScreen() {
                 else "이 기기에는 근접 센서가 없어 동작하지 않습니다.", Experiments.proximityWake) { Experiments.proximityWake = it; Experiments.save() }
             ExpRow(Icons.Filled.VolumeUp, "PC 소리 이 기기로", "미니 모니터·믹서 화면에서 PC 소리를 이 기기 스피커로 들을 수 있습니다 (지연 약 0.1초).", Experiments.audio) { Experiments.audio = it; Experiments.save() }
             LabSystemSection()   // 시스템을 건드리는 실험 기능 + 모두 되돌리기 (LabSystem.kt)
-        }
-        Spacer(Modifier.height(16.dp))
-        SectionCard("정보") {
-            // 버전은 설치된 APK 의 versionName (build.gradle.kts) 을 그대로 보여 준다 — 손으로 적지 않음
-            val ctx = LocalContext.current
-            val ver = remember { try { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName } catch (_: Exception) { null } ?: "?" }
-            Text("DeckNow $ver", color = TextMain)
-            Text("연결된 PC: ${PcClient.host?.let { "${it.name} (${it.address})" } ?: "없음"}", color = TextSub, fontSize = 13.sp)
-            com.pclink.companion.net.VersionMatch.pc?.let { pv ->
-                Text(tr("PC 의 DeckNow: v") + pv, color = TextSub, fontSize = 13.sp)
-                if (com.pclink.companion.net.VersionMatch.mismatch(ver))
-                    Text("PC 와 이 앱의 버전이 맞지 않습니다", color = Warn, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+}
+
+/** 첫 실행 마법사 · 설정이 같이 쓰는 덱 버튼 목록 (실험실 '흔들어서 · 뒤집어서 실행' 고르기용) */
+@Composable
+internal fun rememberDeckButtons(): List<Pair<String, String>> {
+    var buttons by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    LaunchedEffect(PcClient.host?.id) {
+        if (PcClient.host == null) return@LaunchedEffect
+        try {
+            val d = PcClient.getJson("/api/deck")
+            val pages = d.optJSONArray("pages")
+            buttons = buildList {
+                for (i in 0 until (pages?.length() ?: 0)) {
+                    val pg = pages!!.getJSONObject(i); val bs = pg.optJSONArray("buttons") ?: continue
+                    for (j in 0 until bs.length()) { val b = bs.getJSONObject(j); if (b.optString("kind") != "empty") add(b.optString("id") to "${pg.optString("name")} · ${b.optString("label").ifEmpty { b.optString("id") }}") }
+                }
             }
-            // 업데이트 확인: 늘 GitHub 저장소의 최신 릴리스 · 받아서 설치 · 자동 확인 (UpdateUi.kt)
-            UpdateSection()
-        }
+        } catch (_: Exception) {}
     }
+    return buttons
 }
 
 @Composable

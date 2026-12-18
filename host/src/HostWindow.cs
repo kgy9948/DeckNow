@@ -900,6 +900,10 @@ public sealed partial class HostWindow : ThemedForm
         var folder = new TButton("설정 폴더"); folder.Click += (s, e) => Process.Start("explorer.exe", HostConfig.Dir);
         Span(perm, L.Stack(power, cmd));
         Span(perm, L.Row(fw, folder));
+
+        // 인터넷에서 연결: UPnP 로 공유기 포트 자동 열기 (기본 꺼짐 · 켤 때 경고, Upnp.cs)
+        var up = Card(f, "🌐 인터넷에서 연결 (UPnP)", "공유기에 DeckNow 포트를 자동으로 열어 집 밖에서도 연결 — 믿을 수 있는 내 네트워크에서만");
+        Span(up, UpnpUi.Build(this, 640));
     }
 
     // ─────────────────────────────────────────────
@@ -998,33 +1002,13 @@ public sealed partial class HostWindow : ThemedForm
         Span(c, note);
     }
 
-    /// <summary>실험실 시스템 튜닝 켜기/끄기 줄: 켤 때 경고 창 (LabWarnForm), 끌 때 바로 원래대로</summary>
-    TCheck LabSysCheck(string key, string title, string[] change, string[] risk, string[] undo, Label result)
-    {
-        var on = new TCheck("켜기") { Checked = Labs.On(key) };
-        on.CheckedChanged += (s, e) =>
-        {
-            if (on.Checked == Labs.On(key)) return;
-            if (!on.Checked) { Labs.Set(key, false); result.Text = "껐습니다 · 바꾼 값은 원래대로 되돌렸습니다."; I18n.Apply(result); return; }
-            if (!LabWarnForm.Confirm(this, title, change, risk, undo)) { on.Checked = false; return; }
-            string err = Labs.Enable(key);
-            if (err != null) { on.Checked = false; result.Text = "켜지 못했습니다: " + err; }
-            else result.Text = "켰습니다.";
-            I18n.Apply(result);
-        };
-        return on;
-    }
-
     /// <summary>실험실: Windows 를 건드리는 실험 기능 3개 + 모두 되돌리기 (Labs.cs · LabSystem.cs)</summary>
     void BuildLabSystem(FlowLayoutPanel f)
     {
         // ── PC 잠들지 않게 ──
         var c1 = Card(f, "🧪 ⚙ 덱을 쓰는 동안 PC 잠들지 않게", "폰 · 태블릿이 화면을 보거나 버튼을 누르는 동안(마지막 사용 뒤 2분까지) Windows 절전 · 최대 절전으로 들어가지 않게 합니다");
         var r1 = Sub(""); r1.MaximumSize = new Size(T.Dpi(640), 0);
-        var on1 = LabSysCheck(Labs.KeepAwake, "PC 잠자기 막기 (시스템)",
-            new[] { "Windows 전원 요청 'DeckNow' (시스템 필요 · 화면도 켜 두기를 고르면 화면 필요)", "전원 계획 값은 바꾸지 않습니다 (powercfg /requests 에 보임)" },
-            new[] { "폰 · 태블릿을 쓰는 동안에는 PC 가 잠들지 않아 전기를 더 씁니다 (노트북 배터리)", "앱이 연결된 채 두면 마지막 사용 뒤 2분까지 깨어 있습니다" },
-            new[] { "여기서 끄거나 DeckNow 를 끝내면 Windows 가 바로 원래대로 합니다", "설정 › 실험실 › 모두 되돌리기" }, r1);
+        var on1 = LabWarnForm.Check(this, Labs.KeepAwake, r1);
         var disp = new TCheck("화면도 켜 두기") { Checked = Program.Cfg.LabKeepDisplay };
         disp.CheckedChanged += (s, e) => { Program.Cfg.LabKeepDisplay = disp.Checked; Program.Cfg.Save(); };
         Row(c1, "사용", on1);
@@ -1034,20 +1018,14 @@ public sealed partial class HostWindow : ThemedForm
         // ── 무선 어댑터 절전 끄기 ──
         var c2 = Card(f, "🧪 ⚙ Wi-Fi 어댑터 절전 끄기", "DeckNow 가 켜져 있는 동안 전원 계획의 무선 어댑터 절전 모드를 '최대 성능' 으로 — 버튼 반응 · 화면 지연이 들쭉날쭉한 노트북에");
         var r2 = Sub(LabSystem.Pending().Length > 0 ? "지금 적용 중 · 원래 값은 설정 폴더의 labs-restore.json 에 있습니다." : ""); r2.MaximumSize = new Size(T.Dpi(640), 0);
-        var on2 = LabSysCheck(Labs.WifiPower, "Wi-Fi 어댑터 절전 끄기 (시스템)",
-            new[] { "지금 쓰는 전원 계획 › 무선 어댑터 설정 › 절전 모드 (전원 연결 · 배터리 둘 다) → 최대 성능", "바꾸기 전 값은 설정 폴더의 labs-restore.json 에 적어 둡니다" },
-            new[] { "노트북 배터리가 조금 더 빨리 닳습니다", "회사 · 학교 PC 는 정책 때문에 바뀌지 않을 수 있습니다" },
-            new[] { "여기서 끄거나 DeckNow 를 끝내면 적어 둔 값으로 정확히 되돌립니다 (다음에 켜면 다시 적용)", "DeckNow 가 강제로 끝났으면 다음 시작 때 · 제거할 때 되돌립니다", "그사이 직접 바꾼 값은 건드리지 않습니다" }, r2);
+        var on2 = LabWarnForm.Check(this, Labs.WifiPower, r2);
         Row(c2, "사용", on2);
         Span(c2, r2);
 
         // ── Wi-Fi 스트리밍 모드 ──
         var c3 = Card(f, "🧪 ⚙ 화면을 보는 동안 Wi-Fi 스트리밍 모드", "폰 · 태블릿이 PC 화면을 보거나 조작하는 동안 Wi-Fi 백그라운드 검색을 멈추고 스트리밍 모드로 — 몇 초마다 끊기듯 멈추는 현상을 줄입니다");
         var r3 = Sub(Labs.WlanNote ?? ""); r3.MaximumSize = new Size(T.Dpi(640), 0);
-        var on3 = LabSysCheck(Labs.WlanStream, "Wi-Fi 스트리밍 모드 (시스템)",
-            new[] { "연결된 Wi-Fi 어댑터의 백그라운드 검색 끄기 · 미디어 스트리밍 모드 켜기 (Windows WLAN API)", "화면을 보거나 조작하는 동안만 · 저장되는 설정은 없습니다" },
-            new[] { "그동안 Windows 가 더 좋은 Wi-Fi 를 찾아 옮겨 가지 않고, Wi-Fi 목록이 늦게 새로 고쳐집니다", "일부 Wi-Fi 드라이버는 무시합니다 (유선 연결이면 효과 없음)" },
-            new[] { "화면 보기를 멈추거나 · 여기서 끄거나 · DeckNow 를 끝내면 Windows 가 바로 원래대로 합니다", "설정 › 실험실 › 모두 되돌리기" }, r3);
+        var on3 = LabWarnForm.Check(this, Labs.WlanStream, r3);
         Row(c3, "사용", on3);
         Span(c3, r3);
 
@@ -1103,7 +1081,7 @@ public sealed partial class HostWindow : ThemedForm
         PageHeader(f, "일반", null);
         var c = Card(f, null);
         var deckBtn = new TButton("덱 편집…", BtnKind.Primary, ""); deckBtn.Click += (s, e) => OpenDeckEditor();
-        var setup = new TButton("초기 설정…", BtnKind.Normal, ""); setup.Click += (s, e) => ShowSetup();
+        var setup = new TButton("초기 설정 다시 열기…",BtnKind.Normal, ""); setup.Click += (s, e) => ShowSetup();
         Row(c, "도구", L.Row(deckBtn, setup));
         // 언어: 자동(Windows 표시 언어) · 한국어 · English — 바로 바뀜
         string[] langs = { "auto", "ko", "en" };

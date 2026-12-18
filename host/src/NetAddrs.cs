@@ -45,6 +45,18 @@ public static class NetAddrs
         return list.OrderBy(x => x.kind == "lan" ? 0 : 1).ToList();
     }
 
+    /// <summary>
+    /// 폰 · 태블릿에 알려 줄 주소: All() + UPnP 로 공유기 포트를 열어 둔 동안은 공유기 바깥 주소 (kind "wan").
+    /// 앱은 LAN → VPN → 나머지 순으로 시도하므로 집에서는 그대로 LAN, 밖에서는 바깥 주소로 바뀐다.
+    /// </summary>
+    public static List<Addr> ForApp()
+    {
+        var list = All();
+        string wan = Upnp.ActiveExternalIp;
+        if (wan != null && !list.Any(a => a.ip == wan)) list.Add(new Addr(wan, "wan", "UPnP"));
+        return list;
+    }
+
     /// <summary>Tailscale 등 VPN 주소 (없으면 null)</summary>
     public static string Vpn => All().FirstOrDefault(x => x.kind == "vpn")?.ip;
 }

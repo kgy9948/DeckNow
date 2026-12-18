@@ -41,7 +41,14 @@ public static class Program
         var early = BootAgent.HandleEarly(args);
         if (early != null) return early.Value;
         // 제거 프로그램: 실험실이 바꿔 둔 시스템 값(전원 계획 등)을 원래대로 하고 끝 — 창 · 서버 없이
-        if (args.Contains("--labs-restore")) return Labs.RestoreOnly();
+        // + UPnP 로 공유기에 열어 둔 DeckNow 포트 닫기 (--upnp-remove · 같이 올 수 있음)
+        if (args.Contains("--labs-restore") || args.Contains("--upnp-remove"))
+        {
+            int rc = 0;
+            if (args.Contains("--labs-restore")) rc |= Labs.RestoreOnly();
+            if (args.Contains("--upnp-remove")) rc |= Upnp.RemoveOnly();
+            return rc;
+        }
         // 가상 모니터 드라이버 설치/제거 (UAC 로 실행된 관리자 하위 프로세스) — 창·서버 없이 끝낸다
         if (args.Contains("--vdd-install") || args.Contains("--vdd-uninstall")) return VirtualDisplay.ElevatedMain(args);
         // Wake-on-LAN 설정 켜기 (UAC 로 실행된 관리자 하위 프로세스)
@@ -143,6 +150,11 @@ public static class Program
 
         Nudger.Start();
         if (!BootAgent.IsAgent) Labs.Start();   // 실험실 (켠 것만 동작)
+        if (!BootAgent.IsAgent)
+        {
+            Upnp.Start();   // UPnP 공유기 포트 열기 (켠 때만 · 꺼져 있으면 남은 매핑만 정리)
+            AppDomain.CurrentDomain.ProcessExit += (s, e) => Upnp.Stop();   // 강제 종료(Environment.Exit) 때도 닫기
+        }
         // 태블릿이 오래 안 쓰면 가상 모니터 끄기
         _idleTimer = new System.Threading.Timer(_ =>
         {
@@ -177,6 +189,7 @@ public static class Program
         VoiceMix.Shutdown();
         _idleTimer?.Dispose();
         if (!BootAgent.IsAgent) Labs.Stop();   // 실험실이 바꾼 시스템 값을 원래대로 (다음 시작 때 다시 적용)
+        if (!BootAgent.IsAgent) Upnp.Stop();   // 공유기에 연 포트 닫기 (다음 시작 때 다시 엶)
         Resources.Stop();
 
         Discovery.Stop();
@@ -184,6 +197,15 @@ public static class Program
         Stats.Dispose();
         return 0;
     }
+
+    /// <summary>UPnP 로 포트를 열어 둔 동안 인터넷(공인 주소)에서 오는 페어링은 거절 — PIN 을 인터넷에서 계속 맞혀 보지 못하게. 페어링은 같은 네트워크에서</summary>
+    static bool PairBlocked(HttpContext c)
+    {
+        if (!Upnp.Enabled || !UpnpMapper.IsPublicClient(c.Connection.RemoteIpAddress)) return false;
+        Log.Write($"인터넷에서 온 페어링 요청 거절 ({c.Connection.RemoteIpAddress}) · UPnP 켜짐");
+        return true;
+    }
+    const string PairBlockedText = "인터넷에서는 페어링할 수 없습니다. 폰/태블릿을 PC 와 같은 Wi-Fi 에 연결해 먼저 페어링하세요 (그 뒤에는 밖에서도 연결됩니다)";
 
     static string TokenOf(HttpContext c)
     {
@@ -229,7 +251,7 @@ public static class Program
         });
 
         app.MapGet("/", () => Results.Text($"DeckNow Host {Version} - 폰/태블릿의 DeckNow 앱으로 연결하세요.", "text/plain; charset=utf-8"));
-        app.MapGet("/api/hello", () => Results.Json(new { app = "PcLinkHost", version = Version, id = Cfg.HostId, name = Cfg.HostName, port = Cfg.Port, addrs = NetAddrs.All() }));
+        app.MapGet("/api/hello", () => Results.Json(new { app = "PcLinkHost", version = Version, id = Cfg.HostId, name = Cfg.HostName, port = Cfg.Port, addrs = NetAddrs.ForApp() }));
         ClaNotiNowLab.Map(app);   // 실험실: Claude Code 작업 완료 · 질문 · 사용량 알림 (ClaNotiNowLab.cs)
 
         // 앱에서 이 PC 를 골라 PIN 입력 창을 열었음 → PC 에 알림 (PIN 과 함께). 응답에는 아무 정보도 담지 않는다
@@ -237,16 +259,18 @@ public static class Program
         {
             JsonNode body = null;
             try { body = await JsonNode.ParseAsync(c.Request.Body); } catch { }
+            if (PairBlocked(c)) return Results.Json(new { error = PairBlockedText }, statusCode: 403);
             ConnectAlerts.Intent((string)body?["device"], c.Connection.RemoteIpAddress?.ToString());
             return Results.Json(new { ok = true });
         });
 
         app.MapPost("/api/pair", async (HttpContext c) =>
         {
+            if (PairBlocked(c)) return Results.Json(new { error = PairBlockedText }, statusCode: 403);
             var body = await JsonNode.ParseAsync(c.Request.Body);
             var (ok, token, error) = Auth.Pair((string)body?["pin"], (string)body?["device"]);
             if (!ok) return Results.Json(new { error }, statusCode: 403);
-            return Results.Json(new { token, id = Cfg.HostId, name = Cfg.HostName, version = Version, addrs = NetAddrs.All() });
+            return Results.Json(new { token, id = Cfg.HostId, name = Cfg.HostName, version = Version, addrs = NetAddrs.ForApp() });
         });
 
         app.MapGet("/api/info", () =>

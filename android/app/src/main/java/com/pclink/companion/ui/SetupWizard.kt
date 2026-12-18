@@ -24,9 +24,12 @@ import com.pclink.companion.NavMode
 import com.pclink.companion.R
 import com.pclink.companion.UiPrefs
 import com.pclink.companion.net.PcClient
+import com.pclink.companion.net.SavedHost
+import kotlinx.coroutines.launch
 
 /**
- * 처음 실행할 때 초기 설정: 언어 → 테마 → 메뉴 → PC 연결(페어링) → 준비 완료.
+ * 처음 실행할 때 초기 설정: 언어 → 테마 → 메뉴 → 화면 → PC 연결(페어링) → 집 밖에서 연결 (PC 의 UPnP · VPN) → 실험실 → 준비 완료.
+ * 모든 단계는 건너뛸 수 있고, 아무것도 고르지 않으면 기본값 그대로다. 실험실의 시스템 튜닝은 원래의 경고 창을 그대로 거친다.
  * 이미 PC 를 저장해 둔 기기(예전 버전에서 올린 경우)는 띄우지 않는다. 설정 › 초기 설정에서 다시 열 수 있다.
  */
 object SetupState {
@@ -47,7 +50,15 @@ object SetupState {
     fun finish() { show = false; step = 0; p?.edit()?.putBoolean("setupDone", true)?.apply() }
 }
 
-private val Steps = listOf("환영합니다", "테마", "메뉴", "PC 연결", "준비 완료")
+private val Steps = listOf("환영합니다", "테마", "메뉴", "화면", "PC 연결", "집 밖에서 연결", "실험실", "준비 완료")
+private const val StepPc = 4
+private const val StepRemote = 5
+private const val StepLabs = 6
+
+/** 켜 둔 실험 기능 수 (요약용) */
+private fun labsOn(): Int = with(Experiments) {
+    listOf(airMouse, shake, flip, voice, notifications, audio, claude, speak, proximityWake, wifiLowLatency, stayOnCharging, batteryExempt).count { it }
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -147,7 +158,26 @@ fun SetupWizard(onConnected: () -> Unit) {
                         Text(ResLimit.mode.desc, color = TextSub, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
                     }
                 }
-                3 -> Column(Modifier.fillMaxSize()) {
+                3 -> Scroll {
+                    Text("DeckNow 를 켜 둔 동안 이 기기 화면을 어떻게 할지 고르세요. 덱 · 미니 모니터로 오래 세워 두는 기기라면 화면 보호기와 번인 방지를 권합니다.", color = TextSub, fontSize = 14.sp)
+                    Spacer(Modifier.height(12.dp))
+                    SectionCard("화면 켜짐") {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            ScreenMode.entries.forEach { m -> FilterChip(DisplayPrefs.screenMode == m, { DisplayPrefs.screenMode = m; DisplayPrefs.save() }, label = { Text(m.label) }) }
+                        }
+                        Text(DisplayPrefs.screenMode.desc, color = TextSub, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    SectionCard("밝기 · 번인") {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            BrightMode.entries.forEach { m -> FilterChip(DisplayPrefs.brightMode == m, { DisplayPrefs.brightMode = m; DisplayPrefs.save() }, label = { Text(m.label) }) }
+                        }
+                        Text(DisplayPrefs.brightMode.desc, color = TextSub, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+                        OptSwitch("번인 방지 (권장)", "화면 전체를 90초마다 1~2픽셀씩 옮기고, 화면 보호기 내용도 천천히 움직여 OLED/LCD 잔상을 막습니다.", DisplayPrefs.burnIn) { DisplayPrefs.burnIn = it; DisplayPrefs.save() }
+                    }
+                    Text("화면 보호기 모양 · 시간은 설정 › 화면 켜짐 · 화면 보호기에서 더 고를 수 있습니다.", color = TextSub, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
+                }
+                StepPc -> Column(Modifier.fillMaxSize()) {
                     if (connected) {
                         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Accent.copy(alpha = 0.15f)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Filled.CheckCircle, null, tint = Accent)
@@ -160,8 +190,14 @@ fun SetupWizard(onConnected: () -> Unit) {
                             color = TextSub, fontSize = 14.sp, modifier = Modifier.padding(bottom = 4.dp))
                     }
                     Box(Modifier.weight(1f).fillMaxWidth()) {
-                        ConnectScreen(onConnected = { connected = true; onConnected(); go(4) })
+                        ConnectScreen(onConnected = { connected = true; onConnected(); go(StepRemote) })
                     }
+                }
+                StepRemote -> Scroll { RemoteStep() }
+                StepLabs -> Scroll {
+                    Text("아직 다듬는 중인 기능입니다. 모두 꺼져 있고, 켜지 않으면 아무것도 바뀌지 않습니다. 시스템 설정을 바꾸는 것(⚙)은 켤 때 무엇을 바꾸는지 · 되돌리는 법을 먼저 보여 줍니다.", color = TextSub, fontSize = 14.sp)
+                    Spacer(Modifier.height(12.dp))
+                    SectionCard("실험실") { LabsBody(rememberDeckButtons()) }
                 }
                 else -> Scroll {
                     Text("준비가 끝났습니다.", color = TextMain, fontSize = 18.sp, fontWeight = FontWeight.Bold)
@@ -171,7 +207,10 @@ fun SetupWizard(onConnected: () -> Unit) {
                         SumRow("테마", Themes.cur.name + if (Themes.followSystem) " · 기기 모드 따라감" else "") { go(1) }
                         SumRow("메뉴", "${UiPrefs.navMode.label} · ${UiPrefs.side.label}") { go(2) }
                         SumRow("성능 프리셋", ResLimit.mode.label) { go(2) }
-                        SumRow("PC", PcClient.host?.name ?: "아직 연결 안 함 — 연결 탭에서 할 수 있습니다", warn = PcClient.host == null) { go(3) }
+                        SumRow("화면", DisplayPrefs.screenMode.label + if (DisplayPrefs.burnIn) " · 번인 방지" else "") { go(3) }
+                        SumRow("PC", PcClient.host?.name ?: "아직 연결 안 함 — 연결 탭에서 할 수 있습니다", warn = PcClient.host == null) { go(StepPc) }
+                        SumRow("집 밖에서", PcClient.host?.let { h -> if (h.addresses.any { !SavedHost.isLan(it) }) "주소 ${h.addresses.size}개 저장됨 · 자동 전환" else "같은 Wi-Fi 에서만" } ?: "PC 연결 뒤") { go(StepRemote) }
+                        SumRow("실험실", labsOn().let { if (it == 0) "모두 꺼짐" else "켜 둔 기능 ${it}개" }) { go(StepLabs) }
                     }
                     Text("이 과정은 설정 › 초기 설정 다시 하기 로 다시 열 수 있습니다.", color = TextSub, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
                 }
@@ -186,7 +225,7 @@ fun SetupWizard(onConnected: () -> Unit) {
             Button(onClick = { if (st.step == last) st.finish() else go(st.step + 1) }) {
                 Text(when {
                     st.step == last -> "시작하기"
-                    st.step == 3 && !connected -> "연결 없이 다음"
+                    st.step == StepPc && !connected -> "연결 없이 다음"
                     else -> "다음"
                 })
                 Spacer(Modifier.width(6.dp)); Icon(if (st.step == last) Icons.Filled.Check else Icons.Filled.ArrowForward, null)
@@ -198,6 +237,53 @@ fun SetupWizard(onConnected: () -> Unit) {
 @Composable
 private fun Scroll(content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), content = content)
+}
+
+@Composable
+private fun OptSwitch(title: String, desc: String, on: Boolean, set: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, color = TextMain, fontWeight = FontWeight.Medium)
+            Text(desc, color = TextSub, fontSize = 12.sp)
+        }
+        Switch(on, set)
+    }
+}
+
+/** 집 밖에서 연결: PC 의 UPnP (PC 창에서만 켬 · 경고) · VPN · 이 앱의 자동 주소 전환 */
+@Composable
+private fun RemoteStep() {
+    val scope = rememberCoroutineScope()
+    var addrs by remember { mutableStateOf(PcClient.host?.addresses ?: emptyList()) }
+    var busy by remember { mutableStateOf(false) }
+    Text("집 밖(모바일 데이터 · 다른 Wi-Fi)에서도 PC 에 연결하는 방법은 두 가지입니다. 필요 없으면 건너뛰세요 — 같은 Wi-Fi 에서는 그대로 됩니다.", color = TextSub, fontSize = 14.sp)
+    Spacer(Modifier.height(12.dp))
+    SectionCard("① PC 에서 UPnP 켜기 (공유기 포트 자동 열기)") {
+        Text("PC 의 DeckNow 창 › 기능 · 권한 › '인터넷에서 연결 (UPnP)' 을 켜면 공유기가 DeckNow 포트를 이 PC 로 엽니다. 이 앱은 같은 Wi-Fi 에서 한 번 연결해 두면 PC 가 알려 주는 공유기 바깥 주소를 저장했다가, 밖에서는 그 주소로 알아서 바꿉니다.", color = TextMain, fontSize = 13.sp)
+        Text("⚠ PC 포트가 인터넷에 공개되고 연결은 암호화되지 않습니다. 믿을 수 있는 내 네트워크에서만 켜세요. 인터넷에서는 페어링할 수 없습니다 (페어링은 같은 Wi-Fi 에서).", color = Warn, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+        Text("이 설정은 PC 에서만 바꿀 수 있습니다 (켤 때 PC 에 경고 창이 뜹니다).", color = TextSub, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+    }
+    Spacer(Modifier.height(12.dp))
+    SectionCard("② VPN (Tailscale 등) — 포트를 열지 않아 더 안전") {
+        Text("집 밖에서는 Tailscale 같은 VPN 으로 연결할 수 있습니다: PC 와 폰/태블릿 모두 같은 VPN 에 로그인 → 폰/태블릿 'PC 연결 › 주소로 연결' 에 VPN 주소 입력. 한 번 연결하면 집(LAN) ↔ 밖(VPN) 주소를 폰/태블릿이 알아서 바꿉니다.", color = TextMain, fontSize = 13.sp)
+    }
+    val h = PcClient.host
+    if (h != null) {
+        Spacer(Modifier.height(12.dp))
+        SectionCard("이 PC 의 저장된 주소") {
+            addrs.forEach { a ->
+                Text("$a  ·  " + tr(if (SavedHost.isLan(a)) "집 (LAN)" else if (SavedHost.isVpn(a)) "VPN" else "인터넷 (공유기 바깥)"), color = TextMain, fontSize = 13.sp)
+            }
+            OutlinedButton(enabled = !busy, onClick = {
+                busy = true
+                scope.launch {
+                    try { PcClient.reachable(h) } catch (_: Exception) {}
+                    addrs = PcClient.savedHosts().firstOrNull { it.id == h.id }?.addresses ?: addrs
+                    busy = false
+                }
+            }, modifier = Modifier.padding(top = 8.dp)) { Icon(Icons.Filled.Refresh, null); Spacer(Modifier.width(6.dp)); Text(if (busy) "확인 중…" else "PC 에 다시 물어 주소 새로 받기") }
+        }
+    }
 }
 
 @Composable

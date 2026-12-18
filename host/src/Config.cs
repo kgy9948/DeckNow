@@ -80,6 +80,8 @@ public sealed class HostConfig
     public DateTime LabLastBackupUtc { get; set; }
     /// <summary>실험실 'PC 잠들지 않게': 화면 꺼짐도 막기</summary>
     public bool LabKeepDisplay { get; set; }
+    /// <summary>UPnP 로 공유기 포트(TCP Port) 자동 열기 — 인터넷에서 연결 (기본 꺼짐, Upnp.cs)</summary>
+    public bool UpnpEnabled { get; set; }
 
     static readonly JsonSerializerOptions Opt = new() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
     public static string Dir
