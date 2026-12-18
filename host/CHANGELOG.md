@@ -1,5 +1,12 @@
 # DeckNow 변경 내역
 
+## 1.2.1 (2026-12-18)
+- 업데이트 확인이 사이트의 releases.json 을 먼저 읽어 GitHub 요청 한도(403)에 덜 걸립니다.
+
+---
+
+- Update checks read the site's releases.json first, so they hit GitHub's rate limit (403) less often.
+
 ## 1.2.0 (2026-12-18)
 
 ### 실험실 2차 — 시스템을 건드리는 실험 기능 (기본 꺼짐, ⚙ 표시)
