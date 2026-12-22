@@ -132,6 +132,8 @@ private fun enc(s: String) = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
 @Composable
 fun HomeScreen(nav: NavHostController) {
     val st = Conn.status
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    var boot by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(NowBoot.wanted(ctx)) }
     LaunchedEffect(Conn.pc, Conn.mode) { if (Conn.status is Status.Idle || Conn.status is Status.Fail) Conn.check() }
     ListScreen {
         item { ListHeader { Text("DeckNow", fontWeight = FontWeight.Bold) } }
@@ -141,6 +143,7 @@ fun HomeScreen(nav: NavHostController) {
         item { NavChip(t("사운드보드", "Sound board"), Icons.Filled.LibraryMusic) { nav.navigate("sounds") } }
         item { NavChip(t("빠른 동작", "Quick actions"), Icons.Filled.Bolt) { nav.navigate("quick") } }
         item { NavChip(t("연결 설정", "Connection"), Icons.Filled.Settings) { nav.navigate("connect") } }
+        item { NavChip(t("부팅 애니메이션", "Startup animation"), Icons.Filled.Settings, if (boot) t("켜짐", "On") else t("꺼짐", "Off")) { boot = !boot; NowBoot.setWanted(ctx, boot) } }
     }
 }
 

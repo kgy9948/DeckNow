@@ -187,6 +187,7 @@ class MainActivity : ComponentActivity() {
         val start = intent?.getStringExtra("tab")?.let { n -> Tab.entries.firstOrNull { it.name.equals(n, true) } }
             ?: UiPrefs.lastTab()?.let { n -> Tab.entries.firstOrNull { it.name == n } }
         setContent { PcTheme { App(start, this) } }
+        NowBoot.play(this, savedInstanceState, Themes.cur.dark)
     }
 
     // 다른 앱에 있다가(또는 화면이 꺼졌다가) 돌아오면 보호기 시간을 처음부터 다시 센다.

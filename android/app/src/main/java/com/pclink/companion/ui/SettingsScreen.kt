@@ -119,6 +119,13 @@ fun SettingsScreen() {
                 Switch(Themes.followSystem, { Themes.changeFollowSystem(it) })
             }
             Spacer(Modifier.height(6.dp))
+            val bootCtx = androidx.compose.ui.platform.LocalContext.current
+            var boot by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(com.pclink.companion.NowBoot.wanted(bootCtx)) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("앱을 켤 때 부팅 애니메이션 보기", Modifier.weight(1f), color = TextMain)
+                Switch(boot, { boot = it; com.pclink.companion.NowBoot.setWanted(bootCtx, it) })
+            }
+            Spacer(Modifier.height(6.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("PC 테마 따라가기", color = TextMain)

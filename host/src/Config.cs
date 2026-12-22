@@ -66,6 +66,8 @@ public sealed class HostConfig
     public string GitHubRepo { get; set; } = "";
     /// <summary>시작할 때 GitHub 에서 새 버전 확인 (하루 한 번)</summary>
     public bool AutoUpdateCheck { get; set; } = true;
+    /// <summary>앱을 켤 때 부팅 애니메이션 보기</summary>
+    public bool BootAnim { get; set; } = true;
     /// <summary>폰 · 태블릿이 페어링(연결)하려고 할 때 PC 에 알림 (PIN 함께 표시)</summary>
     public bool NotifyPairing { get; set; } = true;
     /// <summary>이미 페어링한 기기가 한동안(10분) 없다가 다시 연결되면 알림</summary>

@@ -1237,6 +1237,10 @@ public sealed partial class HostWindow : ThemedForm
         view.SelectedIndexChanged += (s, e) => { Program.Cfg.StartupView = StartupManager.Views[Math.Max(0, view.SelectedIndex)]; Program.Cfg.Save(); };
         Row(c2, "시작할 때", L.Stack(view, Sub("Windows 시작 시 자동으로 켜질 때 창을 띄울지, 트레이로 최소화해 둘지 정합니다. 알림 ON 이면 백그라운드에서 실행 중이라고 한 번 알려 줍니다.")));
 
+        var bootAnim = new TCheck("앱을 켤 때 부팅 애니메이션 보기") { Checked = Program.Cfg.BootAnim };
+        bootAnim.CheckedChanged += (s, e) => NowBoot.Wanted = bootAnim.Checked;
+        Row(c2, "부팅 애니메이션", bootAnim);
+
         var c3 = Card(f, "업데이트", "DeckNow 안에서 바로 새 버전을 받아 설치합니다");
         var now = new TButton("지금 확인", BtnKind.Primary, "");
         now.Click += (s, e) => ShowUpdate();
@@ -1463,7 +1467,8 @@ public sealed partial class HostWindow : ThemedForm
     // ─────────────────────────────────────────────
     protected override void OnShown(EventArgs e)
     {
-        base.OnShown(e); ActiveControl = null; if (_pageHost != null) _pageHost.AutoScrollPosition = Point.Empty;
+        NowBoot.Load = () => Program.Cfg.BootAnim; NowBoot.Save = v => { Program.Cfg.BootAnim = v; Program.Cfg.Save(); }; NowBoot.Quiet = () => DevShots.Dir != null;
+        base.OnShown(e); ActiveControl = null; if (_pageHost != null) _pageHost.AutoScrollPosition = Point.Empty; NowBoot.Play(this);
         UpdateReNow();
     }
 
