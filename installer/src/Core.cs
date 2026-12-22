@@ -237,16 +237,17 @@ namespace NowSetup
         public static RegistryKey Hive(bool all) => all ? RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64) : RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryView.Default);
 
         /// <summary>프로그램 추가/제거에 등록된 설치 (나만 → 모든 사용자 순). 없으면 예전 방식(DeckNow 가 복사한 %LOCALAPPDATA%\Programs\이름) 폴더</summary>
-        public static Installed Find(string name, string tag)
+        /// <remarks>폴더에 설치 기록(uninstall.dat)이 없는 옛 등록은 건너뜀: 믿으면 업데이트가 지금 자리가 아닌 기본 폴더에 하나 더 깔림. allFirst = 모든 사용자 설치부터</remarks>
+        public static Installed Find(string name, string tag, bool allFirst = false)
         {
-            foreach (bool all in new[] { false, true })
+            foreach (bool all in new[] { allFirst, !allFirst })
             {
                 try
                 {
                     using (var h = Hive(all)) using (var k = h.OpenSubKey(UninstallKey + name + tag))
                     {
                         string dir = k?.GetValue("InstallLocation") as string;
-                        if (!string.IsNullOrEmpty(dir)) return new Installed { Dir = dir.TrimEnd('\\'), Version = k.GetValue("DisplayVersion") as string, AllUsers = all, Registered = true };
+                        if (!string.IsNullOrEmpty(dir) && File.Exists(Path.Combine(dir, "uninstall.dat"))) return new Installed { Dir = dir.TrimEnd('\\'), Version = k.GetValue("DisplayVersion") as string, AllUsers = all, Registered = true };
                     }
                 }
                 catch { }

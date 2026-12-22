@@ -20,8 +20,8 @@ namespace NowSetup
         public static Plan From(Args a, Product main, Product extra)
         {
             var p = new Plan { Main = main, Extra = extra, Tag = a.Tag ?? "" };
-            p.MainOld = Sys.Find(main.Name, p.Tag);
-            p.ExtraOld = extra == null ? null : Sys.Find(extra.Name, p.Tag);
+            p.MainOld = Sys.Find(main.Name, p.Tag, a.AllUsers);
+            p.ExtraOld = extra == null ? null : Sys.Find(extra.Name, p.Tag, a.AllUsers);
             p.AllUsers = a.AllUsers || (!a.Me && p.MainOld?.AllUsers == true);
             p.Dir = a.Dir ?? p.DefaultDir();
             p.ExtraDir = a.ExtraDir;
