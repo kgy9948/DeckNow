@@ -1,5 +1,15 @@
 # DeckNow 변경 내역
 
+## 1.6.0 (2026-12-22) — 부팅 애니메이션 · Startup animation
+- **앱을 켤 때 짧은 부팅 애니메이션**: 덱 키가 하나씩 솟고 불 켜진 키를 누릅니다. 이어서 로고 자리에서 원이 열리며 바로 앱 화면이 나옵니다 (약 1.5초)
+- **끄기**: 일반 의 부팅 애니메이션 항목. 클릭하거나 키를 누르면 그때만 건너뜁니다. Windows 의 애니메이션 효과를 꺼 두었으면 나오지 않습니다
+- **Android 앱**에도 같은 애니메이션과 끄기 스위치 (설정). 화면을 누르면 건너뜁니다
+
+---
+- **A short startup animation**: the deck keys pop up one by one and the lit key is pressed, then a circle opens from the logo onto the app (about 1.5 s)
+- **Turn it off** with the startup animation switch in General. Click or press a key to skip it once. It does not play when animation effects are off in Windows
+- **The Android app** has the same animation and switch (in Settings). Tap the screen to skip it
+
 ## 1.5.0 (2026-12-22) — Now 앱 연동
 - **모든 Now 앱을 DeckNow 에서**: PC 에 설치된 Now 앱을 자동으로 찾아 열고 바로 조작합니다. ReNow · AlarmNow · PlayNow · ControlNow · ShareNow · RemoteNow · MemNow · GOptiNow · StoraNow · NetNow · MapNow · ZipNow · QSetNow · ServerNow · ClientNow · NoVRC · ClaNotiNow · LauncherNow
 - **폰/태블릿 'Now 앱' 탭**: 10분 뒤 알람, 메모리 정리, 콘솔 홈, 폴더 백업, 파일 보내기 같은 동작을 누르고 결과를 폰에서 봅니다. 이 기기에 깔린 Now 앱도 여기서 엽니다
