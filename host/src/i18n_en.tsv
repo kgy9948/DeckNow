@@ -3218,3 +3218,27 @@ PC 에 다시 물어 주소 새로 받기	Ask the PC again for its addresses
 처음 실행할 때 나온 안내(언어 · 테마 · 메뉴 · 화면 · PC 연결 · 집 밖에서 연결 · 실험실)를 다시 엽니다. 지금 연결과 설정은 그대로 둡니다.	Opens the first-run guide again (language · theme · menu · screen · PC connection · connecting away from home · labs). Your current connection and settings stay as they are.
 주소 {0}개 저장됨 · 자동 전환	{0} addresses saved · switches automatically
 켬 · 바깥 주소 {0}	On · external address {0}
+ReNow 웹사이트	ReNow website
+설치되어 있지 않음 · ReNow 는 따로 설치하는 앱입니다	Not installed · ReNow is a separate app
+ReNow 가 필요하면 LauncherNow 나 ReNow 웹사이트에서 따로 설치하세요. 설치하면 DeckNow 가 알아서 연결합니다.	If you want ReNow, install it separately from LauncherNow or the ReNow website. DeckNow connects to it automatically.
+ReNow 는 따로 설치하는 앱입니다. PC 에서 ReNow 를 설치하면 자동으로 연결됩니다	ReNow is a separate app. Install it on the PC and it connects automatically
+ReNow 가 설치되어 있지 않습니다 (따로 설치하는 앱입니다)	ReNow is not installed (it is a separate app)
+DeckNow 안에서 바로 새 버전을 받아 설치합니다	Download and install new versions right inside DeckNow
+새 버전이 있으면 트레이 알림으로 알려 줍니다 · 누르면 달라진 점을 보고 바로 업데이트할 수 있습니다	You get a tray notification when there is a new version · click it to see what changed and update
+눌러서 달라진 점 보기 · 업데이트	Click to see what changed and update
+설치하는 동안 폰 · 태블릿의 덱과 화면 스트리밍이 잠깐 끊겼다가 다시 연결됩니다. 덱 구성과 연결한 기기는 그대로입니다. 폰 앱은 폰에서 따로 업데이트하세요.	The deck and screen streaming on your phone or tablet drop briefly and reconnect. Your decks and paired devices are kept. Update the phone app separately on the phone.
+지금 업데이트	Update now
+DeckNow 의 새 버전을 확인하지 못했습니다	Couldn't check for a new version of DeckNow
+DeckNow 새 버전이 나왔습니다: v	New DeckNow version: v
+DeckNow 최신 버전을 쓰고 있습니다	DeckNow is up to date
+DeckNow 새 버전을 설치하는 중… 끝나면 다시 열립니다.	Installing DeckNow… it will reopen when done.
+설치 없이 쓰는 폴더라 설치 창을 엽니다	This is a portable copy, so the installer window opens
+관리자 권한 요청을 취소해 업데이트하지 않았습니다. 지금 버전을 그대로 씁니다.	Not updated because the administrator prompt was cancelled. You still have the current version.
+화면 스트리밍 · ReNow	Screen streaming · ReNow
+FFmpeg · 화면 스트리밍 엔진	FFmpeg · screen streaming engine
+미니 모니터(PC 화면 보기) · 클립 미리보기에 씁니다. 이미 있으면 그대로 쓰고, 없으면 여기서 한 번 받으면 됩니다 (github.com/BtbN/FFmpeg-Builds · GPL)	Used by the mini monitor (viewing the PC screen) and clip previews. An existing copy is used as is; otherwise download it here once (github.com/BtbN/FFmpeg-Builds · GPL)
+FFmpeg 받기 (약 200MB)	Get FFmpeg (about 200 MB)
+준비됨 ✓	Ready ✓
+없음 · 화면 스트리밍에 필요합니다	Missing · needed for screen streaming
+받는 중…	Downloading…
+폰/태블릿에서 PC 화면을 보는 미니 모니터에 씁니다. 나중에 '연동 · 파일' 에서도 받을 수 있습니다.	Used by the mini monitor, which shows the PC screen on your phone or tablet. You can also get it later in 'Integrations · Files'.

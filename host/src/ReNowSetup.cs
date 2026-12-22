@@ -7,8 +7,7 @@ using Microsoft.Win32;
 namespace PcLink;
 
 /// <summary>
-/// ReNow(리플레이 녹화 앱) 찾기 · 설치 · 실행.
-/// 설치 파일은 DeckNow 옆 'ReNow' 폴더(배포본에 같이 들어 있음)를 %LOCALAPPDATA%\Programs\ReNow 로 복사한다.
+/// ReNow(리플레이 녹화 앱) 찾기 · 실행. ReNow 는 따로 설치하는 앱이다 (DeckNow 는 설치하지 않고, 있으면 연동만 한다).
 /// </summary>
 public static class ReNowSetup
 {
@@ -17,29 +16,6 @@ public static class ReNowSetup
 
     /// <summary>프로그램 추가/제거 목록 키 이름 끝에 붙는 테스트 표시 (설치 프로그램의 /tag)</summary>
     static string Tag => new string(Program.Profile.Where(char.IsLetterOrDigit).ToArray());
-
-    /// <summary>같이 배포된 ReNow 설치 프로그램 (ReNow 폴더 안의 ReNow*-Setup.exe). 없으면 null</summary>
-    public static string SetupExe
-    {
-        get
-        {
-            var d = BundledDir;
-            if (d == null) return null;
-            try { return Directory.GetFiles(d, "ReNow*-Setup.exe").OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault(); } catch { return null; }
-        }
-    }
-
-    /// <summary>같이 배포된 ReNow 설치 파일 폴더 (없으면 null)</summary>
-    public static string BundledDir
-    {
-        get
-        {
-            string b = AppContext.BaseDirectory;
-            foreach (var d in new[] { Path.Combine(b, "ReNow"), Path.Combine(b, "..", "renow"), Path.Combine(b, "..", "ReNow") })
-                if (File.Exists(Path.Combine(d, "ReNow.exe"))) return Path.GetFullPath(d);
-            return null;
-        }
-    }
 
     static readonly string[] Names = { "ReNow", "ReplayLite" };
 
@@ -105,65 +81,9 @@ public static class ReNowSetup
         string exe = FindExe();
         return new
         {
-            running, installed = running || exe != null, path = exe, canInstall = BundledDir != null,
+            running, installed = running || exe != null, path = exe, canInstall = false,
             text = running ? "ReNow 실행 중" : exe != null ? "ReNow 꺼져 있음" : "ReNow 감지 안됨"
         };
-    }
-
-    /// <summary>
-    /// 같이 배포된 ReNow 설치 프로그램을 조용히 실행 → Windows 설정 › 앱 목록 등록 · 시작 메뉴 · 제거 프로그램까지.
-    /// 설치 프로그램이 없는 예전 배포본이면 예전처럼 폴더를 복사한다. 설치 뒤 실행하고 exe 경로를 돌려준다.
-    /// </summary>
-    public static string Install()
-    {
-        string setup = SetupExe;
-        if (setup == null) return CopyInstall();
-        // 이미 설치된 곳 · 범위는 설치 프로그램이 알아서 찾음 (모든 사용자용이면 UAC 창)
-        string args = "/S" + (Tag.Length > 0 ? $" /tag={Tag} \"/D={InstallDir}\"" : "");
-        Log.Write($"ReNow 설치 프로그램 실행: {setup} {args}");
-        int code;
-        using (var p = Process.Start(new ProcessStartInfo(setup, args) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(setup) }))
-        {
-            if (!p.WaitForExit(180_000)) throw new TimeoutException("ReNow 설치 프로그램이 끝나지 않았습니다");
-            code = p.ExitCode;
-        }
-        if (code == 1223) throw new OperationCanceledException("관리자 권한 요청을 취소해 설치하지 않았습니다");
-        if (code != 0) throw new InvalidOperationException($"ReNow 설치 프로그램이 실패했습니다 (코드 {code})");
-        string done = FindExe() ?? throw new InvalidOperationException("설치했지만 ReNow.exe 를 찾지 못했습니다");
-        Log.Write("ReNow 설치 (설치 프로그램): " + done);
-        Launch(done);
-        return done;
-    }
-
-    /// <summary>예전 방식: ReNow 폴더를 복사 (설치 프로그램이 없는 배포본)</summary>
-    static string CopyInstall()
-    {
-        string src = BundledDir ?? throw new InvalidOperationException($"ReNow 설치 파일이 없습니다 ({Program.AppName} 폴더 안의 'ReNow' 폴더)");
-        string dst = InstallDir;
-        Directory.CreateDirectory(dst);
-        foreach (var f in Directory.GetFiles(src, "*", SearchOption.AllDirectories))
-        {
-            string to = Path.Combine(dst, Path.GetRelativePath(src, f));
-            Directory.CreateDirectory(Path.GetDirectoryName(to));
-            File.Copy(f, to, true);
-        }
-        string exe = Path.Combine(dst, "ReNow.exe");
-        try
-        {
-            string lnk = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "ReNow.lnk");
-            var t = Type.GetTypeFromProgID("WScript.Shell");
-            if (t != null)
-            {
-                dynamic sh = Activator.CreateInstance(t);
-                dynamic sc = sh.CreateShortcut(lnk);
-                sc.TargetPath = exe; sc.WorkingDirectory = dst; sc.Description = "ReNow — 리플레이 녹화";
-                sc.Save();
-            }
-        }
-        catch (Exception ex) { Log.Write("ReNow 바로 가기 만들기 실패: " + ex.Message); }
-        Log.Write("ReNow 설치: " + exe);
-        Launch(exe);
-        return exe;
     }
 
     /// <summary>설치된 ReNow 실행 (이미 실행 중이면 아무것도 안 함)</summary>

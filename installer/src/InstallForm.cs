@@ -63,7 +63,7 @@ namespace NowSetup
         }
 
         // ── 고르기 ──
-        RadioButton _me, _all; TextBox _dir; CheckBox _start, _desk, _extra, _apk; Label _space, _extraWhere;
+        RadioButton _me, _all; TextBox _dir; CheckBox _start, _desk, _autoRun, _extra, _apk; Label _space, _extraWhere;
 
         void Options()
         {
@@ -101,6 +101,8 @@ namespace NowSetup
             _start.CheckedChanged += (s, e) => _p.StartMenu = _start.Checked;
             _desk = Check(L.S("바탕 화면에 바로 가기 만들기", "Add a desktop shortcut"), _p.Desktop);
             _desk.CheckedChanged += (s, e) => _p.Desktop = _desk.Checked;
+            _autoRun = Check(L.S("Windows 에 로그인하면 자동으로 실행", "Start when I sign in to Windows"), _p.AutoRun);
+            _autoRun.CheckedChanged += (s, e) => _p.AutoRun = _autoRun.Checked;
             if (_p.Extra != null)
             {
                 _extra = Check(string.Format(L.S("{0} 도 같이 설치", "Also install {0}"), _p.Extra.Name), _p.WithExtra);
@@ -275,6 +277,8 @@ namespace NowSetup
                 Para(L.S("태블릿 앱 설치 파일: ", "Tablet app installer: ") + Ui.Fit(apk, Ui.Small, W - Ui.P(140)), true);
                 Link(L.S("폴더 열기", "Open folder"), () => { try { Process.Start("explorer.exe", "/select,\"" + apk + "\""); } catch { } });
             }
+            Para(L.S("작업 표시줄에 두려면: 시작 메뉴에서 " + Name0 + " 를 오른쪽 클릭 → '작업 표시줄에 고정' (Windows 는 프로그램이 스스로 고정하는 것을 막습니다).",
+                     "To keep it on the taskbar: right-click " + Name0 + " in the Start menu → 'Pin to taskbar' (Windows doesn't let programs pin themselves)."), true);
             Para(L.S("지울 때는 Windows 설정 › 앱 › 설치된 앱에서 " + Name0 + " 를 고르세요.", "To remove it later, use Windows Settings › Apps › Installed apps."), true);
             _run = Check(string.Format(L.S("지금 {0} 실행", "Launch {0} now"), Name0), true);
             var fin = Button(L.S("마침", "Finish"), Btn.Kind.Primary, () =>

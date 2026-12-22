@@ -74,6 +74,8 @@ namespace NowSetup
                 return code;
             }
 
+            // 작업 폴더가 설치 폴더면(바깥 uninstall.exe 에게서 물려받음) 그 폴더를 지울 수 없다 → 임시 폴더로
+            try { Environment.CurrentDirectory = Path.GetTempPath(); } catch { }
             Engine.UserData = a.UData; Engine.UserHome = a.UHome;
             try
             {
@@ -95,7 +97,7 @@ namespace NowSetup
         {
             try
             {
-                var psi = new ProcessStartInfo(exe, args) { UseShellExecute = true };
+                var psi = new ProcessStartInfo(exe, args) { UseShellExecute = true, WorkingDirectory = Path.GetTempPath() };
                 if (elevate) psi.Verb = "runas";
                 using (var p = Process.Start(psi))
                 {
@@ -116,7 +118,7 @@ namespace NowSetup
                 foreach (var f in Engine.Pending) cmd += " & del /f /q \"" + f + "\"";
                 if (Engine.PendingDir != null) cmd += " & rmdir \"" + Engine.PendingDir + "\"";   // 비어 있을 때만 지워짐
                 Process.Start(new ProcessStartInfo("cmd.exe", cmd)
-                { CreateNoWindow = true, UseShellExecute = false, WindowStyle = ProcessWindowStyle.Hidden });
+                { CreateNoWindow = true, UseShellExecute = false, WindowStyle = ProcessWindowStyle.Hidden, WorkingDirectory = Path.GetTempPath() });
             }
             catch { }
         }

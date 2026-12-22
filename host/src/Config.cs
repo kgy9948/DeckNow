@@ -27,8 +27,6 @@ public sealed class HostConfig
     public bool AllowCommands { get; set; } = false;
     public string FfmpegPath { get; set; } = "";
     public string ReplayLiteApiFile { get; set; } = "";
-    /// <summary>ReNow 가 없을 때 창을 열면 설치할지 묻기 ('다시 묻지 않기' 누르면 false)</summary>
-    public bool ReNowAsk { get; set; } = true;
     public string MoonlightHostName { get; set; } = "";
     /// <summary>PC 창 테마 (ReNow 와 같은 12종 이름 · 자동 따라가기면 밝은 쪽/어두운 쪽 기준 이름)</summary>
     public string Theme { get; set; } = "심플 다크";

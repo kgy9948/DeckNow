@@ -1,5 +1,23 @@
 # DeckNow 변경 내역
 
+## 1.4.0 (2026-12-22) — 앱 안에서 업데이트 · ReNow 는 따로 · 깜빡임 고침
+- **업데이트를 DeckNow 안에서 끝냅니다**: 새 업데이트 창에서 달라진 점을 보고 '지금 업데이트' 를 누르면 받기 · 설치 · 다시 열기까지 합니다. 브라우저를 열지 않습니다
+- **ReNow 를 같이 설치하지 않습니다**: 설치 프로그램 · 포터블 · 초기 설정 · 폰 앱에서 ReNow 설치 항목을 뺐습니다. 이미 설치한 ReNow 는 그대로 남고, 클립 · 리플레이 버튼 연동도 그대로입니다
+- **FFmpeg 받기**: 화면 스트리밍에 필요한 FFmpeg 를 ReNow 없이 DeckNow 에서 바로 받습니다 (연동 · 파일, 초기 설정)
+- 업데이트해도 바탕 화면 바로 가기 · 자동 실행 설정이 그대로 남습니다
+- **페이지를 바꿀 때 깜빡이던 것 고침**: 예전에는 덜 그려진 화면이 최대 0.1초 동안 조각조각 보였습니다. 이제 다 그린 뒤 한 번에 바뀝니다
+- 테마 · 언어 · 배율을 바꿀 때 창 전체가 조각조각 다시 그려지던 것 고침
+- **알림 영역 아이콘이 없어졌다 생기지 않음**: 탐색기가 다시 시작되거나 화면 배율이 바뀌어도 아이콘을 다시 넣고 (관리자 권한으로 켠 경우 포함), 끝낼 때 남는 유령 아이콘을 지웁니다
+
+---
+- **Updates finish inside DeckNow**: the new update window shows what changed, then downloads, installs and reopens the app. No browser
+- **ReNow is no longer installed together**: the option is gone from the installer, the portable zip, the setup wizard and the phone app. A ReNow you already installed stays, and clips and replay buttons still work with it
+- **Get FFmpeg**: DeckNow downloads the FFmpeg it needs for screen streaming by itself (Integrations · Files, setup wizard)
+- Updating keeps your desktop shortcut and start-with-Windows setting
+- **No more flicker when switching pages**: half-drawn pages used to show for up to 0.1 s; the new page now appears all at once
+- Changing theme, language or scale no longer redraws the window piece by piece
+- **The notification area icon stays**: it is put back when Explorer restarts or the scale changes (also when running as administrator), and no ghost icon is left after exit
+
 ## 1.3.0 (2026-12-18)
 
 ### 인터넷에서 연결 — UPnP 로 공유기 포트 자동 열기 (PC · 기본 꺼짐)

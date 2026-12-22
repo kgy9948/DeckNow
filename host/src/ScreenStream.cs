@@ -31,7 +31,7 @@ public sealed class ScreenStream
             if (File.Exists(scoop)) return scoop;
             // ReNow 가 자동으로 받아 둔 ffmpeg (%LOCALAPPDATA%\ReNow\ffmpeg) — 새 PC 에서도 ReNow 하나만 받으면 화면 스트리밍이 된다
             var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            foreach (var brand in new[] { "ReNow", "ReplayLite" })
+            foreach (var brand in new[] { "DeckNow", "ReNow", "ReplayLite" })
             {
                 var p = Path.Combine(local, brand, "ffmpeg", "ffmpeg.exe");
                 if (File.Exists(p)) return p;
@@ -46,6 +46,8 @@ public sealed class ScreenStream
         ("h264_qsv", "Intel (Quick Sync) 하드웨어", true), ("libx264", "CPU (x264, 소프트웨어)", false)
     };
     List<string> _available;
+    /// <summary>FFmpeg 를 새로 받은 뒤 인코더를 다시 시험하게</summary>
+    public void ResetEncoders() { lock (this) _available = null; }
     /// <summary>이 PC 에서 실제로 돌아가는 H.264 인코더 (한 번씩 시험해 본 결과, 하드웨어 먼저)</summary>
     public List<string> Available
     {

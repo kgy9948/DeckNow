@@ -13,7 +13,7 @@ namespace PcLink;
 /// </summary>
 public sealed class SetupWizard : ThemedForm
 {
-    public static readonly string[] Steps = { "환영합니다", "방화벽 허용", "ReNow (리플레이 녹화)", "Windows 시작 시", "DeckNow 마이크 (사운드보드)", "주요 옵션", "원격 · 네트워크", "폰/태블릿 연결", "실험실", "준비 완료" };
+    public static readonly string[] Steps = { "환영합니다", "방화벽 허용", "화면 스트리밍 · ReNow", "Windows 시작 시", "DeckNow 마이크 (사운드보드)", "주요 옵션", "원격 · 네트워크", "폰/태블릿 연결", "실험실", "준비 완료" };
     const int StepOptions = 5, StepRemote = 6, StepPair = 7, StepLabs = 8;
 
     readonly Action _lookChanged;
@@ -302,31 +302,35 @@ public sealed class SetupWizard : ThemedForm
     void BuildReNow()
     {
         Para("ReNow 는 게임 장면을 단축키로 저장하는 리플레이 녹화기입니다. 폰/태블릿의 '클립' 탭과 덱의 리플레이 버튼이 ReNow 를 씁니다. 필요 없으면 건너뛰어도 됩니다.", true);
+        var fc = Card("FFmpeg");
+        var fr = FfmpegSetup.Row();
+        Row(fc, "상태", fr.state);
+        Row(fc, "", fr.btn);
+        Span(fc, Sub("폰/태블릿에서 PC 화면을 보는 미니 모니터에 씁니다. 나중에 '연동 · 파일' 에서도 받을 수 있습니다."));
         var c = Card("ReNow");
         var state = L.Text("");
-        var btn = new TButton("ReNow 설치", BtnKind.Primary);
+        var btn = new TButton("ReNow 실행", BtnKind.Primary);
         void Refresh()
         {
             bool running = ReNowSetup.Running; string exe = running ? null : ReNowSetup.FindExe();
-            state.Text = I18n.T(running ? "실행 중 ✓" : exe != null ? "설치됨 · 꺼져 있음" : ReNowSetup.BundledDir != null ? "설치되어 있지 않음" : "설치되어 있지 않음 · 설치 파일(ReNow 폴더)도 없음");
+            state.Text = I18n.T(running ? "실행 중 ✓" : exe != null ? "설치됨 · 꺼져 있음" : "설치되어 있지 않음 · ReNow 는 따로 설치하는 앱입니다");
             state.ForeColor = running ? T.Cur.Good : exe != null ? T.Cur.Text : T.Cur.Warn;
-            btn.Text = I18n.T(exe != null ? "ReNow 실행" : "ReNow 설치하고 실행");
-            btn.Visible = !running && (exe != null || ReNowSetup.BundledDir != null);
+            btn.Text = I18n.T("ReNow 실행");
+            btn.Visible = !running && exe != null;
             btn.Fit();
         }
         btn.Click += (o, e) =>
         {
             try
             {
-                if (ReNowSetup.FindExe() != null) ReNowSetup.Launch();
-                else ReNowSetup.Install();
+                ReNowSetup.Launch();
             }
-            catch (Exception ex) { I18n.Box(this, "ReNow 설치 실패: " + ex.Message, Program.AppName, MessageBoxButtons.OK, MessageBoxIcon.Error); }
+            catch (Exception ex) { I18n.Box(this, ex.Message, Program.AppName, MessageBoxButtons.OK, MessageBoxIcon.Error); }
             Refresh();
         };
         Row(c, "상태", state);
         Row(c, "", btn);
-        Span(c, Sub("설치 위치: " + ReNowSetup.InstallDir + " · ReNow 를 처음 켜면 ReNow 의 초기 설정(저장 폴더 · FFmpeg · 단축키)이 따로 뜹니다."));
+        Span(c, Sub("ReNow 가 필요하면 LauncherNow 나 ReNow 웹사이트에서 따로 설치하세요. 설치하면 DeckNow 가 알아서 연결합니다."));
         int n = 0;
         _onTick = () => { if (++n % 3 == 0) Refresh(); };
         Refresh();

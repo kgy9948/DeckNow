@@ -13,7 +13,7 @@ namespace NowSetup
     sealed class Plan
     {
         public Product Main, Extra;
-        public bool AllUsers, StartMenu = true, Desktop, WithExtra, WithApk;
+        public bool AllUsers, StartMenu = true, Desktop, AutoRun, WithExtra, WithApk;
         public string Dir, ExtraDir, Tag = "";
         public Installed MainOld, ExtraOld;
 
@@ -25,10 +25,32 @@ namespace NowSetup
             p.AllUsers = a.AllUsers || (!a.Me && p.MainOld?.AllUsers == true);
             p.Dir = a.Dir ?? p.DefaultDir();
             p.ExtraDir = a.ExtraDir;
-            p.StartMenu = !a.NoStartMenu; p.Desktop = a.Desktop;
+            p.StartMenu = !a.NoStartMenu; p.Desktop = a.Desktop; p.AutoRun = a.AutoRun;
+            // 업데이트 · 다시 설치: 지난번 고른 바로 가기 · 자동 실행을 그대로 (조용한 업데이트가 바탕 화면 바로 가기를 지우지 않게)
+            var od = p.MainOld != null ? Engine.ReadDat(p.MainOld.Dir) : null;
+            if (od != null)
+            {
+                var ol = od.All("lnk").ToList();
+                if (!a.NoStartMenu) p.StartMenu = ol.Count == 0 || ol.Any(l => IsIn(l, Sys.StartMenu(true)) || IsIn(l, Sys.StartMenu(false)));
+                if (!a.NoDesktop) p.Desktop |= ol.Any(l => IsIn(l, Sys.Desktop(true)) || IsIn(l, Sys.Desktop(false)));
+                if (!a.NoAutoRun) p.AutoRun |= RunsAtLogon(main.Name, p.MainOld.Dir);
+            }
+            else if (!a.Silent && !a.NoDesktop) p.Desktop = true;   // 새로 설치하는 창: 바탕 화면 바로 가기 기본 켬
+            if (a.NoDesktop) p.Desktop = false;
+            // 지금 설치하는 폴더를 가리키는 자동 실행이 이미 있으면 그대로 (설치 기록이 다른 폴더를 가리켜도 — 업데이트가 자동 실행을 지우지 않게)
+            if (!a.NoAutoRun) p.AutoRun |= RunsAtLogon(main.Name, p.Dir);
+            if (a.NoAutoRun) p.AutoRun = false;
             p.WithExtra = extra != null && !a.NoExtra;
             p.WithApk = !string.IsNullOrEmpty(main.Apk) && !a.NoApk;
             return p;
+        }
+
+        static bool IsIn(string path, string dir) { try { return string.Equals(Path.GetDirectoryName(path)?.TrimEnd('\\'), dir.TrimEnd('\\'), StringComparison.OrdinalIgnoreCase); } catch { return false; } }
+
+        /// <summary>HKCU Run 의 이름 값이 그 폴더의 exe 를 가리키는지</summary>
+        public static bool RunsAtLogon(string name, string dir)
+        {
+            try { using (var run = Registry.CurrentUser.OpenSubKey(Engine.RunKey)) return run?.GetValue(name) is string s && Sys.Under(Engine.ExePart(s), dir); } catch { return false; }
         }
 
         public string DefaultDir() => MainOld != null && MainOld.AllUsers == AllUsers ? MainOld.Dir : Sys.DefaultDir(Main.Name, AllUsers);
@@ -51,7 +73,8 @@ namespace NowSetup
             var sb = new StringBuilder();
             sb.Append(AllUsers ? "/allusers " : "/me ").Append(Args.Q("D", Dir)).Append(' ');
             if (!StartMenu) sb.Append("/nostartmenu ");
-            if (Desktop) sb.Append("/desktop ");
+            sb.Append(Desktop ? "/desktop " : "/nodesktop ");
+            sb.Append(AutoRun ? "/autorun " : "/noautorun ");
             if (Extra != null && !WithExtra) sb.Append("/noextra ");
             if (WithExtra) sb.Append(Args.Q("extradir", ExtraTarget())).Append(' ');
             if (!string.IsNullOrEmpty(Main.Apk) && !WithApk) sb.Append("/noapk ");
@@ -147,10 +170,21 @@ namespace NowSetup
                 foreach (var f in old.All("file").Except(files, StringComparer.OrdinalIgnoreCase))
                 {
                     string path = Path.Combine(dir, f);
+                    // 하위 폴더에 따로 설치된 앱(자기 설치 기록이 있음: 예전에 같이 설치한 ReNow)의 파일은 건드리지 않는다
+                    string sub = Path.GetDirectoryName(path);
+                    if (!string.Equals(sub, dir, StringComparison.OrdinalIgnoreCase) && ReadDat(sub) != null) continue;
                     if (Sys.Under(path, dir)) try { File.Delete(path); } catch { }
                 }
 
             Payload.WriteStub(Path.Combine(dir, Uninstaller));
+
+            // CLI: exe 의 콘솔 버전 사본(이름.com, PE 하위 시스템만 콘솔로) + PATH 등록 → 터미널에서 '이름 명령'
+            if (!string.IsNullOrEmpty(pr.Cli))
+            {
+                string com = pr.Cli + ".com";
+                try { MakeConsoleCopy(Path.Combine(dir, pr.Exe), Path.Combine(dir, com)); files.Add(com); } catch (Exception ex) { Log("cli copy failed: " + ex.Message); }
+                if (p.Tag.Length == 0) PathEdit(p.AllUsers, dir, true);
+            }
 
             // 바로 가기
             string exe = Path.Combine(dir, pr.Exe);
@@ -158,6 +192,17 @@ namespace NowSetup
             var lnks = new List<string>();
             if (p.StartMenu) { string l = Path.Combine(Sys.StartMenu(p.AllUsers), lnkName); Sys.Shortcut(l, exe, pr.Desc); lnks.Add(l); }
             if (p.Desktop) { string l = Path.Combine(Sys.Desktop(p.AllUsers), lnkName); Sys.Shortcut(l, exe, pr.Desc); lnks.Add(l); }
+            // 로그온할 때 자동 실행 (HKCU Run, 이 앱 이름). 끄면 이 폴더를 가리키는 값만 지움
+            try
+            {
+                using (var run = Registry.CurrentUser.CreateSubKey(RunKey))
+                {
+                    // 이미 이 exe 를 가리키면 그대로 둔다 (--tray 같은 실행 옵션을 지우지 않게)
+                    if (p.AutoRun && pr == p.Main) { if (!(run.GetValue(pr.Name) is string cur && string.Equals(Path.GetFullPath(ExePart(cur)), Path.GetFullPath(exe), StringComparison.OrdinalIgnoreCase))) run.SetValue(pr.Name, "\"" + exe + "\""); }
+                    else if (pr == p.Main && run.GetValue(pr.Name) is string rs && Sys.Under(ExePart(rs), dir)) run.DeleteValue(pr.Name, false);
+                }
+            }
+            catch (Exception ex) { Log("autorun failed: " + ex.Message); }
             if (old != null)
                 foreach (var l in old.All("lnk").Except(lnks, StringComparer.OrdinalIgnoreCase))
                     if (File.Exists(l) && Sys.Under(Sys.ShortcutTarget(l) ?? exe, dir)) try { File.Delete(l); } catch { }
@@ -170,11 +215,11 @@ namespace NowSetup
             dat.Add("publisher", pr.Publisher); dat.Add("scope", p.AllUsers ? "all" : "user"); dat.Add("tag", p.Tag);
             dat.Add("desc.ko", pr.DescKo); dat.Add("desc.en", pr.DescEn); dat.Add("keep.ko", pr.KeepKo); dat.Add("keep.en", pr.KeepEn);
             dat.Add("firewall", Product.Join(pr.Firewall)); dat.Add("sendto", Product.Join(pr.SendTo));
-            dat.Add("startup", Product.Join(pr.Startup)); dat.Add("data", Product.Join(pr.Data));
+            dat.Add("startup", Product.Join(pr.Startup.Contains(pr.Name) ? pr.Startup : pr.Startup.Concat(new[] { pr.Name }).ToArray())); dat.Add("data", Product.Join(pr.Data));
             dat.Add("purge.exec", pr.PurgeExec); dat.Add("purge.if", pr.PurgeIf); dat.Add("purge.what.ko", pr.PurgeWhatKo); dat.Add("purge.what.en", pr.PurgeWhatEn);
-            dat.Add("restore.exec", pr.RestoreExec);
             dat.Add("source", Payload.Self);   // 다시 설치할 때 쓸 설치 파일
             dat.Add("apk", pr.Apk);
+            dat.Add("cli", pr.Cli ?? ""); dat.Add("cleanup.exec", pr.Cleanup ?? "");
             if (pr == p.Main && p.Extra != null) dat.Add("companion", p.Extra.Name);
             foreach (var l in lnks) dat.Add("lnk", l);
             foreach (var f in files) dat.Add("file", f);
@@ -196,6 +241,40 @@ namespace NowSetup
                 k.SetValue("NoRepair", 1, RegistryValueKind.DWord);
                 if (!string.IsNullOrEmpty(pr.Desc)) k.SetValue("Comments", pr.Desc);
             }
+        }
+
+        /// <summary>exe 를 복사하고 PE 하위 시스템을 콘솔(3)로 바꾼다</summary>
+        static void MakeConsoleCopy(string exe, string to)
+        {
+            var b = File.ReadAllBytes(exe);
+            int pe = BitConverter.ToInt32(b, 0x3C);
+            if (pe <= 0 || pe + 0x5E >= b.Length || b[pe] != 'P' || b[pe + 1] != 'E') throw new InvalidDataException("not a PE file");
+            b[pe + 24 + 68] = 3; b[pe + 24 + 69] = 0;   // OptionalHeader.Subsystem
+            File.WriteAllBytes(to, b);
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+        static extern IntPtr SendMessageTimeout(IntPtr h, int msg, IntPtr w, string l, int flags, int timeout, out IntPtr result);
+        /// <summary>PATH 에 폴더 넣기 / 빼기 (모든 사용자 = 시스템 PATH)</summary>
+        static void PathEdit(bool all, string dir, bool add)
+        {
+            try
+            {
+                using (var k = all ? Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Session Manager\Environment", true) : Registry.CurrentUser.CreateSubKey("Environment"))
+                {
+                    if (k == null) return;
+                    string cur = (k.GetValue("Path", "", RegistryValueOptions.DoNotExpandEnvironmentNames) as string) ?? "";
+                    var parts = cur.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries).Where(x => !string.Equals(x.TrimEnd('\\'), dir.TrimEnd('\\'),StringComparison.OrdinalIgnoreCase)).ToList();
+                    if (add) parts.Add(dir);
+                    string nv = string.Join(";", parts);
+                    if (nv == cur) return;
+                    var kind = RegistryValueKind.ExpandString;
+                    try { kind = k.GetValueKind("Path"); } catch { }
+                    k.SetValue("Path", nv, kind == RegistryValueKind.String ? RegistryValueKind.String : RegistryValueKind.ExpandString);
+                }
+                SendMessageTimeout((IntPtr)0xFFFF, 0x001A, IntPtr.Zero, "Environment", 2, 3000, out _);
+            }
+            catch (Exception ex) { Log("PATH edit failed: " + ex.Message); }
         }
 
         /// <summary>제거. 지우지 못한 것 목록을 돌려준다</summary>
@@ -241,14 +320,6 @@ namespace NowSetup
                 }
             }
 
-            // 앱이 바꿔 둔 시스템 값 되돌리기 (DeckNow 실험실: 전원 계획 등) — 앱 파일을 지우기 전에, 이 사용자 권한으로
-            string rexec = dat.Get("restore.exec", "");
-            if (global && rexec.Length > 0 && File.Exists(exe))
-            {
-                progress(0.18, L.S("바꾼 설정 되돌리는 중", "Restoring changed settings"));
-                try { Sys.Run(exe, rexec, false, 30000); } catch (Exception ex) { Log("restore.exec: " + ex.Message); }
-            }
-
             // 전부 삭제: 앱이 정한 정리 명령 (DeckNow: 가상 모니터 드라이버 · ProgramData\PCLink). 앱 파일을 지우기 전에, 관리자 권한으로
             string pexec = dat.Get("purge.exec", ""), pif = Environment.ExpandEnvironmentVariables(dat.Get("purge.if", ""));
             if (global && purge && pexec.Length > 0 && File.Exists(exe) && (pif.Length == 0 || Directory.Exists(pif) || File.Exists(pif)))
@@ -265,6 +336,11 @@ namespace NowSetup
                 Sys.Run("cmd.exe", "/s /c \"" + string.Join(" & ", elevated) + "\"", true, 240000);
             }
             foreach (var c in check) { string m = c(); if (m != null) left.Add(m); }
+
+            // 앱이 만든 시스템 연동(탐색기 메뉴 · 예약 작업 등) 정리
+            string cln = dat.Get("cleanup.exec", "");
+            if (global && cln.Length > 0 && File.Exists(exe)) { progress(0.27, L.S("연동 정리 중", "Cleaning up integration")); Sys.Run(exe, cln, false, 60000); }
+            if (dat.Get("cli", "").Length > 0 && global) PathEdit(all, dir, false);
 
             progress(0.3, L.S("바로 가기 지우는 중", "Removing shortcuts"));
             foreach (var l in dat.All("lnk")) if (File.Exists(l)) try { File.Delete(l); } catch { left.Add(l); }
@@ -432,6 +508,7 @@ namespace NowSetup
             catch { return TaskCommand(name) == null; }
         }
 
-        static string ExePart(string cmd) => cmd.StartsWith("\"") ? cmd.Substring(1, Math.Max(0, cmd.IndexOf('"', 1) - 1)) : cmd.Split(' ')[0];
+        public const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
+        internal static string ExePart(string cmd) => cmd.StartsWith("\"") ? cmd.Substring(1, Math.Max(0, cmd.IndexOf('"', 1) - 1)) : cmd.Split(' ')[0];
     }
 }

@@ -80,7 +80,7 @@ public sealed partial class HostWindow : ThemedForm
         _builders["theme"] = BuildTheme;
         _builders["log"] = BuildLog;
 
-        _tray = new NotifyIcon { Icon = Icon, Text = I18n.T(Program.AppName + " 호스트"), Visible = true };
+        _tray = new NotifyIcon { Icon = Icon, Text = I18n.T(Program.AppName + " 호스트"), Visible = true }; NoFlicker.KeepTrayIcon(_tray);
         _tray.ContextMenuStrip = new ContextMenuStrip { Renderer = new TMenuRenderer() };
         _tray.ContextMenuStrip.Items.Add("열기", null, (s, e) => ShowMe());
         _tray.ContextMenuStrip.Items.Add("새 PIN", null, (s, e) => { Program.Auth.NewPin(); ShowMe(); });
@@ -113,7 +113,6 @@ public sealed partial class HostWindow : ThemedForm
         Log.Line += OnLog;
         Program.Auth.Changed += () => BeginInvoke(new Action(() => { UpdatePin(); FillDevices(); }));
         _timer.Tick += (s, e) => { UpdatePin(); UpdateStatus(); if (++_renowTick % 5 == 0) UpdateReNow(); };
-        Program.RequestReNowInstall += () => { try { BeginInvoke(new Action(() => { ShowMe(); AskReNowInstall(true); })); } catch { } };
         _timer.Start();
         SetupWizard.Opened = w => TrackWizard(w);
         // ReNow 와 테마 맞추기: ReNow 에서 바꾸면 여기도 바로
@@ -155,7 +154,8 @@ public sealed partial class HostWindow : ThemedForm
     //  창 뼈대: 왼쪽 메뉴 · 페이지 · 아래 상태 막대
     // ─────────────────────────────────────────────
     /// <summary>창 전체를 다시 만든다 (테마 · 언어가 바뀜). 지금 페이지는 그대로</summary>
-    void Build()
+    void Build() => NoFlicker.Freeze(this, BuildCore);
+    void BuildCore()
     {
         SuspendLayout();
         Controls.Clear();
@@ -829,19 +829,23 @@ public sealed partial class HostWindow : ThemedForm
         PageHeader(f, "연동 · 파일", "ReNow(리플레이 녹화) · OBS Studio 와 연결하고, 폰/태블릿과 파일을 주고받습니다.");
         var rn = Card(f, "ReNow · 리플레이 녹화", "폰/태블릿 '클립' 탭 · 덱의 리플레이 버튼 · 서브 모니터는 이 PC 의 ReNow 를 씁니다");
         _renowState = Sub("확인 중…");
-        _renowBtn = new TButton("ReNow 설치", BtnKind.Primary);
+        _renowBtn = new TButton("ReNow 웹사이트", BtnKind.Normal);
         _renowBtn.Click += (s, e) =>
         {
             try
             {
                 if (ReNowSetup.FindExe() != null) ReNowSetup.Launch();
-                else AskReNowInstall(true);
+                else System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("https://kgy9948.github.io/ReNow/") { UseShellExecute = true });
             }
             catch (Exception ex) { I18n.Box(this, ex.Message, Program.AppName); }
             UpdateReNow();
         };
         Row(rn, "상태", L.Row(_renowBtn, _renowState));
         _renowState.Margin = new Padding(T.Dpi(8), T.Dpi(8), 0, 0);
+
+        var ffc = Card(f, "FFmpeg · 화면 스트리밍 엔진", "미니 모니터(PC 화면 보기) · 클립 미리보기에 씁니다. 이미 있으면 그대로 쓰고, 없으면 여기서 한 번 받으면 됩니다 (github.com/BtbN/FFmpeg-Builds · GPL)");
+        var ffr = FfmpegSetup.Row(); ffr.state.Margin = new Padding(T.Dpi(8), T.Dpi(8), 0, 0);
+        Row(ffc, "상태", L.Row(ffr.btn, ffr.state));
 
         var files = Card(f, "파일 주고받기", "폰/태블릿 → PC: 받은 파일 폴더 · PC → 폰/태블릿: 보낼 파일 폴더에 넣거나 탐색기 '보내기 → DeckNow'");
         var inbox = new TButton("받은 파일 폴더"); inbox.Click += (s, e) => Extras.OpenFolder("inbox");
@@ -1156,7 +1160,7 @@ public sealed partial class HostWindow : ThemedForm
         view.SelectedIndexChanged += (s, e) => { Program.Cfg.StartupView = StartupManager.Views[Math.Max(0, view.SelectedIndex)]; Program.Cfg.Save(); };
         Row(c2, "시작할 때", L.Stack(view, Sub("Windows 시작 시 자동으로 켜질 때 창을 띄울지, 트레이로 최소화해 둘지 정합니다. 알림 ON 이면 백그라운드에서 실행 중이라고 한 번 알려 줍니다.")));
 
-        var c3 = Card(f, "업데이트", "GitHub 저장소의 최신 릴리스와 비교합니다 · " + UpdateCheck.RepoUrl);
+        var c3 = Card(f, "업데이트", "DeckNow 안에서 바로 새 버전을 받아 설치합니다");
         var now = new TButton("지금 확인", BtnKind.Primary, "");
         now.Click += (s, e) => ShowUpdate();
         var last = UpdateCheck.Last;
@@ -1166,14 +1170,14 @@ public sealed partial class HostWindow : ThemedForm
         Row(c3, "최신 버전", L.Stack(now, Sub(lastText)));
         var auto = new TCheck("시작할 때 새 버전 확인 (하루 한 번)") { Checked = Program.Cfg.AutoUpdateCheck };
         auto.CheckedChanged += (s, e) => { Program.Cfg.AutoUpdateCheck = auto.Checked; Program.Cfg.Save(); };
-        Row(c3, "자동 확인", L.Stack(auto, Sub("새 버전이 있으면 트레이 알림으로 알려 줍니다 · 누르면 변경 내역과 '받아서 설치' 가 나옵니다")));
+        Row(c3, "자동 확인", L.Stack(auto, Sub("새 버전이 있으면 트레이 알림으로 알려 줍니다 · 누르면 달라진 점을 보고 바로 업데이트할 수 있습니다")));
     }
 
     /// <summary>업데이트 창 (확인 결과가 있으면 그대로 보여 줌)</summary>
     void ShowUpdate(UpdateCheck.Release known = null)
     {
         ShowMe();
-        using var uf = new UpdateForm(known);
+        using var uf = new UpdateForm(known) { Quit = () => { _exiting = true; Close(); } };
         uf.ShowDialog(this);
         if (!IsDisposed && (_page == "general" || _page == "home")) ShowPage(_page);
     }
@@ -1189,7 +1193,7 @@ public sealed partial class HostWindow : ThemedForm
         if (r.Newer)
         {
             _balloonClick = () => ShowUpdate(r);
-            _tray.ShowBalloonTip(6000, Program.AppName, I18n.T("새 버전이 있습니다: v") + r.Ver.ToString(3) + " · " + I18n.T("눌러서 변경 내역 보기 · 받아서 설치"), ToolTipIcon.Info);
+            _tray.ShowBalloonTip(6000, Program.AppName, I18n.T("새 버전이 있습니다: v") + r.Ver.ToString(3) + " · " + I18n.T("눌러서 달라진 점 보기 · 업데이트"), ToolTipIcon.Info);
             if (_page == "home") ShowPage("home");
         }
     }
@@ -1378,55 +1382,20 @@ public sealed partial class HostWindow : ThemedForm
     }
 
     // ─────────────────────────────────────────────
-    //  ReNow 설치 묻기
+    //  ReNow 상태
     // ─────────────────────────────────────────────
     protected override void OnShown(EventArgs e)
     {
         base.OnShown(e); ActiveControl = null; if (_pageHost != null) _pageHost.AutoScrollPosition = Point.Empty;
         UpdateReNow();
-        // ReNow 가 없으면 한 번 묻기 (창이 화면에 뜰 때만 · 트레이로 시작하면 게임 위에 띄우지 않음 · 초기 설정 중이면 거기서 묻는다)
-        var t = new System.Windows.Forms.Timer { Interval = 1500 };
-        t.Tick += (s, e2) => { t.Stop(); t.Dispose(); if (Visible && DevShots.Dir == null && !Program.Cfg.SetupPending && (_wizard == null || _wizard.IsDisposed)) AskReNowInstall(false); };
-        t.Start();
-    }
-
-    bool _asking;
-    /// <summary>ReNow 가 설치되어 있지 않으면 설치할지 묻는다. force=false 면 '다시 묻지 않기'를 존중</summary>
-    void AskReNowInstall(bool force)
-    {
-        if (_asking || ReNowSetup.Running || ReNowSetup.FindExe() != null) return;
-        if (!force && !Program.Cfg.ReNowAsk) return;
-        bool bundled = ReNowSetup.BundledDir != null;
-        if (!bundled)
-        {
-            if (force) I18n.Box(this, "ReNow 설치 파일이 없습니다.\n" + Program.AppName + " 폴더 안에 'ReNow' 폴더가 있어야 합니다.", Program.AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
-            return;
-        }
-        _asking = true;
-        try
-        {
-            var r = I18n.Box(this,
-                "ReNow 가 이 PC 에 설치되어 있지 않습니다.\nReNow 는 리플레이 녹화 · 클립 기능(폰/태블릿 '클립' 탭, 덱의 리플레이 버튼)을 맡습니다.\n\n지금 설치할까요?\n\n" +
-                "예: 설치하고 실행\n아니요: 나중에 (다음에 창을 열 때 다시 묻기)\n취소: 다시 묻지 않기 ('연동 · 파일' 페이지에서 언제든 설치)",
-                Program.AppName, MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
-            if (r == DialogResult.Cancel) { Program.Cfg.ReNowAsk = false; Program.Cfg.Save(); }
-            if (r != DialogResult.Yes) return;
-            try
-            {
-                ReNowSetup.Install();
-                _tray.ShowBalloonTip(3000, Program.AppName, I18n.T("ReNow 를 설치하고 실행했습니다"), ToolTipIcon.Info);
-            }
-            catch (Exception ex) { I18n.Box(this, "ReNow 설치 실패: " + ex.Message, Program.AppName, MessageBoxButtons.OK, MessageBoxIcon.Error); }
-        }
-        finally { _asking = false; UpdateReNow(); }
     }
 
     void UpdateReNow()
     {
         if (_renowState == null || _renowState.IsDisposed) return;
         bool running = ReNowSetup.Running; string exe = running ? null : ReNowSetup.FindExe();
-        _renowState.Text = I18n.T(running ? "실행 중" : exe != null ? "설치됨 · 꺼져 있음" : "ReNow 감지 안됨 (설치되어 있지 않음)");
-        _renowBtn.Text = I18n.T(exe != null ? "ReNow 실행" : "ReNow 설치");
+        _renowState.Text = I18n.T(running ? "실행 중" : exe != null ? "설치됨 · 꺼져 있음" : "설치되어 있지 않음 · ReNow 는 따로 설치하는 앱입니다");
+        _renowBtn.Text = I18n.T(exe != null ? "ReNow 실행" : "ReNow 웹사이트");
         _renowBtn.Fit();
         _renowBtn.Visible = !running;
     }
@@ -1467,7 +1436,7 @@ public sealed partial class HostWindow : ThemedForm
 
     protected override bool ShowWithoutActivation => DevShots.Dir != null;
     // 개발용 스크린샷
-    internal void Rebuild() => NoFlicker.Freeze(this, Build);
+    internal void Rebuild() => Build();
     /// <summary>다른 배율 모니터로 옮겼을 때: 새 배율로 창 내용을 다시 만든다 (보던 페이지 · 스크롤 유지)</summary>
     protected override bool RebuildsOnDpi => true;
     protected override void OnDpiRebuild(float factor)

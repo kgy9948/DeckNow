@@ -1118,7 +1118,7 @@ public sealed partial class SubMonitorForm : Form
         if (rn == null)
         {
             bool inst = ReNowSetup.FindExe() != null;
-            Txt(g, I18n.T(inst ? "ReNow 가 꺼져 있습니다" : "ReNow 가 설치되어 있지 않습니다 — DeckNow 창의 '연동 · 파일' 에서 설치"), F(22), new RectangleF(c.X, c.Y, c.Width, P(80)), Th.SubText, TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.WordBreak);
+            Txt(g, I18n.T(inst ? "ReNow 가 꺼져 있습니다" : "ReNow 가 설치되어 있지 않습니다 (따로 설치하는 앱입니다)"), F(22), new RectangleF(c.X, c.Y, c.Width, P(80)), Th.SubText, TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.WordBreak);
             if (inst) Button(g, new RectangleF(c.X, c.Bottom - P(96), Math.Min(c.Width, P(320)), P(96)), "ReNow 실행", "\uE768", true, () => { try { ReNowSetup.Launch(); Toast("ReNow 를 실행했습니다", false); } catch (Exception ex) { Toast(ex.Message, true); } });
             return;
         }

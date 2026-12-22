@@ -25,7 +25,6 @@ public static class Program
     public static ScreenStream Screen;
     public static ReplayProxy Replay;
     /// <summary>태블릿에서 ReNow 설치를 요청 → PC 창이 설치 여부를 묻는다</summary>
-    public static event Action RequestReNowInstall;
     public static Deck Deck;
     public static int InputClients;
     public static Action StreamOptionsChanged;
@@ -143,9 +142,8 @@ public static class Program
             return 1;
         }
         Discovery.Start(Cfg);
-        // 개발용 (테스트 프로필만): 창의 '설치' 버튼과 같은 ReNow 설치를 바로 실행
-        if (Dev && args.Contains("--dev-install-renow"))
-            Task.Run(() => { try { Log.Write("dev: ReNow 설치 → " + ReNowSetup.Install()); } catch (Exception ex) { Log.Write("dev: ReNow 설치 실패: " + ex.Message); } });
+        // 개발용 (테스트 프로필만): FFmpeg 받기 시험
+        if (Dev && args.Contains("--dev-get-ffmpeg")) Task.Run(async () => { try { Log.Write("dev: FFmpeg → " + await FfmpegSetup.Get(null) + " · 인코더 " + Screen.Encoder); } catch (Exception ex) { Log.Write("dev: FFmpeg 실패: " + ex.Message); } });
         Log.Write($"DeckNow 호스트 {Version} 시작 · 포트 {Cfg.Port} · {string.Join(", ", Net.LanIPs())}");
 
         Nudger.Start();
@@ -505,10 +503,8 @@ public static class Program
         });
         app.MapPost("/api/renow/install", () =>
         {
-            if (ReNowSetup.FindExe() != null || ReNowSetup.Running) return Results.Json(new { ok = true, message = "ReNow 가 이미 설치되어 있습니다" });
-            if (ReNowSetup.BundledDir == null) return Results.Json(new { ok = false, message = "PC 에 ReNow 설치 파일이 없습니다" });
-            RequestReNowInstall?.Invoke();
-            return Results.Json(new { ok = true, message = "PC 화면에서 설치 여부를 확인하세요" });
+            // 예전 폰 앱의 'PC 에 설치' 단추: 이제 같이 설치하지 않음
+            return Results.Json(new { ok = false, message = "ReNow 는 따로 설치하는 앱입니다. PC 에서 ReNow 를 설치하면 자동으로 연결됩니다" });
         });
         // ── ReNow 중계 ──
         // 태블릿 재생용 1280x720·30fps 미리보기 (잘림 없이 검은 띠). POST = 준비만 (오래 걸릴 수 있음), GET = 파일 (구간 이동 가능)

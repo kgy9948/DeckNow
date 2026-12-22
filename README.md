@@ -44,7 +44,7 @@ PC에는 트레이에 상주하는 **DeckNow.exe**를, 태블릿 · 폰에는 **
 | ⌚ **시계 앱** | Wear OS 시계에서 덱 · 지금 재생 중 · 크라운으로 PC 볼륨 · 사운드보드 · 빠른 동작. Wi-Fi 로 PC 에 직접, 또는 폰의 DeckNow 앱 경유 ([아래](#-시계-앱)) |
 | 🖥️ **미니 모니터 · 가상 모니터** | NVENC / AMF / QSV 하드웨어 인코딩 화면 보기, Virtual Display Driver로 진짜 두 번째 모니터처럼 |
 | 📁 **파일 · 클립보드** | PC ↔ 태블릿 파일 보내기, 클립보드 주고받기 |
-| 🎬 **ReNow 연동** | 리플레이 저장 · 클립 재생 · 녹음 믹서 ([ReNow](https://github.com/kgy9948/ReNow) 함께 설치) |
+| 🎬 **ReNow 연동** | 리플레이 저장 · 클립 재생 · 녹음 믹서 (따로 설치한 [ReNow](https://github.com/kgy9948/ReNow) 와 자동 연결) |
 | 🪟 **서브 모니터 모드** | 보조 모니터에 덱 · PC 상태 · 미디어 · 시계(5가지) · 알림 · ReNow. 누르면 포커스를 뺏지 않아 단축키가 게임으로 그대로 감. 번인 방지 · 화면 보호기 · 세로 모니터 · 게임 중 절약 |
 | 🎨 **테마 12종** | 심플 · Windows 11 · 10 · 7 · XP · macOS · Ubuntu 풍, 밝게/어둡게. 글꼴 · 글자 크기(80–150%) |
 | 🌐 **연결** | 같은 Wi-Fi에서 자동 검색 + PIN 페어링 (폰이 연결하려고 하면 PC 에 PIN 과 함께 알림), Tailscale · ZeroTier 같은 VPN 주소로 자동 전환, Wake-on-LAN으로 PC 깨우기 |
@@ -126,24 +126,24 @@ Wear OS 시계용 DeckNow (`android/wear`). 원형 · 사각 화면 모두 맞�
 
 | 파일 | 내용 |
 |---|---|
-| `DeckNow-<버전>-Setup.exe` | 설치 프로그램: DeckNow + ReNow(선택) + 폰/태블릿 APK, 시작 메뉴 · 앱 목록 등록 |
+| `DeckNow-<버전>-Setup.exe` | 설치 프로그램: DeckNow + 폰/태블릿 APK, 시작 메뉴 · 앱 목록 등록 |
 | `DeckNow-<버전>-Portable.zip` | 설치 없이 바로 실행 (`DeckNow.exe`) |
 | `DeckNow-<버전>.apk` | 안드로이드 폰 · 태블릿 앱 (폰은 세로 · 가로 모두) |
 | `DeckNow-Wear-<버전>.zip` | Wear OS 시계 앱 (zip 안의 apk 를 시계에 설치) |
 | `DeckNow-Band-<버전>.rpk` · `DeckNow-Watch-<버전>.rpk` | 샤오미 스마트 밴드 · 샤오미 워치(Vela) 앱 |
 
 1. PC에서 `Setup.exe` 실행 → '나만'(관리자 권한 없이) 또는 '모든 사용자'
-2. 처음 켜면 언어 · 테마 → 방화벽 허용 → ReNow 설치 → Windows 시작 시 실행 → 폰/태블릿 연결(PIN) 순서로 안내합니다
+2. 처음 켜면 언어 · 테마 → 방화벽 허용 → 화면 스트리밍(FFmpeg) → Windows 시작 시 실행 → 폰/태블릿 연결(PIN) 순서로 안내합니다
 3. 폰이나 태블릿에 APK 설치 ('출처를 알 수 없는 앱' 허용이 필요할 수 있음)
 4. 앱에서 PC를 고르고 DeckNow 창에 보이는 PIN 입력
 
 > [!TIP]
 > Windows SmartScreen이 막으면 **추가 정보 → 실행**을 누르세요. 코드 서명 인증서가 없는 개인 프로젝트입니다. 방화벽 창이 뜨면 '개인 네트워크'에서 허용하세요.
 
-**필요한 것**: Windows 10 (1903+) / 11 64비트 · Android 8.0+ · PC와 태블릿이 같은 공유기(또는 VPN) · 미니 모니터용 FFmpeg (ReNow › 일반 › 자동 다운로드) · 게임 스트리밍은 선택으로 Sunshine / Apollo
+**필요한 것**: Windows 10 (1903+) / 11 64비트 · Android 8.0+ · PC와 태블릿이 같은 공유기(또는 VPN) · 미니 모니터용 FFmpeg (DeckNow › 연동 · 파일 › FFmpeg 받기) · 게임 스트리밍은 선택으로 Sunshine / Apollo
 
 **지우기**: Windows 설정 › 앱 › DeckNow › 제거 (사용자 데이터 유지 / 전부 삭제 / 다시 설치). 포터블은 폴더만 지우면 됩니다 (설정: `%APPDATA%\PCLink`).
-명령줄 설치: `/S` 조용히 · `/allusers` · `/D=폴더` · `/noextra` (ReNow 빼기) · `/noapk`
+명령줄 설치: `/S` 조용히 · `/allusers` · `/D=폴더` · `/noapk`
 
 ---
 
@@ -163,7 +163,7 @@ cd android
 ```
 
 - 릴리스 서명 키(`android/signing/keystore.properties`)는 저장소에 없습니다. 없으면 debug 키로 서명합니다.
-- ReNow는 별도 저장소입니다: [kgy9948/ReNow](https://github.com/kgy9948/ReNow). 옆 폴더에 clone하면 `tools/build.ps1`이 함께 빌드합니다.
+- ReNow는 별도 저장소입니다: [kgy9948/ReNow](https://github.com/kgy9948/ReNow). DeckNow 는 ReNow 를 설치하지 않고, 이 PC 에 있으면 연결만 합니다.
 - 설치 프로그램 · 포터블 묶기: `tools/build.ps1` → `tools/package.ps1` (.NET SDK + Python 3).
 
 | 폴더 | 내용 |

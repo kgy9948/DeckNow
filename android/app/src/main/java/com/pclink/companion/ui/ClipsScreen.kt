@@ -60,7 +60,7 @@ fun ClipsScreen() {
             err = null
         } catch (e: Exception) { err = e.message }
     }
-    // ReNow 설치 상태 (꺼져 있을 때만 PC 에 물어봄): running · installed · canInstall · text
+    // ReNow 설치 상태 (꺼져 있을 때만 PC 에 물어봄): running · installed · text
     var renow by remember { mutableStateOf<JSONObject?>(null) }
     LaunchedEffect(Unit) {
         var n = 0
@@ -108,8 +108,7 @@ fun ClipsScreen() {
                     if (st == null) Text(when {
                         renow == null -> "PC 에서 ReNow 를 찾는 중…"
                         renow?.optBoolean("installed") == true -> "PC 에 ReNow 가 설치되어 있지만 꺼져 있습니다"
-                        renow?.optBoolean("canInstall") == true -> "PC 에 ReNow 가 설치되어 있지 않습니다. 설치하면 리플레이 녹화 · 클립을 쓸 수 있습니다"
-                        else -> "PC 에 ReNow 가 설치되어 있지 않습니다 (ReNow 를 받아 설치하세요)"
+                        else -> "PC 에 ReNow 가 설치되어 있지 않습니다 (따로 설치하는 앱입니다)"
                     }, fontSize = 12.sp, color = TextSub)
                     if (st != null) Text("${st.optString("target")} · ${st.optString("encoder")} · ${st.optString("resolution")} · ${st.optInt("bitrateKbps") / 1000.0} Mbps · ${st.optString("audio")}", fontSize = 12.sp, color = TextSub, maxLines = 1)
                     if (st != null) LinearProgressIndicator(
@@ -120,8 +119,6 @@ fun ClipsScreen() {
                 val rn = renow
                 if (st == null && rn?.optBoolean("installed") == true)
                     Button(enabled = !busy, onClick = { save("/api/renow/launch", "ReNow 실행") }) { Text("PC 에서 ReNow 실행") }
-                else if (st == null && rn?.optBoolean("canInstall") == true)
-                    Button(enabled = !busy, onClick = { save("/api/renow/install", "ReNow 설치") }) { Text("PC 에 설치…") }
                 else OutlinedButton(enabled = st != null, onClick = { save("/api/replay/buffer?action=toggle", if (buffering) "버퍼 끄기" else "버퍼 켜기") }) { Text(if (buffering) "버퍼 끄기" else "버퍼 켜기") }
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 10.dp)) {

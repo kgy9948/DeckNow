@@ -32,7 +32,7 @@ namespace NowSetup
     /// </summary>
     sealed class Args
     {
-        public bool Silent, AllUsers, Me, Desktop, NoStartMenu, NoExtra, NoApk, Uninstall, Purge, KeepFw, Run, Child, FromTemp;
+        public bool Silent, AllUsers, Me, Desktop, NoDesktop, AutoRun, NoAutoRun, NoStartMenu, NoExtra, NoApk, Uninstall, Purge, KeepFw, Run, Child, FromTemp;
         public string Dir, ExtraDir, Lang, Tag = "", UDir, Shot, Action, UData, UHome;
 
         public static Args Parse(string[] argv)
@@ -51,6 +51,9 @@ namespace NowSetup
                     case "allusers": a.AllUsers = true; break;
                     case "me": case "currentuser": a.Me = true; break;
                     case "desktop": a.Desktop = true; break;
+                    case "nodesktop": a.NoDesktop = true; break;
+                    case "autorun": a.AutoRun = true; break;
+                    case "noautorun": a.NoAutoRun = true; break;
                     case "nostartmenu": a.NoStartMenu = true; break;
                     case "noextra": a.NoExtra = true; break;
                     case "noapk": a.NoApk = true; break;
@@ -102,7 +105,7 @@ namespace NowSetup
     /// <summary>설치할 앱 하나 (setup.ini 의 앞부분 = 주 앱, 'extra.' 로 시작하는 키 = 같이 설치하는 앱)</summary>
     sealed class Product
     {
-        public string Name, Version, Exe, Publisher, DescKo, DescEn, Prefix, Apk, KeepKo, KeepEn, PurgeExec, PurgeIf, PurgeWhatKo, PurgeWhatEn, RestoreExec;
+        public string Name, Version, Exe, Publisher, DescKo, DescEn, Prefix, Apk, KeepKo, KeepEn, PurgeExec, PurgeIf, PurgeWhatKo, PurgeWhatEn, Cli, Cleanup;
         public string[] Firewall = new string[0], SendTo = new string[0], Startup = new string[0], Data = new string[0];
         public string Desc => L.Ko ? DescKo : DescEn;
 
@@ -114,8 +117,8 @@ namespace NowSetup
             // 전부 삭제 때 관리자 권한으로 실행할 앱 명령 (purge.if 경로가 있을 때만) — DeckNow: 가상 모니터 드라이버 제거
             PurgeExec = ini.Get(p + "purge.exec", ""), PurgeIf = ini.Get(p + "purge.if", ""),
             PurgeWhatKo = ini.Get(p + "purge.what.ko", ""), PurgeWhatEn = ini.Get(p + "purge.what.en", ""),
-            // 제거할 때마다 (전부 삭제가 아니어도) 일반 권한으로 실행할 앱 명령 — DeckNow: 실험실이 바꾼 시스템 값 되돌리기
-            RestoreExec = ini.Get(p + "restore.exec", ""),
+            // cli=이름 → 설치 폴더에 콘솔용 사본 이름.com 을 만들고 PATH 에 넣음 (Now 시리즈 CLI) · cleanup.exec = 제거 때마다 먼저 실행할 앱 명령
+            Cli = ini.Get(p + "cli", ""), Cleanup = ini.Get(p + "cleanup.exec", ""),
             Firewall = Split(ini[p + "firewall"]), SendTo = Split(ini[p + "sendto"]), Startup = Split(ini[p + "startup"]), Data = Split(ini[p + "data"]),
         };
         static string[] Split(string s) => string.IsNullOrEmpty(s) ? new string[0] : s.Split('|').Select(x => x.Trim()).Where(x => x.Length > 0).ToArray();

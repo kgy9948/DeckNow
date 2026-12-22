@@ -8,7 +8,9 @@ public sealed class UpdateForm : ThemedForm
 {
     readonly Label _head, _sub, _status;
     readonly RichTextBox _notes;
-    readonly TButton _install, _page, _close;
+    readonly TButton _install, _close; readonly Label _note;
+    /// <summary>설치를 시작한 뒤 DeckNow 를 끝내기</summary>
+    public Action Quit;
     UpdateCheck.Release _r;
     CancellationTokenSource _cts;
 
@@ -33,20 +35,23 @@ public sealed class UpdateForm : ThemedForm
         _sub = new Label { AutoSize = true, ForeColor = t.SubText, BackColor = Color.Transparent, Margin = new Padding(0, 0, 0, T.Dpi(10)) };
         _notes = new RichTextBox { Dock = DockStyle.Fill, ReadOnly = true, BorderStyle = BorderStyle.None, BackColor = t.Window, ForeColor = t.Text, Font = t.Font, DetectUrls = true, Visible = false };
         _notes.LinkClicked += (s, e) => Open(e.LinkText);
-        _install = new TButton("받아서 설치", BtnKind.Primary, "") { Visible = false };
-        _page = new TButton("GitHub 에서 보기", BtnKind.Normal, "");
+        _install = new TButton("지금 업데이트", BtnKind.Primary, "") { Visible = false };
         _close = new TButton("닫기", BtnKind.Normal, "");
         _status = new Label { AutoSize = true, ForeColor = t.SubText, BackColor = Color.Transparent, Margin = new Padding(T.Dpi(8), T.Dpi(8), 0, 0) };
-        var bar = L.Row(_install, _page, _close, _status);
+        var bar = L.Row(_install, _close, _status);
         foreach (Control b in bar.Controls) b.Margin = new Padding(0, T.Dpi(10), T.Dpi(6), 0);
+        // DeckNow 만의 안내
+        _note = new Label { AutoSize = true, MaximumSize = new Size(T.Dpi(572), 0), ForeColor = t.Text, BackColor = t.Surface, Padding = new Padding(T.Dpi(12), T.Dpi(9), T.Dpi(12), T.Dpi(9)), Margin = new Padding(0, 0, 0, T.Dpi(12)), Visible = false,
+            Text = "설치하는 동안 폰 · 태블릿의 덱과 화면 스트리밍이 잠깐 끊겼다가 다시 연결됩니다. 덱 구성과 연결한 기기는 그대로입니다. 폰 앱은 폰에서 따로 업데이트하세요." };
         root.Controls.Add(_head, 0, 0);
-        root.Controls.Add(_sub, 0, 1);
+        var subs = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, BackColor = t.Window, Margin = Padding.Empty, Font = t.Font };
+        subs.Controls.Add(_sub); subs.Controls.Add(_note);
+        root.Controls.Add(subs, 0, 1);
         root.Controls.Add(_notes, 0, 2);
         root.Controls.Add(bar, 0, 3);
         Controls.Add(root);
 
         _install.Click += async (s, e) => await Install();
-        _page.Click += (s, e) => Open(_r?.Url ?? UpdateCheck.RepoUrl + "/releases");
         _close.Click += (s, e) => Close();
         FormClosed += (s, e) => _cts?.Cancel();
         if (known != null) Shown += (s, e) => ShowResult(known);
@@ -58,7 +63,7 @@ public sealed class UpdateForm : ThemedForm
     async Task Check()
     {
         _head.Text = I18n.T("업데이트 확인 중…");
-        _sub.Text = I18n.T("GitHub 저장소: ") + UpdateCheck.RepoUrl; Fit();
+        _sub.Text = I18n.T("지금 버전: v") + UpdateCheck.CurrentText; Fit();
         var r = await UpdateCheck.Latest();
         if (IsDisposed) return;
         ShowResult(r);
@@ -69,7 +74,7 @@ public sealed class UpdateForm : ThemedForm
     {
         if (_notes.Visible) { if (ClientSize.Height < T.Dpi(400)) ClientSize = new Size(ClientSize.Width, T.Dpi(460)); return; }
         var root = _notes.Parent;
-        int h = root.Padding.Vertical + _head.Height + _head.Margin.Vertical + _sub.Height + _sub.Margin.Vertical + _install.Parent.Height + _install.Parent.Margin.Vertical + T.Dpi(8);
+        int h = root.Padding.Vertical + _head.Height + _head.Margin.Vertical + _sub.Parent.Height + _install.Parent.Height + _install.Parent.Margin.Vertical + T.Dpi(8);
         ClientSize = new Size(ClientSize.Width, Math.Max(T.Dpi(150), h));
     }
 
@@ -79,7 +84,7 @@ public sealed class UpdateForm : ThemedForm
         string cur = UpdateCheck.CurrentText;
         if (r.Error != null)
         {
-            _head.Text = I18n.T("업데이트를 확인하지 못했습니다");
+            _head.Text = I18n.T("DeckNow 의 새 버전을 확인하지 못했습니다");
             _sub.Text = I18n.T(r.Error) + "\n" + I18n.T("지금 버전: v") + cur;
             Fit();
             return;
@@ -87,15 +92,15 @@ public sealed class UpdateForm : ThemedForm
         string latest = r.Ver.ToString(3);
         if (r.Newer)
         {
-            _head.Text = I18n.T("새 버전이 있습니다: v") + latest;
-            _sub.Text = I18n.T("지금 버전: v") + cur + "  ·  " + I18n.T("GitHub 릴리스 ") + r.Tag;
+            _head.Text = I18n.T("DeckNow 새 버전이 나왔습니다: v") + latest; _note.Visible = true; _close.Text = I18n.T("나중에"); _close.Fit();
+            _sub.Text = I18n.T("지금 버전: v") + cur + " → v" + latest;
             _install.Visible = r.SetupUrl != null;
-            if (r.Notes.Trim().Length > 0) { ChangelogForm.Render(_notes, r.Notes); _notes.Visible = true; }
+            if (r.Notes.Trim().Length > 0) { ChangelogForm.Render(_notes, PickLang(r.Notes)); _notes.Visible = true; }
         }
         else
         {
-            _head.Text = I18n.T("최신 버전입니다");
-            _sub.Text = I18n.T("지금 버전: v") + cur + "  ·  " + I18n.T("GitHub 최신 릴리스: v") + latest;
+            _head.Text = I18n.T("DeckNow 최신 버전을 쓰고 있습니다");
+            _sub.Text = I18n.T("지금 버전: v") + cur;
         }
         Fit();
     }
@@ -109,9 +114,25 @@ public sealed class UpdateForm : ThemedForm
         {
             string path = await UpdateCheck.Download(_r, p => BeginInvoke(new Action(() => _status.Text = I18n.T("받는 중… ") + p + "%")), _cts.Token);
             if (IsDisposed) return;
-            _status.Text = I18n.T("설치 프로그램을 엽니다 · DeckNow 는 설치하는 동안 닫힙니다");
-            Log.Write("업데이트: " + _r.Tag + " 설치 프로그램 실행 " + path);
-            Process.Start(new ProcessStartInfo(path) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(path) });
+            Log.Write("업데이트: " + _r.Tag + " 설치 " + path);
+            string exe = Path.GetFullPath(Environment.ProcessPath ?? Application.ExecutablePath);
+            bool installed = File.Exists(Path.Combine(Path.GetDirectoryName(exe), "uninstall.exe"));
+            var psi = new ProcessStartInfo(path) { UseShellExecute = true, WorkingDirectory = Path.GetTempPath() };
+            if (installed)
+            {
+                // 설치된 앱: 같은 곳에 조용히 덮어쓰고 다시 엶 (모든 사용자용이면 권한을 물음 · 취소하면 그대로)
+                bool all = new[] { Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86 }.Any(f => exe.StartsWith(Environment.GetFolderPath(f) + "\\", StringComparison.OrdinalIgnoreCase));
+                psi.Arguments = "/S" + (all ? " /allusers" : " /me") + " /run";
+                if (all && !Environment.IsPrivilegedProcess) psi.Verb = "runas";
+                _status.Text = I18n.T("DeckNow 새 버전을 설치하는 중… 끝나면 다시 열립니다.");
+            }
+            else _status.Text = I18n.T("설치 없이 쓰는 폴더라 설치 창을 엽니다");
+            try { Process.Start(psi); }
+            catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
+            {
+                _status.Text = I18n.T("관리자 권한 요청을 취소해 업데이트하지 않았습니다. 지금 버전을 그대로 씁니다."); _install.Enabled = true; return;
+            }
+            if (installed) { Close(); Quit?.Invoke(); }
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
@@ -120,5 +141,15 @@ public sealed class UpdateForm : ThemedForm
             _status.Text = I18n.T("받지 못했습니다: ") + ex.Message;
             _install.Enabled = true;
         }
+    }
+
+    /// <summary>릴리스 글에서 지금 언어 부분만 (한국어 --- 영어)</summary>
+    static string PickLang(string md)
+    {
+        var parts = System.Text.RegularExpressions.Regex.Split(md.Replace("\r", ""), @"\n\s*(?:---+|\*\*\*+)\s*\n").Where(p => p.Trim().Length > 0).ToArray();
+        if (parts.Length < 2) return md;
+        bool Ko(string p) => p.Count(c => c >= 0xAC00 && c <= 0xD7A3) * 2 > p.Count(c => c < 128 && char.IsLetter(c));
+        var pick = parts.Where(p => Ko(p) != I18n.En).ToArray();
+        return pick.Length > 0 ? string.Join("\n\n", pick) : md;
     }
 }
