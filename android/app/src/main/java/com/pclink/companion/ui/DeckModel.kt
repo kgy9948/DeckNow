@@ -80,7 +80,7 @@ val DeckColors = listOf(
 
 val ActionTypes = linkedMapOf(
     "hotkey" to "단축키", "text" to "글자 입력", "key" to "키 하나", "launch" to "프로그램 실행", "launch_multi" to "여러 프로그램", "url" to "웹 주소", "http" to "웹 요청", "window" to "창 제어", "media" to "미디어",
-    "volume" to "볼륨", "power" to "전원", "replay" to "ReNow 리플레이", "renow_mixer" to "ReNow 믹서", "macro" to "매크로", "command" to "명령 실행", "page" to "페이지 이동"
+    "volume" to "볼륨", "power" to "전원", "now" to "Now 앱", "replay" to "ReNow 리플레이", "renow_mixer" to "ReNow 믹서", "macro" to "매크로", "command" to "명령 실행", "page" to "페이지 이동"
 )
 
 /** 버튼 위에 크게 보여 줄 실시간 값 (LiveStats) */
@@ -187,6 +187,17 @@ class ActionState(init: JSONObject?) {
                     else -> a.put("mute", "toggle")
                 }
             }
+            "now" -> {
+                if (f("app").isEmpty()) return null to "Now 앱을 고르세요"
+                val op = f("op").ifEmpty { "open" }; a.put("app", f("app")).put("op", op)
+                val ps = NowCatalog.params(NowCatalog.ops(NowCatalog.find(f("app"))).firstOrNull { it.optString("id") == op })
+                // 목록을 못 불러왔으면 (옛 PC · 연결 끊김) 저장돼 있던 칸을 그대로 둔다
+                if (NowCatalog.find(f("app")) == null) fields.forEach { (k, v) -> if (k !in setOf("app", "op", "namefor", "mode") && v.isNotBlank()) a.put(k, v.trim()) }
+                ps.forEach { p ->
+                    val v = f(p.optString("key"))
+                    if (v.isNotEmpty()) a.put(p.optString("key"), v) else if (!p.optBoolean("optional")) return null to "'${p.optString("label")}' 칸을 채우세요"
+                }
+            }
             "page" -> if (f("page").isNotEmpty()) a.put("page", f("page"))
         }
         return a to null
@@ -211,6 +222,7 @@ fun actionSummary(a: JSONObject?): String {
         "macro" -> "매크로 ${a.optJSONArray("steps")?.length() ?: 0}단계"
         "command" -> "명령: ${a.optString("cmd").take(20)}"
         "renow_mixer" -> "ReNow ${a.optString("channel")} " + if (a.has("level")) "${a.optInt("level")}%" else if (a.has("delta")) "${a.optInt("delta")}" else "음소거 전환"
+        "now" -> "${a.optString("app")} · ${NowCatalog.opLabel(a.optString("app"), a.optString("op").ifEmpty { "open" })}"
         "page" -> "페이지 이동"
         else -> a.optString("type")
     }

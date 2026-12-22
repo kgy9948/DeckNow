@@ -66,6 +66,15 @@ object DeckSource {
         else PcClient.put("/api/deck" + q(), d.toString())
     }
 
+    /** 설치된 Now 앱 버튼을 이 기기가 쓰는 덱에 'Now 앱' 페이지로 넣기. 돌려주는 값: 넣은 버튼 수 */
+    suspend fun addNowPage(): Int {
+        if (!isLocal) return PcClient.post("/api/now/deckpage" + q()).optInt("added")
+        val r = PcClient.post("/api/now/deckpage?local=true", load())
+        val n = r.optInt("added")
+        if (n > 0) r.optJSONObject("deck")?.let { saveDeck(it) }
+        return n
+    }
+
     suspend fun rev(): Int = if (isLocal) 0 else PcClient.getJson("/api/deck/rev" + q()).optInt("rev")
 
     /** 슬라이더 값 → 동작 (태블릿에만 저장한 덱일 때 직접 실행) */

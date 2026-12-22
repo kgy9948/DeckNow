@@ -3218,3 +3218,155 @@ PC 에 다시 물어 주소 새로 받기	Ask the PC again for its addresses
 처음 실행할 때 나온 안내(언어 · 테마 · 메뉴 · 화면 · PC 연결 · 집 밖에서 연결 · 실험실)를 다시 엽니다. 지금 연결과 설정은 그대로 둡니다.	Opens the first-run guide again (language · theme · menu · screen · PC connection · connecting away from home · labs). Your current connection and settings stay as they are.
 주소 {0}개 저장됨 · 자동 전환	{0} addresses saved · switches automatically
 켬 · 바깥 주소 {0}	On · external address {0}
+리플레이 녹화	Replay recording
+최근 N초 저장	Save last N seconds
+녹화 시작	Start recording
+녹화 일시정지 · 이어서	Pause / resume recording
+녹화 종료	Stop recording
+스크린샷	Screenshot
+알람 · 타이머	Alarms and timers
+빠른 알람 (N분 뒤)	Quick alarm (in N minutes)
+이름 (선택)	Name (optional)
+라면	Noodles
+알람 추가	Add alarm
+시각 (HH:MM)	Time (HH:MM)
+요일 (1=월 … 7=일, 비우면 한 번)	Days (1=Mon … 7=Sun, empty = once)
+다음 알람 보기	Show next alarm
+알람 목록	Alarm list
+다음 알람 한 번 건너뛰기	Skip next alarm once
+건너뛰기 되돌리기	Undo skip
+10분 뒤 알람	Alarm in 10 min
+콘솔 홈 · 원격 플레이	Console home and remote play
+콘솔 홈	Console home
+가이드 메뉴	Guide menu
+화상 키보드	On-screen keyboard
+콘솔 화면 닫기	Close console screen
+해상도 바꾸기	Change resolution
+해상도 (가로x세로@Hz)	Resolution (WxH@Hz)
+해상도 원래대로	Restore resolution
+스트리밍 끊기	Disconnect streaming
+상태 보기	Show status
+게임 목록	Game list
+게임 컨트롤러로 PC 조작	Control the PC with a gamepad
+매크로 실행	Run macro
+매크로 이름	Macro name
+인사	Greeting
+컨트롤러 · 배터리	Controllers and battery
+매크로 목록	Macro list
+기기끼리 파일 보내기	Send files between devices
+주변 기기	Nearby devices
+파일 보내기	Send files
+파일 · 폴더	File or folder
+D:\\사진\\a.jpg	D:\\Photos\\a.jpg
+받을 기기 이름	Receiving device
+글 · 링크 보내기	Send text or link
+보낼 글	Text to send
+클립보드 보내기	Send clipboard
+원격 데스크톱	Remote desktop
+메모리 정보 · 정리	Memory info and cleanup
+메모리 정리	Clean memory
+메모리 모두 정리	Clean all memory
+앱 메모리 비우기	Trim an app's memory
+메모리 상태	Memory status
+많이 쓰는 앱	Top apps by memory
+게임 최적화	Game optimization
+최적화 상태	Optimization status
+게임 기록	Game sessions
+저장 공간 정리	Storage cleanup
+드라이브 사용량	Drive usage
+정크 검사	Scan junk
+정크 정리	Clean junk
+방화벽 · 포트	Firewall and ports
+방화벽 상태	Firewall status
+받는 중인 포트	Listening ports
+방화벽 규칙 켜기	Enable firewall rule
+규칙 이름	Rule name
+방화벽 규칙 끄기	Disable firewall rule
+빠른 파일 복사	Fast file copy
+폴더로 복사	Copy to folder
+원본 (파일 · 폴더)	Source (file or folder)
+D:\\사진	D:\\Photos
+대상 폴더	Destination folder
+E:\\백업	E:\\Backup
+바뀐 것만 백업	Back up changes only
+USB · 휴대폰 목록	USB drives and phones
+압축 · 풀기	Zip and unzip
+ZIP 으로 압축	Compress to ZIP
+D:\\문서	D:\\Documents
+압축 풀기	Extract
+압축 파일	Archive
+D:\\받은파일.zip	D:\\download.zip
+새 PC 준비	New PC setup
+시작 프로그램 보기	Show startup apps
+시작 프로그램 켜기	Enable startup app
+시작 프로그램 끄기	Disable startup app
+Windows 업데이트 확인	Check Windows updates
+파일 서버	File server
+서버 상태 · 주소	Server status and address
+최근 활동	Recent activity
+공유 링크	Share links
+파일 전송 (SFTP · FTP · WebDAV)	File transfer (SFTP, FTP, WebDAV)
+ServerNow 찾기	Find ServerNow
+사이트 목록	Site list
+올리기	Upload
+사이트 이름	Site name
+PC 의 파일 · 폴더	File or folder on the PC
+서버 폴더 (선택)	Server folder (optional)
+서버의 파일 · 폴더	File or folder on the server
+PC 폴더 (선택)	PC folder (optional)
+D:\\받은 파일	D:\\Received
+VRChat 막기	Block VRChat
+VRChat 끄기	Close VRChat
+가드 켜기	Turn guard on
+가드 끄기	Turn guard off
+N분 동안 허용	Allow for N minutes
+다시 막기	Block again
+Claude Code 알림	Claude Code alerts
+시험 알림 보내기	Send test alert
+Now 앱 설치 · 업데이트	Install and update Now apps
+버전 · 업데이트 확인	Check versions and updates
+Now 앱 모두 업데이트	Update all Now apps
+전문가용 카메라	Pro camera
+PC 게임 스트리밍	PC game streaming
+작업 · 배터리 관리	Tasks and battery
+PC 화면에서 관리자 권한을 허용하세요	Allow administrator access on the PC screen
+실행 중…	Running…
+결과가 없습니다	No results
+브라우저를 열지 못했습니다	Could not open the browser
+Now 앱	Now apps
+PC 의 Now 앱을 열고 바로 조작합니다. 덱 버튼에는 동작 종류 'Now 앱' 으로 넣습니다.	Open and control the Now apps on your PC. For deck buttons, choose the action type 'Now apps'.
+덱에 'Now 앱' 페이지: 버튼 {0}개를 넣었습니다	Added {0} buttons to the 'Now apps' deck page
+이미 모두 들어 있습니다	Everything is already there
+덱에 넣기	Add to deck
+목록을 불러오지 못했습니다 (PC 의 DeckNow 1.5.0 이상 필요): {0}	Could not load the list (needs DeckNow 1.5.0 or later on the PC): {0}
+PC 의 Now 앱을 찾는 중…	Looking for Now apps on the PC…
+PC 에 설치 안 된 Now 앱	Now apps not installed on the PC
+이 기기의 Now 앱	Now apps on this device
+색이 있는 앱은 설치되어 있어 바로 열립니다. 나머지는 받는 곳을 엽니다.	Apps with a color are installed and open right away. The others open their download page.
+PC 에서 지금 실행할까요?	Run this on the PC now?
+PC 의 Now 앱 목록을 못 불러왔습니다 (PC 의 DeckNow 1.5.0 이상 필요)	Could not load the PC's Now apps (needs DeckNow 1.5.0 or later on the PC)
+PC 에 설치된 Now 앱이 없습니다	No Now apps are installed on the PC
+관리자 권한이 필요합니다. 누르면 PC 에 확인 창이 뜹니다.	Needs administrator rights. The PC asks for confirmation when you press it.
+Now 앱을 고르세요	Choose a Now app
+'{0}' 칸을 채우세요	Fill in '{0}'
+관리자 권한이 필요합니다. DeckNow 가 일반 권한이면 누를 때 PC 에 확인 창이 뜹니다.	Needs administrator rights. If DeckNow runs without them, the PC asks for confirmation when you press it.
+Now 앱 조작	Control Now apps
+이 PC 의 Now 앱 열기 · 정해 둔 동작 실행	Open this PC's Now apps and run their preset actions
+이 PC 의 Now 앱을 폰/태블릿 'Now 앱' 탭과 덱 버튼에서 엽니다. 덱 편집기에서는 동작 종류 'Now 앱' 을 고르세요.	Open this PC's Now apps from the phone/tablet 'Now apps' tab and from deck buttons. In the deck editor, choose the action type 'Now apps'.
+설치된 앱의 버튼을 PC 공용 덱에 'Now 앱' 페이지로 넣습니다. 이미 있는 버튼은 그대로 둡니다	Adds buttons for the installed apps to the shared PC deck as a 'Now apps' page. Buttons already there are left alone
+'Now 앱' 페이지 만들기	Create 'Now apps' page
+버튼 {0}개를 넣었습니다	Added {0} buttons
+지금 실행할까요?	Run it now?
+설치 안 된 Now 앱	Now apps not installed
+설치하면 자동으로 여기에 나옵니다. 설치하지 않고 쓰는(포터블) 앱은 한 번 켠 뒤 '다시 찾기' 를 누르세요	They show up here once installed. For portable apps, start the app once and press 'Find again'
+{0} 이(가) 이 PC 에 설치되어 있지 않습니다	{0} is not installed on this PC
+{0} 에 없는 동작: {1}	{0} has no such action: {1}
+알 수 없는 Now 앱: {0}	Unknown Now app: {0}
+'{0}' 은(는) - 로 시작할 수 없습니다	'{0}' cannot start with -
+PC 에서 관리자 권한을 허용하지 않았습니다	Administrator access was not allowed on the PC
+{0}: 계속 실행 중	{0}: still running
+실패 (코드 {0})	Failed (code {0})
+{0} 가 없습니다. {1} 를 새 버전으로 다시 설치하세요	{0} is missing. Reinstall the latest {1}
+PC에서 'Now 앱 조작' 기능이 꺼져 있습니다 (DeckNow 창 → 기능 · 권한)	'Control Now apps' is turned off on the PC (DeckNow window → Features & permissions)
+파일이 없습니다: {0}	File not found: {0}
+여러 프로그램	Multiple programs

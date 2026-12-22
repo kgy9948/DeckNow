@@ -494,6 +494,23 @@ public static class Program
         app.MapPost("/api/macro/record/start", () => { Extras.RecordStart(); return Results.Json(new { ok = true }); });
         app.MapPost("/api/macro/record/stop", () => Results.Json(new { ok = true, steps = Extras.RecordStop() }));
 
+        // ── Now 앱 연동 (NowApps.cs) ──
+        app.MapGet("/api/now", () => Results.Json(NowApps.Status()));
+        app.MapPost("/api/now/run", async (HttpContext c) =>
+        {
+            var a = await JsonNode.ParseAsync(c.Request.Body);
+            if (DevDry.Skip("now " + a?.ToJsonString())) return Results.Json(new { id = "", title = "dry", done = true, ok = true, output = "dry" });
+            return Results.Json((await NowApps.Start(a, TimeSpan.FromSeconds(3))).View());
+        });
+        app.MapGet("/api/now/job/{id}", (string id) => Results.Json(NowApps.Get(id).View()));
+        app.MapPost("/api/now/deckpage", async (HttpContext c, bool? local) =>
+        {
+            if (local != true) return Results.Json(new { ok = true, added = NowApps.AddDeckPage(DeckOf(c)) });
+            var doc = await JsonNode.ParseAsync(c.Request.Body);   // 폰에만 저장한 덱: 받은 덱에 넣어 돌려줌
+            int n = NowApps.AddDeckPage(doc);
+            return Results.Json(new { ok = true, added = n, deck = doc });
+        });
+
         // ── ReNow 설치 상태 · 실행 · 설치(PC 화면에서 확인받음) ──
         app.MapGet("/api/renow", () => Results.Json(ReNowSetup.Status()));
         app.MapPost("/api/renow/launch", () =>

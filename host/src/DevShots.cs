@@ -54,6 +54,7 @@ static class DevShots
                             System.Text.Json.Nodes.JsonObject J(string json) => System.Text.Json.Nodes.JsonNode.Parse(json).AsObject();
                             ActionDialog.Edit(w, key switch
                             {
+                                "action-now" => J("{\"type\":\"now\",\"app\":\"AlarmNow\",\"op\":\"in\",\"min\":\"10\"}"),
                                 "action-launch-pick" => J("{\"type\":\"launch\",\"from\":\"installed\",\"path\":\"notepad.exe\"}"),
                                 "action-launch-path" => J("{\"type\":\"launch\",\"from\":\"path\",\"path\":\"C:\\\\Program Files\\\\obs-studio\\\\bin\\\\64bit\\\\obs64.exe\",\"args\":\"--startreplaybuffer\"}"),
                                 "action-multi-pick" => J("{\"type\":\"launch_multi\",\"from\":\"installed\",\"apps\":[{\"path\":\"discord:\"},{\"path\":\"chrome.exe\",\"args\":\"https://twitch.tv\"}]}"),

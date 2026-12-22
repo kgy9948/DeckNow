@@ -45,6 +45,7 @@ public sealed partial class HostWindow : ThemedForm
         ("display", "화면 · 가상 모니터", ""),
         ("voice", "마이크 · 사운드보드", ""),
         ("perf", "성능 프리셋", ""),
+        ("now", "Now 앱", "\uE71D"),
         ("link", "연동 · 파일", ""),
         ("lab", "실험실", "\uEA8F"),
         ("access", "기능 · 권한", ""),
@@ -74,6 +75,7 @@ public sealed partial class HostWindow : ThemedForm
         _builders["voice"] = BuildVoice;
         _builders["perf"] = f => f.Controls.Add(BuildResources());
         _builders["link"] = BuildLink;
+        _builders["now"] = BuildNow;
         _builders["access"] = BuildAccess;
         _builders["lab"] = BuildLab;
         _builders["general"] = BuildGeneral;
@@ -824,6 +826,81 @@ public sealed partial class HostWindow : ThemedForm
     // ─────────────────────────────────────────────
     //  연동 · 파일: ReNow · 파일 주고받기 · OBS
     // ─────────────────────────────────────────────
+    // ─────────────────────────────────────────────
+    //  Now 앱: 설치된 Now 앱 열기 · 바로 할 수 있는 동작 · 덱 페이지 만들기 (NowApps.cs)
+    // ─────────────────────────────────────────────
+    void BuildNow(FlowLayoutPanel f)
+    {
+        PageHeader(f, "Now 앱", "이 PC 의 Now 앱을 폰/태블릿 'Now 앱' 탭과 덱 버튼에서 엽니다. 덱 편집기에서는 동작 종류 'Now 앱' 을 고르세요.");
+        var all = NowApps.Scan();
+        var top = Card(f, "덱에 넣기", "설치된 앱의 버튼을 PC 공용 덱에 'Now 앱' 페이지로 넣습니다. 이미 있는 버튼은 그대로 둡니다");
+        var note = Sub("");
+        var add = new TButton("'Now 앱' 페이지 만들기", BtnKind.Primary);
+        add.Click += (s, e) =>
+        {
+            try { int n = NowApps.AddDeckPage(Program.Deck); note.Text = n == 0 ? "이미 모두 들어 있습니다" : $"버튼 {n}개를 넣었습니다"; }
+            catch (Exception ex) { note.Text = ex.Message; }
+        };
+        var again = new TButton("다시 찾기"); again.Click += (s, e) => ShowPage("now");
+        Span(top, L.Row(add, again, note));
+        foreach (var (app, found) in all.Where(x => x.found != null))
+        {
+            var c = Card(f, app.Id, I18n.T(app.Desc) + (found.Version != null ? "  ·  " + found.Version : "") + (found.Running ? "  ·  " + I18n.T("실행 중") : ""));
+            var state = Sub(""); state.Margin = new Padding(0, T.Dpi(4), 0, 0);
+            var row = new List<TButton>();
+            foreach (var op in NowApps.OpsFor(app).Where(o => o.Params == null))
+            {
+                var b = new TButton(op.Label, op.Id == "open" ? BtnKind.Primary : BtnKind.Normal);
+                b.Click += async (s, e) =>
+                {
+                    if (op.Confirm && I18n.Box(this, $"{app.Id}: {I18n.T(op.Label)}\n" + I18n.T("지금 실행할까요?"), Program.AppName, MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
+                    b.Enabled = false; state.Text = "실행 중…";
+                    try
+                    {
+                        var j = await NowApps.Start(new System.Text.Json.Nodes.JsonObject { ["app"] = app.Id, ["op"] = op.Id }, TimeSpan.FromMinutes(30));
+                        if (!state.IsDisposed) state.Text = Short(j.Output, j.Ok);
+                    }
+                    catch (Exception ex) { if (!state.IsDisposed) state.Text = ex.Message; }
+                    if (!b.IsDisposed) b.Enabled = true;
+                };
+                row.Add(b);
+            }
+            Span(c, Lines(row)); Span(c, state);
+        }
+        var none = all.Where(x => x.found == null).ToList();
+        if (none.Count > 0)
+        {
+            var c = Card(f, "설치 안 된 Now 앱", "설치하면 자동으로 여기에 나옵니다. 설치하지 않고 쓰는(포터블) 앱은 한 번 켠 뒤 '다시 찾기' 를 누르세요");
+            var row = new List<TButton>();
+            foreach (var (app, _) in none)
+            {
+                var b = new TButton(app.Id); string url = NowApps.Site(app);
+                b.Click += (s, e) => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose();
+                row.Add(b);
+            }
+            Span(c, Lines(row));
+        }
+        // 버튼을 카드 너비에 맞춰 여러 줄로 (WrapContents 는 카드 안에서 높이를 크게 잘못 잼)
+        static Control Lines(List<TButton> bs)
+        {
+            var rows = new List<Control>(); var cur = new List<Control>(); int w = 0, max = T.Dpi(620);
+            foreach (var b in bs)
+            {
+                b.Margin = new Padding(0, 0, T.Dpi(6), T.Dpi(6));
+                if (cur.Count > 0 && w + b.Width > max) { rows.Add(L.Row(cur.ToArray())); cur.Clear(); w = 0; }
+                cur.Add(b); w += b.Width + T.Dpi(6);
+            }
+            if (cur.Count > 0) rows.Add(L.Row(cur.ToArray()));
+            return L.Stack(rows.ToArray());
+        }
+        static string Short(string s, bool ok)
+        {
+            var lines = (s ?? "").Replace("\r", "").Split('\n').Where(x => x.Trim().Length > 0).ToArray();
+            if (lines.Length == 0) return ok ? "완료" : "실패";
+            return string.Join("\n", lines.Take(12)) + (lines.Length > 12 ? "\n…" : "");
+        }
+    }
+
     void BuildLink(FlowLayoutPanel f)
     {
         PageHeader(f, "연동 · 파일", "ReNow(리플레이 녹화) · OBS Studio 와 연결하고, 폰/태블릿과 파일을 주고받습니다.");

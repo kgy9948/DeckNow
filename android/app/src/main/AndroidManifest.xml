@@ -25,6 +25,19 @@
         <package android:name="com.decknow.gnow" />
         <package android:name="com.decknow.gnow.debug" />
         <package android:name="com.decknow.gnow.root" />
+        <!-- 'Now 앱' 탭의 이 기기의 Now 앱 (NowAppsScreen.kt) -->
+        <package android:name="dev.procam" />
+        <package android:name="com.namulabs.playnow" />
+        <package android:name="com.namulabs.playnow.compact" />
+        <package android:name="com.namulabs.playnow.alltimes" />
+        <package android:name="com.namulabs.playnow.root" />
+        <package android:name="com.namulabs.sharenow" />
+        <package android:name="com.namu.remotenow" />
+        <package android:name="com.namulabs.alarmnow" />
+        <package android:name="com.namulabs.clanotinow" />
+        <package android:name="com.namulabs.tasknow" />
+        <package android:name="com.namulabs.zipnow" />
+        <package android:name="com.namulabs.launchernow" />
         <!-- 밴드 다리: Mi Fitness 대신 Notify for Xiaomi 를 쓰는 폰 (BandBridgeImpl.bindNotify) -->
         <package android:name="com.mc.xiaomi1" />
         <package android:name="com.mc.xiaomi1.huawei" />

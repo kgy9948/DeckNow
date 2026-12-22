@@ -8,6 +8,7 @@ namespace PcLink;
 /// <summary>
 /// 스트림 덱: 페이지 → 버튼 → 동작. 설정은 %APPDATA%\PCLink\deck.json (태블릿에서 편집 가능).
 /// 동작 종류: hotkey, text, key, launch, url, http(웹 요청), window(창 제어), media, volume, power, replay, macro(여러 단계 + delay), command(PC에서 허용했을 때만), page(태블릿)
+/// now(Now 앱: app · op · 동작마다 정해진 칸 — NowApps.cs)
 /// 덱: columns, rows(0=스크롤), labelSize, gap, radius, background, autoSwitch
 /// 페이지: id, name, hidden(폴더 전용), apps["chrome.exe"](앞 창이 이 프로그램이면 자동 전환), background
 /// 버튼: id, label, icon, image(data URL), color, textColor, labelSize, hideLabel, kind(button|toggle|dial|slider|folder|empty),
@@ -282,6 +283,7 @@ public sealed class Deck
                 return mute == true ? "마이크 꺼짐" : "마이크 켜짐";
             }
             case "obs": return await Obs.Run(action);
+            case "now": return await NowApps.Run(action);
             case "renow_mixer":
             {
                 // ReNow 녹음 믹서: channel(desktop · mic · app:이름), level(0~200) 또는 delta, mute(toggle · on · off)

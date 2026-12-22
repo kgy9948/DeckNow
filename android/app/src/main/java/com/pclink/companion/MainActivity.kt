@@ -65,6 +65,7 @@ enum class Tab(val label: String, val icon: ImageVector) {
     Wol("WoL", Icons.Filled.PowerSettingsNew),
     Gamepad("게임패드", Icons.Filled.SportsEsports),
     Stats("PC 상태", Icons.Filled.Speed),
+    Now("Now 앱", Icons.Filled.Apps),
     Clips("ReNow", Icons.Filled.VideoLibrary),
     Files("파일", Icons.Filled.SwapHoriz),
     Connect("연결", Icons.Filled.Link),
@@ -684,6 +685,7 @@ private fun Content(tab: Tab, onConnected: () -> Unit, openTab: (String) -> Unit
         Tab.Wol -> WolScreen()
         Tab.Gamepad -> GamepadScreen()
         Tab.Stats -> StatsScreen()
+        Tab.Now -> NowAppsScreen()
         Tab.Clips -> ClipsScreen()
         Tab.Files -> FilesScreen()
         Tab.Settings -> SettingsScreen()

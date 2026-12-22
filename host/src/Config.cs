@@ -42,6 +42,8 @@ public sealed class HostConfig
     public string ObsPassword { get; set; } = "";
     /// <summary>기능별 허용 (없으면 기본값 = 켬)</summary>
     public Dictionary<string, bool> Features { get; set; } = new();
+    /// <summary>설치하지 않고 쓰는 Now 앱의 위치 (켜져 있을 때 본 곳 · NowApps.cs)</summary>
+    public Dictionary<string, string> NowAppPaths { get; set; } = new();
     /// <summary>화면 스트리밍 인코더 설정 (ReNow 와 같은 선택지)</summary>
     public StreamOptions Stream { get; set; } = new();
     /// <summary>성능 프리셋 (고효율 · 효율 · 균형 · 성능 · 고성능 · 최고 · 사용자 지정)</summary>

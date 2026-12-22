@@ -16,6 +16,7 @@ public static class Features
         new("mixer",    "볼륨·믹서",          "전체·앱별 볼륨, 출력 장치 바꾸기", new[] { "/api/mixer", "/api/volume:POST" }),
         new("media",    "미디어 조작",        "재생·일시정지·다음 곡, 지금 재생 중 정보", new[] { "/api/media" }),
         new("deck",     "덱 버튼 실행",       "덱 버튼·단축키·앱 실행 동작", new[] { "/api/deck/run", "/api/action" }),
+        new("now",      "Now 앱 조작",        "이 PC 의 Now 앱 열기 · 정해 둔 동작 실행", new[] { "/api/now/run" }),
         new("files",    "파일 주고받기",      "폰/태블릿 ↔ PC 파일 보내기·받기", new[] { "/api/files" }),
         new("clipboard","클립보드",           "복사한 글·사진 주고받기", new[] { "/api/clipboard" }),
         new("display",  "해상도·가상 모니터", "PC 모니터 해상도 바꾸기, 가상 모니터 추가·끄기", new[] { "/api/vdisplay", "/api/display" }),

@@ -479,6 +479,7 @@ public sealed class DeckEditor : ThemedForm
             "volume" => a["level"] != null ? "볼륨 " + a["level"] : a["mute"] != null ? "음소거 전환" : "볼륨 " + ((int?)a["delta"] > 0 ? "+" : "") + a["delta"],
             "power" => "전원 " + a["action"],
             "replay" => "리플레이 " + a["op"],
+            "now" => Trunc(NowApps.Summary(a)),
             "macro" => $"매크로 {(a["steps"] as JsonArray)?.Count ?? 0}단계",
             "command" => "명령: " + Trunc((string)a["cmd"]),
             "page" => "페이지 이동",
@@ -667,7 +668,7 @@ static class ActionDialog
     {
         ("hotkey","단축키"),("text","글자 입력"),("key","키 하나 (누르기/떼기)"),("launch","프로그램 실행"),("launch_multi","여러 프로그램 한꺼번에 실행"),("url","웹 주소 열기"),("http","웹 요청 (웹훅 · HTTP API)"),("window","창 제어 (앞으로 · 최소화 · 모니터 옮기기)"),("media","미디어"),
         ("volume","볼륨"),("app_volume","앱 볼륨"),("audio_device","출력 장치 바꾸기"),("mic","마이크 켜기/끄기"),("sound","소리 재생 (사운드보드)"),("sound_stop","소리 모두 멈춤"),
-        ("obs","OBS"),("power","전원"),("replay","리플레이 (ReNow)"),("renow_mixer","ReNow 녹음 믹서"),("macro","매크로 (여러 단계)"),("clipboard_text","클립보드에 글자 넣기"),("open_folder","받은 파일 폴더 열기"),("command","명령 실행"),("page","페이지 이동 (폰/태블릿)")
+        ("obs","OBS"),("power","전원"),("now","Now 앱"),("replay","리플레이 (ReNow)"),("renow_mixer","ReNow 녹음 믹서"),("macro","매크로 (여러 단계)"),("clipboard_text","클립보드에 글자 넣기"),("open_folder","받은 파일 폴더 열기"),("command","명령 실행"),("page","페이지 이동 (폰/태블릿)")
     };
 
     static readonly Dictionary<string, (string key, string label, string hint)[]> Fields = new()
@@ -718,6 +719,7 @@ static class ActionDialog
 
         var boxes = new Dictionary<string, TextBox>();
         TextBox steps = null, appList = null;
+        (string app, NowApps.Op op) nowPick = default;
         void Build()
         {
             body.Controls.Clear(); boxes.Clear(); steps = null; appList = null;
@@ -749,6 +751,7 @@ static class ActionDialog
                 body.Controls.Add(steps);
                 return;
             }
+            if (t == "now") { NowPanel(); return; }
             if (t == "launch") LaunchModeRow(false);
             foreach (var (key, label, hint) in Fields.GetValueOrDefault(t, Array.Empty<(string, string, string)>()))
             {
@@ -759,6 +762,45 @@ static class ActionDialog
             }
             if (t == "launch") { DirectPanel(false); ApplyLaunchMode(); }
             if (t == "command") body.Controls.Add(new Label { Text = "주의: 아무 명령이나 실행됩니다. DeckNow 창의 '명령 실행 허용'이 켜져 있어야 합니다.", AutoSize = true, ForeColor = Color.Orange, MaximumSize = new Size(470, 0) });
+        }
+
+        // ── Now 앱: 앱 고르기 → 동작 고르기 → 동작에 필요한 칸 ──
+        void NowPanel()
+        {
+            var apps = NowApps.Scan().OrderBy(x => x.found == null).ToList();
+            bool mine = cur != null && (string)cur["type"] == "now";
+            Label Cap(string s) => new() { Text = s, AutoSize = true, ForeColor = T.Cur.SubText, MaximumSize = new Size(470, 0), Margin = new Padding(0, 6, 0, 2) };
+            var appBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 470, BackColor = Card, ForeColor = Fg };
+            var opBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 470, BackColor = Card, ForeColor = Fg };
+            foreach (var x in apps) appBox.Items.Add(x.app.Id + " — " + I18n.T(x.app.Desc) + (x.found == null ? "  (" + I18n.T("설치 안 됨") + ")" : ""));
+            var args = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false, Margin = new Padding(0) };
+            body.Controls.Add(Cap("앱")); body.Controls.Add(appBox); body.Controls.Add(Cap("동작")); body.Controls.Add(opBox); body.Controls.Add(args);
+            List<NowApps.Op> ops = new();
+            void PickOp()
+            {
+                args.Controls.Clear(); boxes.Clear();
+                var op = ops[opBox.SelectedIndex]; string id = apps[appBox.SelectedIndex].app.Id;
+                nowPick = (id, op);
+                bool same = mine && (string)cur["app"] == id && ((string)cur["op"] ?? "open") == op.Id;
+                foreach (var p in op.Params ?? Array.Empty<NowApps.Param>())
+                {
+                    args.Controls.Add(Cap(p.Label));
+                    var tb = new TextBox { Width = 470, BackColor = Card, ForeColor = Fg, BorderStyle = BorderStyle.FixedSingle, PlaceholderText = I18n.T(p.Hint), Text = same ? cur[p.Key]?.ToString() ?? "" : "" };
+                    boxes[p.Key] = tb; args.Controls.Add(tb);
+                }
+                if (op.Admin) args.Controls.Add(Cap("관리자 권한이 필요합니다. DeckNow 가 일반 권한이면 누를 때 PC 에 확인 창이 뜹니다."));
+                I18n.Apply(args);
+            }
+            void PickApp()
+            {
+                ops = NowApps.OpsFor(apps[appBox.SelectedIndex].app).ToList();
+                opBox.Items.Clear(); foreach (var o in ops) opBox.Items.Add(I18n.T(o.Label));
+                int i = mine && (string)cur["app"] == apps[appBox.SelectedIndex].app.Id ? ops.FindIndex(o => o.Id == ((string)cur["op"] ?? "open")) : 0;
+                opBox.SelectedIndex = Math.Max(0, i);
+            }
+            opBox.SelectedIndexChanged += (s, e) => PickOp();
+            appBox.SelectedIndexChanged += (s, e) => PickApp();
+            appBox.SelectedIndex = Math.Max(0, mine ? apps.FindIndex(x => x.app.Id == (string)cur["app"]) : 0);
         }
 
         // ── 프로그램 실행: '설치된 프로그램에서 고르기' / '직접 경로 입력' ──
@@ -896,6 +938,17 @@ static class ActionDialog
             {
                 try { a["steps"] = JsonNode.Parse(steps.Text) as JsonArray ?? throw new FormatException("배열이 아닙니다"); }
                 catch (Exception ex) { error = "매크로 JSON 오류: " + ex.Message; return null; }
+                return a;
+            }
+            if (t == "now")
+            {
+                a["app"] = nowPick.app; a["op"] = nowPick.op.Id;
+                foreach (var p in nowPick.op.Params ?? Array.Empty<NowApps.Param>())
+                {
+                    string v = boxes[p.Key].Text.Trim();
+                    if (v.Length > 0) a[p.Key] = v;
+                    else if (!p.Optional) { error = $"'{p.Label}' 칸을 채우세요"; return null; }
+                }
                 return a;
             }
             foreach (var (k, tb) in boxes)

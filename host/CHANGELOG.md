@@ -1,5 +1,23 @@
 # DeckNow 변경 내역
 
+## 1.5.0 (2026-12-22) — Now 앱 연동
+- **모든 Now 앱을 DeckNow 에서**: PC 에 설치된 Now 앱을 자동으로 찾아 열고 바로 조작합니다. ReNow · AlarmNow · PlayNow · ControlNow · ShareNow · RemoteNow · MemNow · GOptiNow · StoraNow · NetNow · MapNow · ZipNow · QSetNow · ServerNow · ClientNow · NoVRC · ClaNotiNow · LauncherNow
+- **폰/태블릿 'Now 앱' 탭**: 10분 뒤 알람, 메모리 정리, 콘솔 홈, 폴더 백업, 파일 보내기 같은 동작을 누르고 결과를 폰에서 봅니다. 이 기기에 깔린 Now 앱도 여기서 엽니다
+- **덱 버튼 동작 'Now 앱'**: PC · 폰 덱 편집기에서 앱과 동작을 고릅니다. 매크로에도 넣을 수 있습니다
+- **'덱에 넣기'**: 설치된 앱 버튼을 한 번에 'Now 앱' 페이지로 만듭니다. 이미 있는 버튼은 그대로 둡니다
+- 앞으로 나올 Now 앱도 PC 에 설치하면 목록에 나오고 바로 열 수 있습니다
+- 정해 둔 동작만 실행하므로 '명령 실행 허용' 을 켤 필요가 없습니다. PC 창 › 기능 · 권한 › 'Now 앱 조작' 에서 끌 수 있습니다
+- 메모리 정리 · 방화벽 규칙은 관리자 권한이 필요해, DeckNow 가 일반 권한이면 PC 에 확인 창이 뜹니다
+
+---
+- **Every Now app from DeckNow**: finds the Now apps installed on your PC, then opens and controls them. ReNow, AlarmNow, PlayNow, ControlNow, ShareNow, RemoteNow, MemNow, GOptiNow, StoraNow, NetNow, MapNow, ZipNow, QSetNow, ServerNow, ClientNow, NoVRC, ClaNotiNow and LauncherNow
+- **'Now apps' tab on the phone/tablet**: set an alarm in 10 minutes, clean memory, open the console home, back up a folder or send a file, and read the result on the phone. Now apps on the device itself open here too
+- **Deck action 'Now apps'**: pick an app and an action in the PC or phone deck editor. Works in macros too
+- **'Add to deck'** builds a 'Now apps' page for the installed apps in one tap and leaves existing buttons alone
+- Future Now apps appear in the list and can be opened as soon as they are installed
+- Only preset actions run, so 'Allow commands' can stay off. Turn it off under Features & permissions › 'Control Now apps'
+- Memory cleanup and firewall rules need administrator rights; if DeckNow runs without them, the PC asks for confirmation
+
 ## 1.4.0 (2026-12-22) — 앱 안에서 업데이트 · ReNow 는 따로 · 깜빡임 고침
 - **업데이트를 DeckNow 안에서 끝냅니다**: 새 업데이트 창에서 달라진 점을 보고 '지금 업데이트' 를 누르면 받기 · 설치 · 다시 열기까지 합니다. 브라우저를 열지 않습니다
 - **ReNow 를 같이 설치하지 않습니다**: 설치 프로그램 · 포터블 · 초기 설정 · 폰 앱에서 ReNow 설치 항목을 뺐습니다. 이미 설치한 ReNow 는 그대로 남고, 클립 · 리플레이 버튼 연동도 그대로입니다
