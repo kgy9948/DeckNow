@@ -50,6 +50,26 @@ public static class WindowControl
         }
     }
 
+    /// <summary>그 앱의 창이 보이면 앞으로 (없으면 false)</summary>
+    public static bool TryFront(string exe)
+    {
+        var h = FindAppWindow(exe);
+        if (h == IntPtr.Zero) return false;
+        Focus(h); return true;
+    }
+
+    /// <summary>Now 앱의 창 동작: front · minimize · close.
+    /// 닫기는 사용자가 X 를 누른 것과 같은 SC_CLOSE — WM_CLOSE 를 바로 보내면 WinForms 앱이 '작업 관리자가 닫음' 으로 보아
+    /// 저장할지 묻지 않거나 알림 영역으로 숨지 않고 끝나 버린다</summary>
+    public static void AppWindow(string exe, string op)
+    {
+        var h = FindAppWindow(exe);
+        if (h == IntPtr.Zero) throw new InvalidOperationException($"'{exe}' 창이 없습니다");
+        if (op == "front") { Focus(h); return; }
+        // 관리자 권한으로 켠 앱의 창은 일반 권한 DeckNow 가 조작할 수 없음
+        if (!PostMessage(h, WM_SYSCOMMAND, (IntPtr)(op == "close" ? SC_CLOSE : SC_MINIMIZE), IntPtr.Zero)) throw new InvalidOperationException($"'{exe}' 이(가) 관리자 권한으로 켜져 있어 조작할 수 없습니다. DeckNow 도 관리자 권한으로 켜세요");
+    }
+
     static string Norm(string s)
     {
         s = (s ?? "").Trim().Trim('"');
@@ -116,7 +136,8 @@ public static class WindowControl
 
     const int SW_MAXIMIZE = 3, SW_MINIMIZE = 6, SW_RESTORE = 9, GW_OWNER = 4, GWL_EXSTYLE = -20;
     const int WS_EX_TOPMOST = 0x8, WS_EX_TOOLWINDOW = 0x80;
-    const uint WM_CLOSE = 0x10, SWP_NOSIZE = 1, SWP_NOMOVE = 2, SWP_NOZORDER = 4, SWP_NOACTIVATE = 0x10, KEYEVENTF_KEYUP = 2;
+    const uint WM_CLOSE = 0x10, WM_SYSCOMMAND = 0x112, SWP_NOSIZE = 1, SWP_NOMOVE = 2, SWP_NOZORDER = 4, SWP_NOACTIVATE = 0x10, KEYEVENTF_KEYUP = 2;
+    const int SC_MINIMIZE = 0xF020, SC_CLOSE = 0xF060;
     const byte VK_MENU = 0x12;
     static readonly IntPtr HWND_TOPMOST = new(-1), HWND_NOTOPMOST = new(-2);
     [StructLayout(LayoutKind.Sequential)] struct RECT { public int L, T, R, B; }
@@ -134,7 +155,7 @@ public static class WindowControl
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
     [DllImport("user32.dll")] static extern bool BringWindowToTop(IntPtr h);
     [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
-    [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
+    [DllImport("user32.dll", SetLastError = true)] static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
     [DllImport("user32.dll")] static extern bool AttachThreadInput(uint a, uint b, bool attach);

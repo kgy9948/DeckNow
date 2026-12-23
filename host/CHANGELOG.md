@@ -1,5 +1,27 @@
 # DeckNow 변경 내역
 
+## 1.7.0 (2026-12-23) — 모든 Now 앱 연동
+- **새로 들어온 앱**: DNCNow · EditNow · StackNow · PinbNow · RhythmNow · ShootNow · HarborNow
+- **DNCNow**: PC 에서 복사해 둔 링크를 버튼 하나로 영상이나 음원으로 받습니다. 링크를 직접 적어 받기 · 파일 변환 · 링크 정보 · 받기 도구 업데이트도 됩니다
+- **EditNow**: 영상 열기 · 잘라서 새 파일로 · 두 영상 잇기 · 말소리를 자막 파일로 · 영상 정보. 결과는 원본 옆에 새 파일로 생기고 원본은 그대로입니다
+- **게임**: 이미 켜져 있으면 '열기' 가 새로 켜지 않고 그 창을 앞으로 가져옵니다. 게임 소리만 끄고 켤 수 있습니다 (RhythmNow 제외)
+- **모든 Now 앱에 창 동작**: 창 앞으로 · 최소화 · 닫기. 닫기는 X 를 누른 것과 같아서 저장할지 묻는 앱은 그대로 묻습니다. 'Now 앱' 화면에서는 켜져 있는 앱에만 나옵니다
+- **앱이 스스로 동작을 알려 줄 수 있음**: Now 앱 폴더에 decknow.json 이 있으면 그 동작이 목록 · 덱 편집기에 나옵니다. DeckNow 를 업데이트하지 않아도 됩니다
+- **폰의 Now 앱**: '이 기기의 Now 앱' 에 StackNow · ServerNow · ClientNow 추가
+- **샤오미 밴드 연결을 폰 앱에 다시 넣음**: 1.0.7 부터 폰 앱에서 빠져 있어 밴드의 DeckNow 가 폰을 거쳐 PC 에 닿지 못하던 문제
+- 설치한 앱이 '설치 안 됨' 으로 나오던 것 고침: 지워진 폴더를 가리키는 옛 설치 기록이 남아 있으면 그쪽만 보던 문제
+
+---
+- **New apps**: DNCNow, EditNow, StackNow, PinbNow, RhythmNow, ShootNow and HarborNow
+- **DNCNow**: one button downloads the link you copied on the PC as video or audio. You can also type a link, convert files, read link details and update the download tools
+- **EditNow**: open a video, cut to a new file, join two videos, turn speech into a subtitle file, and read video details. Results are saved as new files next to the original, which is left alone
+- **Games**: if a game is already running, 'Open' brings its window to the front instead of starting it again. You can mute just the game (except RhythmNow)
+- **Window actions for every Now app**: bring to front, minimize and close. Close works like clicking X, so apps that ask to save still ask. On the 'Now apps' screen they show only for running apps
+- **Apps can describe their own actions**: a decknow.json in a Now app's folder adds its actions to the list and the deck editor, with no DeckNow update needed
+- **Now apps on your phone**: StackNow, ServerNow and ClientNow added to 'Now apps on this device'
+- **Xiaomi band connection is back in the phone app**: it had been missing since 1.0.7, so DeckNow on the band could not reach the PC through the phone
+- Fixed installed apps showing as not installed when an old install record pointed to a deleted folder
+
 ## 1.6.0 (2026-12-22) — 부팅 애니메이션 · Startup animation
 - **앱을 켤 때 짧은 부팅 애니메이션**: 덱 키가 하나씩 솟고 불 켜진 키를 누릅니다. 이어서 로고 자리에서 원이 열리며 바로 앱 화면이 나옵니다 (약 1.5초)
 - **끄기**: 일반 의 부팅 애니메이션 항목. 클릭하거나 키를 누르면 그때만 건너뜁니다. Windows 의 애니메이션 효과를 꺼 두었으면 나오지 않습니다

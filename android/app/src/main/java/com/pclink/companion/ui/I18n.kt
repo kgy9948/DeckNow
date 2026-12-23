@@ -97,6 +97,12 @@ object I18n {
         } catch (_: Exception) {}
     }
 
+    /** 실행 중에 알게 된 글 (PC 의 다른 Now 앱이 알려 준 동작 이름). 앱에 든 표가 먼저 */
+    fun add(ko: String, e: String) {
+        if (en) load()
+        synchronized(cache) { if (!exact.containsKey(ko)) { exact[ko] = e; cache.remove(ko) } }
+    }
+
     /** 화면에 보일 글자. 한국어 설정이거나 한글이 없으면 그대로 */
     fun t(s: String): String {
         if (!en || s.isEmpty() || !hangul.containsMatchIn(s)) return s

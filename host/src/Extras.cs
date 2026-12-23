@@ -28,6 +28,9 @@ public static class Extras
     /// <summary>태블릿이 마지막으로 넣은 값 (되돌려 보내지 않기 위해)</summary>
     static uint _ownSeq;
 
+    /// <summary>PC 클립보드의 글 (없으면 빈 문자열)</summary>
+    public static string ClipboardText() => Sta(() => Clipboard.ContainsText() ? Clipboard.GetText() : "");
+
     public static object ClipboardGet() => Sta<object>(() =>
     {
         uint seq = GetClipboardSequenceNumber();

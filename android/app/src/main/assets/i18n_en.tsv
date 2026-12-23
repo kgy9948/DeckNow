@@ -3371,3 +3371,44 @@ PC에서 'Now 앱 조작' 기능이 꺼져 있습니다 (DeckNow 창 → 기능 
 파일이 없습니다: {0}	File not found: {0}
 여러 프로그램	Multiple programs
 앱을 켤 때 부팅 애니메이션 보기	Play the startup animation when the app opens
+창 앞으로	Bring to front
+창 최소화	Minimize window
+음소거 켜기/끄기	Mute on/off
+Now 앱 찾기 · 중복 검사	Find Now apps and duplicates
+영상 · 음원 받기와 변환	Download and convert video and audio
+복사한 링크를 영상으로 받기	Download copied link as video
+복사한 링크를 음원으로 받기	Download copied link as audio
+링크 받기	Download link
+영상 받기	Download video
+음원 받기	Download audio
+화질 (선택)	Quality (optional)
+저장 폴더 (선택)	Save folder (optional)
+형식 (선택)	Format (optional)
+파일 변환	Convert file
+바꿀 형식	Convert to
+링크 정보 보기	Link details
+받기 도구 업데이트	Update download tools
+영상 편집기	Video editor
+영상 · 프로젝트 열기	Open video or project
+영상 · 프로젝트 파일	Video or project file
+잘라서 새 파일로	Cut to a new file
+영상 파일	Video file
+시작 (분:초)	Start (m:ss)
+끝 (분:초)	End (m:ss)
+두 영상 잇기	Join two videos
+앞 영상	First video
+뒤 영상	Second video
+말소리를 자막 파일로	Speech to subtitle file
+영상 정보 보기	Video details
+낙하 블록 퍼즐	Falling-block puzzle
+밤 장터 핀볼	Night-market pinball
+리듬 게임	Rhythm game
+1인칭 슈팅 게임	First-person shooter
+등대로 배를 인도하는 게임	Guide ships home with a lighthouse
+PC 에 복사해 둔 링크가 없습니다. 링크를 복사한 뒤 다시 누르세요	No link is copied on the PC. Copy a link, then try again
+{0} 이(가) 켜져 있지 않습니다	{0} is not running
+'{0}' 이(가) 관리자 권한으로 켜져 있어 조작할 수 없습니다. DeckNow 도 관리자 권한으로 켜세요	'{0}' is running as administrator and cannot be controlled. Run DeckNow as administrator too
+쓸 수 없는 형식입니다: {0}	Unsupported format: {0}
+앱 창 닫기	Close app window
+앱 소리 꺼짐	App muted
+앱 소리 켜짐	App unmuted

@@ -45,7 +45,7 @@ PC에는 트레이에 상주하는 **DeckNow.exe**를, 태블릿 · 폰에는 **
 | 🖥️ **미니 모니터 · 가상 모니터** | NVENC / AMF / QSV 하드웨어 인코딩 화면 보기, Virtual Display Driver로 진짜 두 번째 모니터처럼 |
 | 📁 **파일 · 클립보드** | PC ↔ 태블릿 파일 보내기, 클립보드 주고받기 |
 | 🎬 **ReNow 연동** | 리플레이 저장 · 클립 재생 · 녹음 믹서 (따로 설치한 [ReNow](https://github.com/kgy9948/ReNow) 와 자동 연결) |
-| 🧩 **Now 앱 연동** | PC 에 설치된 Now 앱(AlarmNow · PlayNow · MemNow · ShareNow · MapNow 등 18개)을 자동으로 찾아 열고, 알람 · 메모리 정리 · 콘솔 홈 · 파일 보내기 같은 동작을 'Now 앱' 탭과 덱 버튼으로 실행 |
+| 🧩 **Now 앱 연동** | PC 에 설치된 모든 Now 앱을 자동으로 찾아 열고, 알람 · 메모리 정리 · 복사한 링크 받기 · 영상 자르기 · 파일 보내기 같은 동작을 'Now 앱' 탭과 덱 버튼으로 실행. 창 앞으로 · 최소화 · 닫기는 모든 앱에서 |
 | 🪟 **서브 모니터 모드** | 보조 모니터에 덱 · PC 상태 · 미디어 · 시계(5가지) · 알림 · ReNow. 누르면 포커스를 뺏지 않아 단축키가 게임으로 그대로 감. 번인 방지 · 화면 보호기 · 세로 모니터 · 게임 중 절약 |
 | 🎨 **테마 12종** | 심플 · Windows 11 · 10 · 7 · XP · macOS · Ubuntu 풍, 밝게/어둡게. 글꼴 · 글자 크기(80–150%) |
 | 🌐 **연결** | 같은 Wi-Fi에서 자동 검색 + PIN 페어링 (폰이 연결하려고 하면 PC 에 PIN 과 함께 알림), Tailscale · ZeroTier 같은 VPN 주소로 자동 전환, Wake-on-LAN으로 PC 깨우기 |
@@ -181,6 +181,24 @@ cd android
 > 게임 스트리밍 탭은 PC의 Sunshine / Apollo 상태를 보여 주고 GNow · Moonlight · Artemis를 엽니다. GNow(Artemis/Moonlight 포크, GPLv3)는 이 저장소와 릴리스에 들어 있지 않습니다.
 
 ---
+
+### Now 앱이 DeckNow 에 동작 알려 주기 (`decknow.json`)
+
+Now 앱의 실행 파일 옆에 `decknow.json` 을 두면 DeckNow 를 고치지 않아도 그 앱의 동작이 'Now 앱' 화면과 덱 편집기에 나옵니다. 그 앱의 명령줄(`앱.com`, 없으면 `앱.exe`)만 실행합니다.
+
+```json
+{
+  "desc": "문서 편집기", "desc_en": "Document editor", "color": "#2F6FDE", "icon": "document",
+  "ops": [
+    { "id": "pdf", "label": "PDF 로 저장", "label_en": "Save as PDF", "icon": "save",
+      "params": [ { "key": "file", "label": "문서", "label_en": "Document", "hint": "D:\\문서\\a.docx" } ],
+      "args": ["pdf", "{file}", "{file:.pdf}"] }
+  ]
+}
+```
+
+- `args`: `{칸}` 은 적은 값, `{칸:.pdf}` 는 그 파일 옆의 새 `.pdf` (있는 파일은 덮지 않음), `{칸:.{형식칸}}` 은 형식을 다른 칸에서. `["--to", "{to}"]` 처럼 묶으면 칸이 비었을 때 통째로 뺍니다
+- 동작 옵션 (모두 `true`/`false`): `show` 결과 글 보기 · `confirm` 한 번 더 묻기 · `admin` 관리자 권한 · `tray` 앱이 꺼져 있으면 알림 영역으로 켜기 · `gui` 창을 여는 명령 (끝나기를 기다리지 않음). 칸에는 `optional`
 
 ## 🌍 English
 

@@ -35,7 +35,12 @@ object NowCatalog {
     suspend fun refresh() {
         val id = PcClient.host?.id
         if (id != hostId) { apps = null; hostId = id }
-        try { apps = PcClient.getJson("/api/now").optJSONArray("apps")?.objects() ?: emptyList(); error = null }
+        try {
+            val list = PcClient.getJson("/api/now").optJSONArray("apps")?.objects() ?: emptyList()
+            // 앱이 스스로 알려 준 동작(decknow.json)의 영어
+            list.forEach { a -> a.optJSONObject("en")?.let { m -> m.keys().forEach { k -> I18n.add(k, m.optString(k)) } } }
+            apps = list; error = null
+        }
         catch (e: Exception) { error = e.message ?: "실패" }
     }
     fun ops(app: JSONObject?): List<JSONObject> = app?.optJSONArray("ops")?.objects() ?: emptyList()
@@ -45,7 +50,7 @@ object NowCatalog {
 }
 
 /** 이 기기에 설치하는 Now 앱: 이름 · 패키지(앞에서부터 찾음) · 사이트. 패키지는 AndroidManifest 의 queries 에도 있어야 보인다 */
-private data class LocalNow(val name: String, val desc: String, val color: String, val packages: List<String>)
+private data class LocalNow(val name: String, val desc: String, val color: String, val packages: List<String>, val site: String = name)
 private val LocalApps = listOf(
     LocalNow("RealCam", "전문가용 카메라", "#F2601A", listOf("dev.procam")),
     LocalNow("PlayNow", "PC 게임 스트리밍", "#E84A9A", listOf("com.namulabs.playnow", "com.namulabs.playnow.compact", "com.namulabs.playnow.alltimes", "com.namulabs.playnow.root")),
@@ -55,6 +60,9 @@ private val LocalApps = listOf(
     LocalNow("ClaNotiNow", "Claude Code 알림", "#2FA866", listOf("com.namulabs.clanotinow")),
     LocalNow("TaskNow", "작업 · 배터리 관리", "#0FB5D0", listOf("com.namulabs.tasknow")),
     LocalNow("ZipNow", "압축 · 풀기", "#EA4577", listOf("com.namulabs.zipnow")),
+    LocalNow("StackNow", "낙하 블록 퍼즐", "#C27A2C", listOf("com.namulabs.stacknow")),
+    LocalNow("ServerNow", "파일 서버", "#4D5F94", listOf("com.namulabs.servernow")),
+    LocalNow("ClientNow", "파일 전송 (SFTP · FTP · WebDAV)", "#1F95E8", listOf("com.namulabs.clientnow"), "ServerNow"),
     LocalNow("LauncherNow", "Now 앱 설치 · 업데이트", "#7A66F2", listOf("com.namulabs.launchernow")),
 )
 
@@ -112,7 +120,8 @@ fun NowAppsScreen() {
                     listOfNotNull(app.str("version"), if (app.optBoolean("running")) "실행 중" else null))
                 Spacer(Modifier.height(10.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    NowCatalog.ops(app).forEach { op ->
+                    // 창 동작(live)은 앱이 켜져 있을 때만 보여 줌. 덱 편집기에서는 늘 고를 수 있음
+                    NowCatalog.ops(app).filter { !it.optBoolean("live") || app.optBoolean("running") }.forEach { op ->
                         val working = busy == id + "/" + op.optString("id")
                         AssistChip(onClick = { tap(app, op) }, enabled = busy == null, label = { Text(op.optString("label")) }, leadingIcon = {
                             if (working) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
@@ -137,7 +146,7 @@ fun NowAppsScreen() {
                 found.forEach { (a, pkg) ->
                     AssistChip(onClick = {
                         val i = pkg?.let { ctx.packageManager.getLaunchIntentForPackage(it) }
-                        if (i != null) ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) else site("https://kgy9948.github.io/${a.name}/")
+                        if (i != null) ctx.startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) else site("https://kgy9948.github.io/${a.site}/")
                     }, label = { Text(a.name) }, leadingIcon = {
                         if (pkg != null) Box(Modifier.size(12.dp).background(parseColor(a.color), RoundedCornerShape(4.dp))) else Icon(Icons.Filled.Download, null, Modifier.size(16.dp), tint = TextSub)
                     })

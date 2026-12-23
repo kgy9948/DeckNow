@@ -87,6 +87,13 @@ public static class I18n
         }
     }
 
+    /// <summary>실행 중에 알게 된 글 (다른 Now 앱의 decknow.json). 앱에 든 표가 먼저</summary>
+    public static void Add(string ko, string en)
+    {
+        if (En) Load();
+        lock (Lock) if (Exact.TryAdd(ko, en)) Cache.Remove(ko);
+    }
+
     static string Unesc(string s)
     {
         if (s.IndexOf('\\') < 0) return s;

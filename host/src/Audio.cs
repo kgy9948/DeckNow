@@ -217,6 +217,19 @@ public static class Audio
         }
     }
 
+    /// <summary>앱 음소거를 뒤집고 지금 상태를 돌려줌 (소리를 내는 앱이 아니면 오류)</summary>
+    public static bool ToggleApp(string id)
+    {
+        lock (_lock)
+        {
+            id = id.ToLowerInvariant();
+            var s = Cur().Sess.FirstOrDefault(x => x.key == id) ?? Cur(true).Sess.FirstOrDefault(x => x.key == id);
+            bool mute = s == null || !s.s.SimpleAudioVolume.Mute;
+            SetApp(id, null, null, mute);
+            return mute;
+        }
+    }
+
     public static void SetMic(string id, int? volume, bool? mute)
     {
         lock (_lock)

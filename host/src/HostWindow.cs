@@ -848,7 +848,7 @@ public sealed partial class HostWindow : ThemedForm
             var c = Card(f, app.Id, I18n.T(app.Desc) + (found.Version != null ? "  ·  " + found.Version : "") + (found.Running ? "  ·  " + I18n.T("실행 중") : ""));
             var state = Sub(""); state.Margin = new Padding(0, T.Dpi(4), 0, 0);
             var row = new List<TButton>();
-            foreach (var op in NowApps.OpsFor(app).Where(o => o.Params == null))
+            foreach (var op in NowApps.OpsFor(app).Where(o => o.Params == null && (o.Win == null || found.Running)))
             {
                 var b = new TButton(op.Label, op.Id == "open" ? BtnKind.Primary : BtnKind.Normal);
                 b.Click += async (s, e) =>

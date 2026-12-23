@@ -38,6 +38,9 @@
         <package android:name="com.namulabs.tasknow" />
         <package android:name="com.namulabs.zipnow" />
         <package android:name="com.namulabs.launchernow" />
+        <package android:name="com.namulabs.stacknow" />
+        <package android:name="com.namulabs.servernow" />
+        <package android:name="com.namulabs.clientnow" />
         <!-- 밴드 다리: Mi Fitness 대신 Notify for Xiaomi 를 쓰는 폰 (BandBridgeImpl.bindNotify) -->
         <package android:name="com.mc.xiaomi1" />
         <package android:name="com.mc.xiaomi1.huawei" />
