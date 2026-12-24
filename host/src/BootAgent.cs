@@ -17,7 +17,7 @@ namespace PcLink;
 /// </summary>
 public static class BootAgent
 {
-    public const string TaskName = "DeckNow Boot";
+    public const string TaskName = "DeckNow Boot";   // 옛 이름 그대로 (이미 등록된 SYSTEM 작업 · 관리자 전용 폴더)
     /// <summary>--config-dir : 에이전트가 쓰는 사용자 설정 폴더 (비면 보통대로 %APPDATA%\PCLink)</summary>
     public static string ConfigDirOverride;
     /// <summary>이 프로세스가 잠금 화면용 에이전트인가</summary>
@@ -122,7 +122,7 @@ public static class BootAgent
         {
             if (!File.Exists(PidFile(dir)) || !int.TryParse(File.ReadAllText(PidFile(dir)).Trim(), out int pid)) return;
             Process p; try { p = Process.GetProcessById(pid); } catch { File.Delete(PidFile(dir)); return; }
-            if (!string.Equals(p.ProcessName, "DeckNow", StringComparison.OrdinalIgnoreCase)) { File.Delete(PidFile(dir)); return; }
+            if (p.ProcessName.ToLowerInvariant() is not ("decknow" or "tapdeck")) { File.Delete(PidFile(dir)); return; }
             File.WriteAllText(StopFile(dir), "stop");
             p.WaitForExit(6000);
             Log.Write("잠금 화면 에이전트에서 이어받음");

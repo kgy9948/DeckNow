@@ -39,7 +39,7 @@ public static class Obs
             if (auth != null)
             {
                 string pw = Program.Cfg.ObsPassword ?? "";
-                if (pw.Length == 0) { LastError = "OBS 에 비밀번호가 걸려 있습니다. DeckNow 호스트 설정에 OBS 비밀번호를 넣으세요."; ws.Dispose(); throw new InvalidOperationException(LastError); }
+                if (pw.Length == 0) { LastError = "OBS 에 비밀번호가 걸려 있습니다. TapDeck 호스트 설정에 OBS 비밀번호를 넣으세요."; ws.Dispose(); throw new InvalidOperationException(LastError); }
                 string secret = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(pw + (string)auth["salt"])));
                 ident["authentication"] = Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(secret + (string)auth["challenge"])));
             }

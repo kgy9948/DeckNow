@@ -80,7 +80,7 @@ val DeckColors = listOf(
 
 val ActionTypes = linkedMapOf(
     "hotkey" to "단축키", "text" to "글자 입력", "key" to "키 하나", "launch" to "프로그램 실행", "launch_multi" to "여러 프로그램", "url" to "웹 주소", "http" to "웹 요청", "window" to "창 제어", "media" to "미디어",
-    "volume" to "볼륨", "power" to "전원", "now" to "Now 앱", "replay" to "ReNow 리플레이", "renow_mixer" to "ReNow 믹서", "macro" to "매크로", "command" to "명령 실행", "page" to "페이지 이동"
+    "volume" to "볼륨", "power" to "전원", "now" to "Now 앱", "replay" to "Rewynd 리플레이", "renow_mixer" to "Rewynd 믹서", "macro" to "매크로", "command" to "명령 실행", "page" to "페이지 이동"
 )
 
 /** 버튼 위에 크게 보여 줄 실시간 값 (LiveStats) */
@@ -90,7 +90,7 @@ val LiveKinds = linkedMapOf("" to "없음", "clock" to "시계", "date" to "날�
 val ButtonKinds = linkedMapOf("button" to "버튼", "toggle" to "켜기/끄기", "dial" to "회전 다이얼", "slider" to "슬라이더", "folder" to "폴더", "empty" to "빈 칸")
 
 /** 슬라이더가 조절하는 것 */
-val SliderTargets = linkedMapOf("volume" to "PC 볼륨", "app" to "앱 볼륨", "mic" to "마이크 볼륨", "renow" to "ReNow 녹음 믹서", "steps" to "단계 (끈 만큼 동작 반복)")
+val SliderTargets = linkedMapOf("volume" to "PC 볼륨", "app" to "앱 볼륨", "mic" to "마이크 볼륨", "renow" to "Rewynd 녹음 믹서", "steps" to "단계 (끈 만큼 동작 반복)")
 
 fun JSONObject.kind() = optString("kind").ifBlank { "button" }
 fun JSONObject.str(k: String): String? = if (has(k) && !isNull(k)) optString(k).takeIf { it.isNotEmpty() } else null
@@ -221,7 +221,7 @@ fun actionSummary(a: JSONObject?): String {
         "replay" -> "리플레이 ${a.optString("op")}"
         "macro" -> "매크로 ${a.optJSONArray("steps")?.length() ?: 0}단계"
         "command" -> "명령: ${a.optString("cmd").take(20)}"
-        "renow_mixer" -> "ReNow ${a.optString("channel")} " + if (a.has("level")) "${a.optInt("level")}%" else if (a.has("delta")) "${a.optInt("delta")}" else "음소거 전환"
+        "renow_mixer" -> "Rewynd ${a.optString("channel")} " + if (a.has("level")) "${a.optInt("level")}%" else if (a.has("delta")) "${a.optInt("delta")}" else "음소거 전환"
         "now" -> "${a.optString("app")} · ${NowCatalog.opLabel(a.optString("app"), a.optString("op").ifEmpty { "open" })}"
         "page" -> "페이지 이동"
         else -> a.optString("type")

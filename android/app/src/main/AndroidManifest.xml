@@ -6,7 +6,7 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.VIBRATE" />
-    <!-- 실험실 'Claude Code 알림 (ClaNotiNow)' -->
+    <!-- 실험실 'Claude Code 알림 (PingMen)' -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- 업데이트: 받은 APK 로 Android 설치 화면 열기 (사용자가 '업데이트' 를 눌러야 설치됨) -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
@@ -50,7 +50,7 @@
     </queries>
 
     <application
-        android:label="DeckNow"
+        android:label="TapDeck"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:theme="@style/Theme.PcLink"
@@ -75,7 +75,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- 다른 앱의 '공유 → DeckNow': 파일을 PC 로 보낸다 -->
+            <!-- 다른 앱의 '공유 → TapDeck': 파일을 PC 로 보낸다 -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -87,12 +87,13 @@
                 <data android:mimeType="*/*" />
             </intent-filter>
         </activity>
-        <!-- 시계 DeckNow 의 '폰 경유' 요청 → 이 기기에 페어링된 PC 로 대신 보냄 -->
+        <!-- 시계 TapDeck 의 '폰 경유' 요청 → 이 기기에 페어링된 PC 로 대신 보냄 -->
         <service android:name=".watch.WatchRelayService" android:exported="true">
             <intent-filter>
                 <action android:name="com.google.android.gms.wearable.REQUEST_RECEIVED" />
                 <data android:scheme="wear" android:host="*" android:path="/decknow/http" />
             </intent-filter>
         </service>
+        <receiver android:name=".UpdatedReceiver" android:exported="false"><intent-filter><action android:name="android.intent.action.MY_PACKAGE_REPLACED" /></intent-filter></receiver>
     </application>
 </manifest>

@@ -69,7 +69,7 @@ object WatchRelay {
         val method = req.optString("m", "GET"); val path = req.optString("p"); val body = if (req.has("b")) req.optString("b") else null
         if (!allowed(method, path, body)) return reply(403, JSONObject().put("error", "시계에서 쓸 수 없는 기능: $path").toString())
         synchronized(this) { if (!inited || PcClient.host == null) { PcClient.init(ctx); inited = true } }
-        if (PcClient.host == null) return reply(0, "폰/태블릿의 DeckNow 앱에서 먼저 PC 를 페어링하세요 (Pair a PC in the DeckNow phone app first)", "nopc")
+        if (PcClient.host == null) return reply(0, "폰/태블릿의 TapDeck 앱에서 먼저 PC 를 페어링하세요 (Pair a PC in the TapDeck phone app first)", "nopc")
         return try {
             val text = if (method == "GET") PcClient.get(path) else PcClient.post(path, body?.takeIf { it.isNotBlank() }?.let { JSONObject(it) }).toString()
             reply(200, if (path.substringBefore('?') == "/api/deck") slimDeck(text) else text)

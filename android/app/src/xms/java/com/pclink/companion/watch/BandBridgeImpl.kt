@@ -126,7 +126,7 @@ object BandBridgeImpl {
             .addOnSuccessListener {
                 synchronized(listening) { listening += nodeId }
                 set("listening: $name")
-                if (!toasted) { toasted = true; main.post { Toast.makeText(app, "DeckNow ↔ $name", Toast.LENGTH_SHORT).show() } }
+                if (!toasted) { toasted = true; main.post { Toast.makeText(app, "TapDeck ↔ $name", Toast.LENGTH_SHORT).show() } }
             }
             .addOnFailureListener { set("listen failed: ${it.message}"); retry(20_000) }
     }

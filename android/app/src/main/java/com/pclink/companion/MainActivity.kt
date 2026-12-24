@@ -66,7 +66,7 @@ enum class Tab(val label: String, val icon: ImageVector) {
     Gamepad("게임패드", Icons.Filled.SportsEsports),
     Stats("PC 상태", Icons.Filled.Speed),
     Now("Now 앱", Icons.Filled.Apps),
-    Clips("ReNow", Icons.Filled.VideoLibrary),
+    Clips("Rewynd", Icons.Filled.VideoLibrary),
     Files("파일", Icons.Filled.SwapHoriz),
     Connect("연결", Icons.Filled.Link),
     Settings("설정", Icons.Filled.Settings)
@@ -161,7 +161,7 @@ class MainActivity : ComponentActivity() {
     private var swallow = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
+        super.onCreate(savedInstanceState); AfterUpdate.korean = { com.pclink.companion.ui.I18n.t("열기") == "열기" }; AfterUpdate.seen(this)
         // 튕기면 마지막 탭을 잊는다 → 다시 켜도 같은 화면에서 또 튕기지 않음
         val prev = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { th, e -> try { UiPrefs.forgetTabNow() } catch (_: Throwable) {}; prev?.uncaughtException(th, e) }
@@ -252,7 +252,7 @@ fun App(startTab: Tab?, activity: ComponentActivity) {
     // 성능 탭 대시보드도 같은 전체 화면
     val deckBig = (DeckSource.expanded && tab == Tab.Deck) || (com.pclink.companion.ui.DashState.on && tab == Tab.Stats)
     LaunchedEffect(tab) { UiPrefs.saveTab(tab) }
-    // 다른 앱에서 '공유 → DeckNow' 로 들어오면 파일 탭으로
+    // 다른 앱에서 '공유 → TapDeck' 로 들어오면 파일 탭으로
     LaunchedEffect(FileShare.openTab) {
         FileShare.openTab?.let { n -> FileShare.openTab = null; Tab.entries.firstOrNull { it.name.equals(n, true) }?.let { if (PcClient.host != null || it == Tab.Settings || it == Tab.Wol) tab = it } }
     }

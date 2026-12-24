@@ -18,9 +18,9 @@ namespace PcLink
     /// </summary>
     public static class UpdateCheck
     {
-        public const string Repo = "kgy9948/DeckNow";
+        public const string Repo = "kgy9948/TapDeck";
         public const string RepoUrl = "https://github.com/" + Repo;
-        public const string App = "DeckNow";
+        public const string App = "TapDeck";
 
         public sealed class Release
         {

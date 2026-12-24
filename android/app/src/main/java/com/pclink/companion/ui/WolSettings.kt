@@ -106,7 +106,7 @@ fun WolSection() {
         } else if (offline) {
             Text("${h.name}: 응답이 없습니다. 꺼져 있거나 절전 중이면 아래에서 깨우세요.", color = Warn, fontSize = 13.sp)
         } else if (loaded) {
-            Text("PC 의 DeckNow 가 예전 버전이라 준비 상태를 볼 수 없습니다. PC 의 DeckNow 를 업데이트하세요. (깨우기는 저장된 MAC 으로 됩니다)", color = TextSub, fontSize = 13.sp)
+            Text("PC 의 TapDeck 이 예전 버전이라 준비 상태를 볼 수 없습니다. PC 의 TapDeck 을 업데이트하세요. (깨우기는 저장된 MAC 으로 됩니다)", color = TextSub, fontSize = 13.sp)
         } else {
             Text("PC 상태 확인 중…", color = TextSub, fontSize = 13.sp)
         }

@@ -52,18 +52,18 @@ object NowCatalog {
 /** 이 기기에 설치하는 Now 앱: 이름 · 패키지(앞에서부터 찾음) · 사이트. 패키지는 AndroidManifest 의 queries 에도 있어야 보인다 */
 private data class LocalNow(val name: String, val desc: String, val color: String, val packages: List<String>, val site: String = name)
 private val LocalApps = listOf(
-    LocalNow("RealCam", "전문가용 카메라", "#F2601A", listOf("dev.procam")),
-    LocalNow("PlayNow", "PC 게임 스트리밍", "#E84A9A", listOf("com.namulabs.playnow", "com.namulabs.playnow.compact", "com.namulabs.playnow.alltimes", "com.namulabs.playnow.root")),
-    LocalNow("ShareNow", "기기끼리 파일 보내기", "#2F7FEA", listOf("com.namulabs.sharenow")),
-    LocalNow("RemoteNow", "원격 데스크톱", "#2E8BFF", listOf("com.namu.remotenow")),
-    LocalNow("AlarmNow", "알람 · 타이머", "#F2A505", listOf("com.namulabs.alarmnow")),
-    LocalNow("ClaNotiNow", "Claude Code 알림", "#2FA866", listOf("com.namulabs.clanotinow")),
-    LocalNow("TaskNow", "작업 · 배터리 관리", "#0FB5D0", listOf("com.namulabs.tasknow")),
-    LocalNow("ZipNow", "압축 · 풀기", "#EA4577", listOf("com.namulabs.zipnow")),
-    LocalNow("StackNow", "낙하 블록 퍼즐", "#C27A2C", listOf("com.namulabs.stacknow")),
+    LocalNow("RawEye", "전문가용 카메라", "#CF2B4E", listOf("dev.procam")),
+    LocalNow("CouchOn", "PC 게임 스트리밍", "#B62779", listOf("com.namulabs.playnow", "com.namulabs.playnow.compact", "com.namulabs.playnow.alltimes", "com.namulabs.playnow.root")),
+    LocalNow("PassOver", "기기끼리 파일 보내기", "#3647C9", listOf("com.namulabs.sharenow")),
+    LocalNow("FarHand", "원격 데스크톱", "#6B3FD4", listOf("com.namu.remotenow")),
+    LocalNow("WakeMesh", "알람 · 타이머", "#8A35BF", listOf("com.namulabs.alarmnow")),
+    LocalNow("PingMen", "Claude Code 알림", "#2C7A2E", listOf("com.namulabs.clanotinow")),
+    LocalNow("TapCare", "작업 · 배터리 관리", "#6B3FD4", listOf("com.namulabs.tasknow")),
+    LocalNow("PackRat", "압축 · 풀기", "#1F5BD8", listOf("com.namulabs.zipnow")),
+    LocalNow("JustStack", "낙하 블록 퍼즐", "#C74B0A", listOf("com.namulabs.stacknow")),
     LocalNow("ServerNow", "파일 서버", "#4D5F94", listOf("com.namulabs.servernow")),
     LocalNow("ClientNow", "파일 전송 (SFTP · FTP · WebDAV)", "#1F95E8", listOf("com.namulabs.clientnow"), "ServerNow"),
-    LocalNow("LauncherNow", "Now 앱 설치 · 업데이트", "#7A66F2", listOf("com.namulabs.launchernow")),
+    LocalNow("NowDock", "Now 앱 설치 · 업데이트", "#147A52", listOf("com.namulabs.launchernow")),
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -112,7 +112,7 @@ fun NowAppsScreen() {
             IconButton(onClick = { scope.launch { NowCatalog.refresh() } }) { Icon(Icons.Filled.Refresh, "새로고침") }
         }
         val apps = NowCatalog.apps
-        if (apps == null) SectionCard { Text(if (NowCatalog.error != null) "목록을 불러오지 못했습니다 (PC 의 DeckNow 1.5.0 이상 필요): ${NowCatalog.error}" else "PC 의 Now 앱을 찾는 중…", color = TextSub) }
+        if (apps == null) SectionCard { Text(if (NowCatalog.error != null) "목록을 불러오지 못했습니다 (PC 의 TapDeck 1.5.0 이상 필요): ${NowCatalog.error}" else "PC 의 Now 앱을 찾는 중…", color = TextSub) }
         apps?.filter { it.optBoolean("installed") }?.forEach { app ->
             val id = app.optString("id")
             SectionCard {
@@ -207,7 +207,7 @@ private fun NowFields(ps: List<JSONObject>, values: MutableMap<String, String>) 
 fun NowActionFields(st: ActionState) {
     LaunchedEffect(Unit) { NowCatalog.refresh() }
     val apps = NowCatalog.apps
-    if (apps == null) { Text(if (NowCatalog.error != null) "PC 의 Now 앱 목록을 못 불러왔습니다 (PC 의 DeckNow 1.5.0 이상 필요)" else "PC 의 Now 앱을 찾는 중…", color = TextSub, fontSize = 12.sp); return }
+    if (apps == null) { Text(if (NowCatalog.error != null) "PC 의 Now 앱 목록을 못 불러왔습니다 (PC 의 TapDeck 1.5.0 이상 필요)" else "PC 의 Now 앱을 찾는 중…", color = TextSub, fontSize = 12.sp); return }
     val app = st.fields["app"].orEmpty()
     // 설치된 앱만 (이미 고른 앱은 설치되어 있지 않아도 보임)
     val shown = apps.filter { it.optBoolean("installed") || it.optString("id") == app }

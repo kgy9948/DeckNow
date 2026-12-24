@@ -89,7 +89,7 @@ static class DevShots
                         }
                         if (key == "themesync")
                         {
-                            File.WriteAllText(ThemeSync.FilePath, "{ \"on\": true, \"theme\": \"라이트\", \"follow\": false, \"from\": \"ReNow\" }");
+                            File.WriteAllText(ThemeSync.FilePath, "{ \"on\": true, \"theme\": \"라이트\", \"follow\": false, \"from\": \"Rewynd\" }");
                             await Task.Delay(1800);
                             Log.Write("테마 맞추기 시험: 받은 뒤 Cfg.Theme=" + Program.Cfg.Theme + " · T.Cur=" + T.Cur.Name);
                             w.ShowPage("theme"); await Task.Delay(600); if (w.ScrollToEnd()) await Task.Delay(400);
@@ -102,8 +102,8 @@ static class DevShots
                         if (key == "update")
                         {
                             // 업데이트 창: 가짜 새 버전 (네트워크 없이) · 실제 GitHub 확인
-                            var fake = new UpdateCheck.Release { Ver = new Version(9, 9, 9), Tag = "v9.9.9", SetupUrl = "about:blank", SetupName = "DeckNow-9.9.9-Setup.exe",
-                                Notes = "## 새 기능\n- **업데이트 확인**: GitHub 저장소의 최신 릴리스와 비교\n- ReNow 와 테마 맞추기\n\n## 고친 버그\n- 서브 모니터 글자가 도형과 어긋남" };
+                            var fake = new UpdateCheck.Release { Ver = new Version(9, 9, 9), Tag = "v9.9.9", SetupUrl = "about:blank", SetupName = "TapDeck-9.9.9-Setup.exe",
+                                Notes = "## 새 기능\n- **업데이트 확인**: GitHub 저장소의 최신 릴리스와 비교\n- Rewynd 와 테마 맞추기\n\n## 고친 버그\n- 서브 모니터 글자가 도형과 어긋남" };
                             foreach (var (rel, nm) in new[] { (fake, "newer"), ((UpdateCheck.Release)null, "live") })
                             {
                                 using var uf = new UpdateForm(rel) { StartPosition = FormStartPosition.Manual, ShowInTaskbar = false, Location = Off };

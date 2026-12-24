@@ -31,7 +31,7 @@ public sealed class ScreenStream
             if (File.Exists(scoop)) return scoop;
             // ReNow 가 자동으로 받아 둔 ffmpeg (%LOCALAPPDATA%\ReNow\ffmpeg) — 새 PC 에서도 ReNow 하나만 받으면 화면 스트리밍이 된다
             var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-            foreach (var brand in new[] { "DeckNow", "ReNow", "ReplayLite" })
+            foreach (var brand in new[] { "TapDeck", "DeckNow", "Rewynd", "ReNow", "ReplayLite" })
             {
                 var p = Path.Combine(local, brand, "ffmpeg", "ffmpeg.exe");
                 if (File.Exists(p)) return p;

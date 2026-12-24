@@ -38,13 +38,13 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.net.URLEncoder
 
-val Accent = Color(0xFF7C5CFF)
+val Accent = Color(0xFFB87FDB)
 val Good = Color(0xFF3DDC97)
 val Bad = Color(0xFFFF6B6B)
 
 private val WearColors = Colors(
-    primary = Accent, primaryVariant = Color(0xFF5B3FE0), secondary = Good, secondaryVariant = Color(0xFF22A06B),
-    error = Bad, onPrimary = Color.White, onSecondary = Color.Black, surface = Color(0xFF26232F), onSurface = Color.White,
+    primary = Accent, primaryVariant = Color(0xFF8A35BF), secondary = Good, secondaryVariant = Color(0xFF22A06B),
+    error = Bad, onPrimary = Color(0xFF101114), onSecondary = Color.Black, surface = Color(0xFF26232F), onSurface = Color.White,
     onSurfaceVariant = Color(0xFFC9C5D6), background = Color.Black, onBackground = Color.White,
 )
 
@@ -136,7 +136,7 @@ fun HomeScreen(nav: NavHostController) {
     var boot by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(NowBoot.wanted(ctx)) }
     LaunchedEffect(Conn.pc, Conn.mode) { if (Conn.status is Status.Idle || Conn.status is Status.Fail) Conn.check() }
     ListScreen {
-        item { ListHeader { Text("DeckNow", fontWeight = FontWeight.Bold) } }
+        item { ListHeader { Text("TapDeck", fontWeight = FontWeight.Bold) } }
         item { StatusChip(st) { nav.navigate("connect") } }
         item { NavChip(t("덱", "Deck"), Icons.Filled.GridView) { nav.navigate("deck/_") } }
         item { NavChip(t("미디어 · 볼륨", "Media"), Icons.Filled.MusicNote) { nav.navigate("media") } }
@@ -342,7 +342,7 @@ fun SoundsScreen() {
         when {
             error != null -> item { Note(error!!, Bad) }
             items == null -> item { CircularProgressIndicator(Modifier.size(32.dp)) }
-            items!!.isEmpty() -> item { Note(t("PC 의 문서\\DeckNow\\사운드 폴더에 소리 파일을 넣으세요", "Put sound files in Documents\\DeckNow\\사운드 on the PC")) }
+            items!!.isEmpty() -> item { Note(t("PC 의 문서\\TapDeck\\사운드 폴더에 소리 파일을 넣으세요", "Put sound files in Documents\\TapDeck\\사운드 on the PC")) }
             else -> items(items!!) { name ->
                 NavChip(soundTitle(name), Icons.Filled.MusicNote) {
                     run { Conn.post("/api/sounds/play?name=" + enc(name)); null }
@@ -388,7 +388,7 @@ fun ConnectScreen(nav: NavHostController) {
         listOf(
             Mode.AUTO to (t("자동", "Auto") to t("PC 직접, 안 되면 폰", "Direct, then phone")),
             Mode.DIRECT to (t("PC 직접", "Direct to PC") to t("Wi-Fi · 폰 없이", "Wi-Fi, no phone")),
-            Mode.PHONE to (t("폰 경유", "Via phone") to t("폰의 DeckNow 앱", "Phone app")),
+            Mode.PHONE to (t("폰 경유", "Via phone") to t("폰의 TapDeck 앱", "Phone app")),
         ).forEach { (m, l) ->
             item {
                 ToggleChip(
@@ -405,11 +405,11 @@ fun ConnectScreen(nav: NavHostController) {
         item {
             Note(when (phone) {
                 "…" -> t("폰 확인 중…", "Checking phone…")
-                null -> t("폰 경유: 안 됨 (폰에 DeckNow 1.0.6+ 설치 · PC 페어링 필요)", "Via phone: unavailable (needs DeckNow 1.0.6+ paired on the phone)")
+                null -> t("폰 경유: 안 됨 (폰에 TapDeck 1.0.6+ 설치 · PC 페어링 필요)", "Via phone: unavailable (needs TapDeck 1.0.6+ paired on the phone)")
                 else -> t("폰 경유 가능: ", "Via phone OK: ") + phone
             })
         }
-        item { Note("DeckNow Watch " + BuildConfig.VERSION_NAME) }
+        item { Note("TapDeck Watch " + BuildConfig.VERSION_NAME) }
     }
 }
 
@@ -422,7 +422,7 @@ fun ScanScreen(nav: NavHostController) {
         item { ListHeader { Text(t("PC 찾기", "Find PC")) } }
         when {
             found == null -> item { CircularProgressIndicator(Modifier.size(32.dp)) }
-            found!!.isEmpty() -> item { Note(t("같은 Wi-Fi 에서 DeckNow 가 켜진 PC 가 없습니다", "No DeckNow PC found on this Wi-Fi")) }
+            found!!.isEmpty() -> item { Note(t("같은 Wi-Fi 에서 TapDeck 이 켜진 PC 가 없습니다", "No TapDeck PC found on this Wi-Fi")) }
             else -> items(found!!) { p -> NavChip(p.name, Icons.Filled.Computer, secondary = "${p.address}:${p.port}") { Pending.pc = p; nav.navigate("pin") } }
         }
         item { NavChip(t("다시 찾기", "Search again"), Icons.Filled.Refresh) { round++ } }

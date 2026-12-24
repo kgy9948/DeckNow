@@ -65,8 +65,8 @@ public static class VoiceMix
     public const string CableSite = "https://vb-audio.com/Cable/";
     /// <summary>VB-CABLE 장치(어댑터) 이름 — 끝점 이름을 바꿔도 그대로</summary>
     const string CableAdapter = "VB-Audio Virtual Cable";
-    public const string CaptureName = "DeckNow";
-    public const string RenderName = "DeckNow Speaker";
+    public const string CaptureName = "TapDeck";
+    public const string RenderName = "TapDeck Speaker";
     static string PkgDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "PCLink", "vbcable", CableVersion);
 
     static VoiceOptions O => Program.Cfg.Voice ??= new VoiceOptions();
@@ -169,7 +169,7 @@ public static class VoiceMix
             cable = new
             {
                 installed = r != null && c != null,
-                renamed = c != null && Name(c).StartsWith(CaptureName, StringComparison.OrdinalIgnoreCase),
+                renamed = c != null && (Name(c).StartsWith(CaptureName, StringComparison.OrdinalIgnoreCase) || Name(c).StartsWith(Program.OldName, StringComparison.OrdinalIgnoreCase)),
                 captureName = c != null ? Name(c) : null,
                 renderName = r != null ? Name(r) : null,
                 captureId = c?.ID, renderId = r?.ID,
@@ -201,9 +201,9 @@ public static class VoiceMix
         var w = new List<string>();
         if (r == null || c == null) return w;
         bool playCable = defPlay == r.ID, recCable = defRec == c.ID || defRecComm == c.ID;
-        if (O.Mode != "speaker" && playCable) w.Add("Windows 기본 재생 장치가 DeckNow 케이블입니다. PC 소리가 스피커 대신 DeckNow 마이크로 들어갑니다. '기본 장치 되돌리기'를 누르세요.");
-        if (O.Mode == "speaker" && recCable) w.Add("폰/태블릿 스피커 모드인데 기본 녹음 장치가 DeckNow 입니다. 기본 마이크를 쓰는 앱에 PC 소리가 그대로 들어갑니다.");
-        if (O.Mode == "mic" && O.Inputs.Count == 0) w.Add("마이크를 하나도 고르지 않았습니다. 지금은 사운드보드 소리만 DeckNow 마이크로 들어갑니다.");
+        if (O.Mode != "speaker" && playCable) w.Add("Windows 기본 재생 장치가 TapDeck 케이블입니다. PC 소리가 스피커 대신 TapDeck 마이크로 들어갑니다. '기본 장치 되돌리기'를 누르세요.");
+        if (O.Mode == "speaker" && recCable) w.Add("폰/태블릿 스피커 모드인데 기본 녹음 장치가 TapDeck 입니다. 기본 마이크를 쓰는 앱에 PC 소리가 그대로 들어갑니다.");
+        if (O.Mode == "mic" && O.Inputs.Count == 0) w.Add("마이크를 하나도 고르지 않았습니다. 지금은 사운드보드 소리만 TapDeck 마이크로 들어갑니다.");
         return w;
     }
 
@@ -303,7 +303,7 @@ public static class VoiceMix
                 {
                     o.SavedPlayback = play ?? ""; o.SavedPlaybackComm = DefaultId(DataFlow.Render, Role.Communications) ?? "";
                     SetDefault(r.ID, Role.Console, Role.Multimedia, Role.Communications);
-                    Log.Write("폰/태블릿 스피커: Windows 기본 재생 장치 → DeckNow 케이블");
+                    Log.Write("폰/태블릿 스피커: Windows 기본 재생 장치 → TapDeck 케이블");
                 }
             }
             else RestorePlayback(r);
@@ -318,7 +318,7 @@ public static class VoiceMix
                     if (rec != c.ID) o.SavedRecording = rec ?? "";
                     if (recComm != c.ID) o.SavedRecordingComm = recComm ?? "";
                     SetDefault(c.ID, Role.Console, Role.Multimedia, Role.Communications);
-                    Log.Write("DeckNow 마이크: Windows 기본 녹음 장치 → DeckNow");
+                    Log.Write("TapDeck 마이크: Windows 기본 녹음 장치 → TapDeck");
                 }
             }
             else RestoreRecording(c);
@@ -412,7 +412,7 @@ public static class VoiceMix
             }
             // 장치가 늦게 나타날 수 있음
             for (int i = 0; i < 20 && !CableInstalled; i++) await Task.Delay(1000);
-            if (!CableInstalled) throw new InvalidOperationException("VB-CABLE 장치가 아직 보이지 않습니다. 설치 창에서 'Install Driver' 를 눌렀는지 확인하고, 그래도 없으면 PC 를 다시 시작한 뒤 '이름을 DeckNow 로' 를 누르세요.");
+            if (!CableInstalled) throw new InvalidOperationException("VB-CABLE 장치가 아직 보이지 않습니다. 설치 창에서 'Install Driver' 를 눌렀는지 확인하고, 그래도 없으면 PC 를 다시 시작한 뒤 '이름을 TapDeck 으로' 를 누르세요.");
             _busy = "이름 바꾸는 중";
             UndoCableDefaults(before);
             string msg = AfterInstall(before);
@@ -500,7 +500,7 @@ public static class VoiceMix
             Restart(); Changed?.Invoke();
         }
         Log.Write("가상 케이블 준비됨: " + msg);
-        return "가상 케이블 'DeckNow' 준비됨 · " + msg;
+        return "가상 케이블 'TapDeck' 준비됨 · " + msg;
     }
 
     /// <summary>공식 zip → SHA-256 확인 → ProgramData\PCLink\vbcable\45 에 그대로 풀기. VBCABLE_Setup_x64.exe 경로</summary>
@@ -511,7 +511,7 @@ public static class VoiceMix
         byte[] zip;
         using (var http = new HttpClient { Timeout = TimeSpan.FromMinutes(2) })
         {
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("DeckNow/" + Program.Version);
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("TapDeck/" + Program.Version);
             zip = await http.GetByteArrayAsync(ZipUrl);
         }
         string hash = Convert.ToHexString(SHA256.HashData(zip)).ToLowerInvariant();
@@ -548,6 +548,13 @@ public static class VoiceMix
         }
         catch (Exception ex) { _lastError = ex.Message; throw; }
         finally { _busy = null; }
+    }
+
+    /// <summary>옛 이름(DeckNow)으로 바꿔 둔 가상 마이크를 새 이름으로. 장치는 그대로라 Discord 등에서 다시 고를 필요 없음</summary>
+    public static void NewName()
+    {
+        try { if (O.Renamed && CableCapture() is { } c && Name(c).StartsWith(Program.OldName, StringComparison.OrdinalIgnoreCase)) Log.Write("가상 마이크 " + Rename(false)); }
+        catch (Exception ex) { Log.Write("가상 마이크 이름: " + ex.Message); }
     }
 
     /// <summary>케이블 끝점 이름: DeckNow / DeckNow Speaker (restore = VB 원래 이름 CABLE Output / CABLE Input)</summary>
@@ -736,7 +743,7 @@ public static class VoiceMix
         _cableOut.Init(_outMeter);
         _cableOut.PlaybackStopped += (s, e) => { if (e.Exception != null) _engineError = "케이블 출력 멈춤: " + e.Exception.Message; };
         _cableOut.Play();
-        Log.Write($"DeckNow 마이크: 마이크 {_ins.Count}개 · 같이 듣기 {_mons.Count}개 · 변조 {O.Fx}");
+        Log.Write($"TapDeck 마이크: 마이크 {_ins.Count}개 · 같이 듣기 {_mons.Count}개 · 변조 {O.Fx}");
     }
 
     static void BuildSpeaker(MMDevice cableRender)
@@ -806,7 +813,7 @@ public static class VoiceMix
     {
         if (!Running || O.Mode != "mic" || _board == null) return false;
         bool wantCable = string.IsNullOrEmpty(device) || device.Equals("decknow", StringComparison.OrdinalIgnoreCase) || IsCableId(device)
-            || device.Contains(CaptureName, StringComparison.OrdinalIgnoreCase) || device.Contains("CABLE", StringComparison.OrdinalIgnoreCase);
+            || device.Equals("tapdeck", StringComparison.OrdinalIgnoreCase) || device.Contains(CaptureName, StringComparison.OrdinalIgnoreCase) || device.Contains(Program.OldName, StringComparison.OrdinalIgnoreCase) || device.Contains("CABLE", StringComparison.OrdinalIgnoreCase);
         if (!wantCable) return false;
         ISampleProvider sp = new DisposeAtEnd(r);
         sp = ToStereo(sp);

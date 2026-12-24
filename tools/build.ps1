@@ -1,4 +1,4 @@
-﻿# DeckNow 빌드 → dist\host (DeckNow.exe 단일 파일) · android release APK (폰·태블릿 + Wear OS 시계)
+﻿# DeckNow 빌드 → dist\host (TapDeck.exe 단일 파일) · android release APK (폰·태블릿 + Wear OS 시계)
 #   + 샤오미 Vela 시계 · 밴드 앱 (android\vela: node + npm install 이 되어 있으면 → android\vela\work\out\DeckNow-{watch,band}-<ver>.rpk)
 #   powershell -ExecutionPolicy Bypass -File tools\build.ps1 [-NoAndroid]
 # 필요: .NET 10 SDK, (안드로이드) JDK 17 + Android SDK 35. 서명 키(android\signing\keystore.properties)가 없으면 debug 키로 서명
@@ -6,7 +6,7 @@ param([switch]$NoAndroid)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 dotnet publish "$root\host\PcLinkHost.csproj" -c Release -o "$root\dist\host"
-if ($LASTEXITCODE) { throw 'DeckNow 빌드 실패' }
+if ($LASTEXITCODE) { throw 'TapDeck 빌드 실패' }
 if (-not $NoAndroid) {
     Push-Location "$root\android"
     try { .\gradlew.bat assembleRelease; if ($LASTEXITCODE) { throw 'APK 빌드 실패' } } finally { Pop-Location }

@@ -28,7 +28,7 @@ public static class NowManifest
     public static NowApps.App Merge(NowApps.App app, string exe)
     {
         if (exe == null) return app;
-        string f = Path.Combine(Path.GetDirectoryName(exe), "decknow.json");
+        string f = Path.Combine(Path.GetDirectoryName(exe), "tapdeck.json"); if (!File.Exists(f)) f = Path.Combine(Path.GetDirectoryName(exe), "decknow.json");   // 옛 이름의 파일도 읽음
         Entry e;
         try
         {

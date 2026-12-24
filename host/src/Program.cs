@@ -16,7 +16,9 @@ public static class Program
 {
     /// <summary>실행 파일 버전 = 설치 프로그램 · GitHub 릴리스 태그와 같은 번호 (PcLinkHost.csproj 의 Version)</summary>
     public static string Version => UpdateCheck.CurrentText;
-    public const string AppName = "DeckNow";
+    public const string AppName = "TapDeck";
+    /// <summary>바로 앞 이름: 자동 시작 · 보내기 메뉴 · 켜져 있는 옛 앱을 이어받음 (설정 폴더는 처음부터 PCLink 라 그대로)</summary>
+    public const string OldName = "DeckNow";
     public static string Profile = "";
     public static bool Dev;
     public static HostConfig Cfg;
@@ -27,6 +29,7 @@ public static class Program
     /// <summary>태블릿에서 ReNow 설치를 요청 → PC 창이 설치 여부를 묻는다</summary>
     public static Deck Deck;
     public static int InputClients;
+    public static bool DevLocal;
     public static Action StreamOptionsChanged;
     /// <summary>태블릿이 마지막으로 무언가 요청한 때 (가상 모니터 자동 끄기용)</summary>
     public static DateTime LastActivity = DateTime.UtcNow;
@@ -37,6 +40,8 @@ public static class Program
     public static int Main(string[] args)
     {
         // 부팅 직후 잠금 화면용: SYSTEM 감시자 · 작업 등록 도우미는 여기서 끝, 에이전트는 표시만 해 두고 계속
+        // 옛 이름(DeckNow.exe)으로 켜졌고 옆에 새 exe 가 있으면 그것으로 (이름이 바뀌기 전에 등록한 로그온 작업이 부름). 부팅 작업용 폴더에는 새 이름의 exe 가 없어 그대로 돈다
+        if (NowKit.Renamed.Handover(args, AppName, new[] { OldName }, out int done0, args.Length > 0 && (!args[0].StartsWith('-') || new[] { "--startup-task", "--boot-task", "--vdd-install", "--vdd-uninstall", "--wol-setup", "--labs-restore", "--upnp-remove" }.Any(args.Contains)))) return done0;
         var early = BootAgent.HandleEarly(args);
         if (early != null) return early.Value;
         // 제거 프로그램: 실험실이 바꿔 둔 시스템 값(전원 계획 등)을 원래대로 하고 끝 — 창 · 서버 없이
@@ -54,13 +59,14 @@ public static class Program
         if (args.Contains("--wol-setup")) return Wol.ElevatedMain(args);
         // 시작 방식 '관리자 · UAC 없음' 등록/해제 (UAC 로 한 번 실행된 도우미)
         if (args.Length >= 3 && args[0] == "--startup-task") return StartupManager.ElevatedMain(args);
-        // 탐색기 '보내기 → DeckNow': 파일을 보낼 파일 폴더로 복사하고 끝 (태블릿 앱 '파일' 탭에 나타남)
+        // 탐색기 '보내기 → TapDeck': 파일을 보낼 파일 폴더로 복사하고 끝 (태블릿 앱 '파일' 탭에 나타남)
         if (args.Length > 0 && args[0] == "--send")
         {
             int sent = Extras.SendToTablet(args.Skip(1));
-            I18n.Box($"{sent}개 파일을 폰/태블릿으로 보낼 준비가 됐습니다.\n폰/태블릿 DeckNow 앱의 '파일' 탭에서 받으세요.", "DeckNow");
+            I18n.Box($"{sent}개 파일을 폰/태블릿으로 보낼 준비가 됐습니다.\n폰/태블릿 TapDeck 앱의 '파일' 탭에서 받으세요.", "TapDeck");
             return 0;
         }
+        if (Commands.Handle(args) is >= 0 and int code) return code;   // 명령줄 (status · profile list)
         // 다시 시작: 이전 프로세스가 완전히 끝날 때까지 (포트 · 단일 실행 잠금이 풀리도록) 기다린다
         int wi = Array.IndexOf(args, "--wait-pid");
         if (wi >= 0 && wi + 1 < args.Length && int.TryParse(args[wi + 1], out int waitPid))
@@ -71,6 +77,7 @@ public static class Program
         else BootAgent.YieldToUser();               // 로그인 직후: 잠금 화면 에이전트가 쓰던 포트를 넘겨받음
         Dev = args.Contains("--dev") && Profile.Length > 0;   // 테스트 프로필에서만
         DevDry.On = Dev && args.Contains("--dev-dry");   // 시험: PC 를 잠그거나 소리를 내지 않고 기록만
+        DevLocal = Dev && args.Contains("--dev-local");  // 시험: 이 PC 안에서만 받고 주변 기기에 답하지 않음
         int shi = Array.IndexOf(args, "--shot");
         if (Dev && shi >= 0 && shi + 1 < args.Length)
         {
@@ -94,9 +101,9 @@ public static class Program
         // 하나만 실행: 이미 실행 중이면 '열기 · 강제 종료 후 새로 시작 · 닫기' (로그온 자동 시작이 겹치면 조용히 끝)
         I18n.Init(InstanceGuard.LanguageFrom(Path.Combine(HostConfig.Dir, "config.json")));
         if (Dev) InstanceGuard.ParseDev(args);
-        if (!InstanceGuard.Acquire("Local\\PcLinkHost" + Profile, new[] { "DeckNow", "PcLinkHost" }, Profile,
+        if (!InstanceGuard.Acquire("Local\\PcLinkHost" + Profile, new[] { "TapDeck", "DeckNow", "PcLinkHost" }, Profile,
                 new[] { "--vdd-install", "--vdd-uninstall", "--wol-setup", "--startup-task", "--send" },
-                "DeckNow", I18n.T("DeckNow 가 이미 실행 중입니다"), ShowExisting, args.Contains("--tray"), out var mutex))
+                "TapDeck", I18n.T("TapDeck 이 이미 실행 중입니다"), ShowExisting, args.Contains("--tray"), out var mutex))
             return 0;
         using var _single = mutex;
         BootAgent.AgentStarted();
@@ -107,9 +114,12 @@ public static class Program
             && StartupManager.HandOffToTask(StartupName, StartupManager.ModeFrom(Path.Combine(HostConfig.Dir, "config.json")), HostConfig.Dir, !args.Contains("--tray")))
             return 0;
         // 실행 파일 이름이 PcLinkHost.exe → DeckNow.exe 로 바뀜: 시작 프로그램 · 탐색기 '보내기' 바로가기를 지금 exe 로 고친다
-        StartupManager.Repair(StartupName, StartupName, Environment.ProcessPath, StartupArgs);
-        Extras.RefreshSendTo();
+        StartupManager.Repair(StartupName, OldName + Profile, Environment.ProcessPath, StartupArgs);
+        if (Profile.Length == 0) StartupManager.AdoptTask(StartupName, Environment.ProcessPath, StartupArgs);
+        if (Profile.Length == 0) Extras.RefreshSendTo();
         DeckSamples.Ensure();
+        if (!BootAgent.IsAgent) NowKit.Renamed.Settle(AppName, new[] { OldName }, new (string, string)[0], () => Profile.Length > 0 || StartupManager.TaskExists(OldName), m => Log.Write(m), busy: false);   // 단일 실행 잠금을 쥐고 있으므로 옛 이름의 앱은 꺼져 있음
+        if (Profile.Length == 0) NowKit.TakeOver.Port(NowKit.PortFile.Folder, "decknow");
 
         Application.ThreadException += (s, e) => Log.Write("UI 예외: " + e.Exception);
         AppDomain.CurrentDomain.UnhandledException += (s, e) => Log.Write("치명적 예외: " + e.ExceptionObject);
@@ -138,13 +148,14 @@ public static class Program
         catch (Exception ex)
         {
             Log.Write("서버 시작 실패: " + ex);
-            I18n.Box($"포트 {Cfg.Port} 를 열지 못했습니다.\n{ex.Message}", "DeckNow", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            I18n.Box($"포트 {Cfg.Port} 를 열지 못했습니다.\n{ex.Message}", "TapDeck", MessageBoxButtons.OK, MessageBoxIcon.Error);
             return 1;
         }
-        Discovery.Start(Cfg);
+        if (!DevLocal) Discovery.Start(Cfg);
+        Commands.Start();
         // 개발용 (테스트 프로필만): FFmpeg 받기 시험
         if (Dev && args.Contains("--dev-get-ffmpeg")) Task.Run(async () => { try { Log.Write("dev: FFmpeg → " + await FfmpegSetup.Get(null) + " · 인코더 " + Screen.Encoder); } catch (Exception ex) { Log.Write("dev: FFmpeg 실패: " + ex.Message); } });
-        Log.Write($"DeckNow 호스트 {Version} 시작 · 포트 {Cfg.Port} · {string.Join(", ", Net.LanIPs())}");
+        Log.Write($"TapDeck 호스트 {Version} 시작 · 포트 {Cfg.Port} · {string.Join(", ", Net.LanIPs())}");
 
         Nudger.Start();
         if (!BootAgent.IsAgent) Labs.Start();   // 실험실 (켠 것만 동작)
@@ -182,7 +193,7 @@ public static class Program
         HostWindow.StartedFromTray = fromTray;
         // DeckNow 마이크: 저장된 모드로 시작 (샷 모드에서는 소리 장치를 건드리지 않음)
         VoiceMix.Changed += Audio.RestartCapture;
-        if (DevShots.Dir == null && !DevDry.On) VoiceMix.Start();
+        if (DevShots.Dir == null && !DevDry.On) { if (Profile.Length == 0) VoiceMix.NewName(); VoiceMix.Start(); }
         Application.Run(new HostWindow(fromTray && Cfg.StartupView != "window"));
         VoiceMix.Shutdown();
         _idleTimer?.Dispose();
@@ -190,6 +201,7 @@ public static class Program
         if (!BootAgent.IsAgent) Upnp.Stop();   // 공유기에 연 포트 닫기 (다음 시작 때 다시 엶)
         Resources.Stop();
 
+        Commands.Stop();
         Discovery.Stop();
         _web.StopAsync().Wait(2000);
         Stats.Dispose();
@@ -216,7 +228,7 @@ public static class Program
     {
         var b = WebApplication.CreateSlimBuilder();
         b.Logging.ClearProviders();
-        b.WebHost.UseKestrel(o => { o.Listen(IPAddress.Any, Cfg.Port); o.Limits.MaxRequestBodySize = 16 << 20; });
+        b.WebHost.UseKestrel(o => { o.Listen(DevLocal ? IPAddress.Loopback : IPAddress.Any, Cfg.Port); o.Limits.MaxRequestBodySize = 16 << 20; });
         b.Services.ConfigureHttpJsonOptions(o => { o.SerializerOptions.Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping; o.SerializerOptions.TypeInfoResolverChain.Insert(0, new System.Text.Json.Serialization.Metadata.DefaultJsonTypeInfoResolver()); });
         var app = b.Build();
         app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(15) });
@@ -236,7 +248,7 @@ public static class Program
                 if (Features.Blocked(path, ctx.Request.Method) is { } off)
                 {
                     ctx.Response.StatusCode = 403;
-                    await ctx.Response.WriteAsJsonAsync(new { error = $"PC 에서 '{off.Label}' 기능을 꺼 두었습니다. PC 의 DeckNow 창 → 기능 허용에서 켤 수 있습니다.", feature = off.Key });
+                    await ctx.Response.WriteAsJsonAsync(new { error = $"PC 에서 '{off.Label}' 기능을 꺼 두었습니다. PC 의 TapDeck 창 → 기능 허용에서 켤 수 있습니다.", feature = off.Key });
                     return;
                 }
             }
@@ -248,7 +260,7 @@ public static class Program
             }
         });
 
-        app.MapGet("/", () => Results.Text($"DeckNow Host {Version} - 폰/태블릿의 DeckNow 앱으로 연결하세요.", "text/plain; charset=utf-8"));
+        app.MapGet("/", () => Results.Text($"TapDeck Host {Version} - 폰/태블릿의 TapDeck 앱으로 연결하세요.", "text/plain; charset=utf-8"));
         app.MapGet("/api/hello", () => Results.Json(new { app = "PcLinkHost", version = Version, id = Cfg.HostId, name = Cfg.HostName, port = Cfg.Port, addrs = NetAddrs.ForApp() }));
         ClaNotiNowLab.Map(app);   // 실험실: Claude Code 작업 완료 · 질문 · 사용량 알림 (ClaNotiNowLab.cs)
 
@@ -515,13 +527,13 @@ public static class Program
         app.MapGet("/api/renow", () => Results.Json(ReNowSetup.Status()));
         app.MapPost("/api/renow/launch", () =>
         {
-            try { ReNowSetup.Launch(); return Results.Json(new { ok = true, message = "PC 에서 ReNow 를 실행했습니다" }); }
+            try { ReNowSetup.Launch(); return Results.Json(new { ok = true, message = "PC 에서 Rewynd 를 실행했습니다" }); }
             catch (Exception ex) { return Results.Json(new { ok = false, message = ex.Message }); }
         });
         app.MapPost("/api/renow/install", () =>
         {
             // 예전 폰 앱의 'PC 에 설치' 단추: 이제 같이 설치하지 않음
-            return Results.Json(new { ok = false, message = "ReNow 는 따로 설치하는 앱입니다. PC 에서 ReNow 를 설치하면 자동으로 연결됩니다" });
+            return Results.Json(new { ok = false, message = "Rewynd 는 따로 설치하는 앱입니다. PC 에서 Rewynd 를 설치하면 자동으로 연결됩니다" });
         });
         // ── ReNow 중계 ──
         // 태블릿 재생용 1280x720·30fps 미리보기 (잘림 없이 검은 띠). POST = 준비만 (오래 걸릴 수 있음), GET = 파일 (구간 이동 가능)
@@ -569,11 +581,11 @@ public static class Program
 
     public static string StartupName => AppName + Profile;
     /// <summary>이미 실행 중인 DeckNow 창을 앞으로 (두 번째 실행에서 '열기')</summary>
-    public static string ShowEventName => "Local\\DeckNow.Show" + Profile;
+    public static string ShowEventName => "Local\\TapDeck.Show" + Profile;
     static void ShowExisting()
     {
         try { EventWaitHandle.OpenExisting(ShowEventName).Set(); }
-        catch { I18n.Box("실행 중인 DeckNow 를 열지 못했습니다 (관리자 권한으로 실행 중일 수 있음).\n작업 표시줄 오른쪽 트레이 아이콘을 확인하세요.", "DeckNow", MessageBoxButtons.OK, MessageBoxIcon.Information); }
+        catch { I18n.Box("실행 중인 TapDeck 을 열지 못했습니다 (관리자 권한으로 실행 중일 수 있음).\n작업 표시줄 오른쪽 트레이 아이콘을 확인하세요.", "TapDeck", MessageBoxButtons.OK, MessageBoxIcon.Information); }
     }
     public static string StartupArgs => "--tray" + (Profile.Length > 1 ? " --profile " + Profile.Substring(1) : "");
     /// <summary>실제로 쓰는 테마: 자동 따라가기가 켜져 있으면 Windows 앱 모드에 맞는 짝 (기본·라이트·모던·리퀴드·오픈소스 의 밝은↔다크)</summary>

@@ -67,7 +67,7 @@ fun ConnectScreen(onConnected: () -> Unit) {
     LaunchedEffect(Unit) { scan() }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
-        PageTitle("PC 연결", "PC에서 DeckNow 호스트를 실행하면 같은 Wi-Fi 에서 자동으로 찾습니다.") {
+        PageTitle("PC 연결", "PC에서 TapDeck 호스트를 실행하면 같은 Wi-Fi 에서 자동으로 찾습니다.") {
             Button(onClick = { scan() }, enabled = !scanning) {
                 Icon(Icons.Filled.Refresh, null); Spacer(Modifier.width(6.dp)); Text(if (scanning) "찾는 중…" else "다시 찾기")
             }
@@ -163,7 +163,7 @@ fun ConnectScreen(onConnected: () -> Unit) {
             title = { Text("${h.name} 페어링") },
             text = {
                 Column {
-                    Text("PC 화면의 DeckNow 창이나 PC 에 뜬 알림의 6자리 PIN을 입력하세요.", color = TextSub, fontSize = 13.sp)
+                    Text("PC 화면의 TapDeck 창이나 PC 에 뜬 알림의 6자리 PIN을 입력하세요.", color = TextSub, fontSize = 13.sp)
                     Spacer(Modifier.height(12.dp))
                     OutlinedTextField(
                         pin, { pin = it.filter(Char::isDigit).take(6) }, singleLine = true, label = { Text("PIN") },

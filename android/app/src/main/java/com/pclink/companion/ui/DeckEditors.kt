@@ -160,9 +160,9 @@ fun ActionEditor(st: ActionState, pages: List<JSONObject>, onTest: (JSONObject) 
             Choice(linkedMapOf("mute" to "음소거 전환", "delta" to "올리기/내리기", "level" to "값으로"), st.fields["mode"] ?: "mute") { st.fields["mode"] = it }
             Spacer(Modifier.height(6.dp))
             when (st.fields["mode"] ?: "mute") { "delta" -> Field("delta", "변화량 % (예: 10, -10)"); "level" -> Field("level", "녹음 음량 (0~200 %)") }
-            Text("ReNow 의 녹음 믹서(녹화에 들어가는 소리)를 바꿉니다. 바로 적용됩니다.", color = TextSub, fontSize = 11.sp)
+            Text("Rewynd 의 녹음 믹서(녹화에 들어가는 소리)를 바꿉니다. 바로 적용됩니다.", color = TextSub, fontSize = 11.sp)
         }
-        "command" -> { Field("cmd", "명령 (cmd /c)"); Text("DeckNow 창에서 '명령 실행 허용'을 켜야 동작합니다.", color = Warn, fontSize = 11.sp) }
+        "command" -> { Field("cmd", "명령 (cmd /c)"); Text("TapDeck 창에서 '명령 실행 허용'을 켜야 동작합니다.", color = Warn, fontSize = 11.sp) }
         "page" -> Choice(linkedMapOf("" to "← 뒤로") + pages.associate { it.optString("id") to it.optString("name") }, st.fields["page"] ?: "") { st.fields["page"] = it }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -305,7 +305,7 @@ fun ButtonEditor(
                         when (kind) {
                             "toggle" -> "누를 때마다 켜짐/꺼짐이 바뀌고, 상태에 따라 다른 동작·모양을 씁니다."
                             "dial" -> "가장자리를 원을 그리며 돌리면 한 칸씩 실행됩니다 (볼륨·밝기·스크롤). 왼쪽/오른쪽 누르기, 가운데를 좌우로 끌기도 됩니다."
-                            "slider" -> "누르거나 끈 위치가 값이 됩니다 (PC 볼륨·앱 볼륨·마이크·ReNow 녹음). '단계'는 끈 만큼 동작을 반복합니다."
+                            "slider" -> "누르거나 끈 위치가 값이 됩니다 (PC 볼륨·앱 볼륨·마이크·Rewynd 녹음). '단계'는 끈 만큼 동작을 반복합니다."
                             "folder" -> "다른 페이지를 엽니다. 숨김 페이지로 만들면 폴더처럼 동작합니다."
                             "empty" -> "자리만 차지하는 빈 칸입니다."
                             else -> "누르면 동작을 실행합니다. 길게 누르기 동작도 따로 줄 수 있습니다."
@@ -372,7 +372,7 @@ fun ButtonEditor(
                                         "app" -> OutlinedTextField(slApp, { slApp = it }, label = { Text("앱 (exe)") }, placeholder = { Text("spotify.exe · discord.exe · chrome.exe") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
                                         "renow" -> {
                                             Choice(linkedMapOf("desktop" to "시스템 · 게임 소리", "mic" to "마이크"), if (slChannel == "mic") "mic" else "desktop") { slChannel = it }
-                                            Text("슬라이더 100% = 녹음 음량 200%. 앱별 채널은 위 칸 대신 동작 'ReNow 믹서'로 지정하세요.", color = TextSub, fontSize = 11.sp)
+                                            Text("슬라이더 100% = 녹음 음량 200%. 앱별 채널은 위 칸 대신 동작 'Rewynd 믹서'로 지정하세요.", color = TextSub, fontSize = 11.sp)
                                         }
                                         "steps" -> {
                                             SubTitle("올릴 때 (위/오른쪽으로 끌기)"); ActionEditor(right, allPages, onTest)
@@ -581,7 +581,7 @@ private fun LaunchPicker(st: ActionState, multi: Boolean) {
         try {
             val a = PcClient.getArray("/api/deck/installed-apps")
             all = (0 until a.length()).map { val o = a.getJSONObject(it); Triple(o.optString("name"), o.optString("path"), o.optBoolean("store")) }
-        } catch (e: Exception) { err = "PC 의 프로그램 목록을 못 불러왔습니다 (DeckNow PC 1.0.10 이상 필요). '직접 경로 입력'을 쓰세요." }
+        } catch (e: Exception) { err = "PC 의 프로그램 목록을 못 불러왔습니다 (TapDeck PC 1.0.10 이상 필요). '직접 경로 입력'을 쓰세요." }
     }
     OutlinedTextField(q, { q = it }, label = { Text("검색") }, placeholder = { Text("예: obs, 디스코드, 계산기") }, singleLine = true, modifier = Modifier.fillMaxWidth())
     val list = all

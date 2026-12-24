@@ -28,11 +28,11 @@ public sealed partial class SubMonitorForm : Form
     public static Action OpenSettings;
 
     public static readonly string[] PageKeys = { "deck", "stats", "media", "clock", "clocknotif", "clockdeck", "renow" };
-    public static readonly string[] PageNames = { "덱", "PC 상태", "미디어 · 믹서", "시계", "시계 · 알림", "시계 · 알림 · 덱", "ReNow" };
+    public static readonly string[] PageNames = { "덱", "PC 상태", "미디어 · 믹서", "시계", "시계 · 알림", "시계 · 알림 · 덱", "Rewynd" };
     static readonly string[] PageGlyphs = { "", "", "", "", "", "", "" };
     public static string PageName(string key) => PageNames[Math.Max(0, Array.IndexOf(PageKeys, key))];
     /// <summary>탭 글자가 좁을 때 쓰는 짧은 이름</summary>
-    static readonly string[] PageShorts = { "덱", "PC", "미디어", "시계", "시계+알림", "시계+덱", "ReNow" };
+    static readonly string[] PageShorts = { "덱", "PC", "미디어", "시계", "시계+알림", "시계+덱", "Rewynd" };
     static string PageShort(string key) => PageShorts[Math.Max(0, Array.IndexOf(PageKeys, key))];
     static string PageGlyph(string key) => PageGlyphs[Math.Max(0, Array.IndexOf(PageKeys, key))];
 
@@ -646,7 +646,7 @@ public sealed partial class SubMonitorForm : Form
         var lf = F(26, FontStyle.Bold);
         float logoW = Ch == Chrome.XP ? Measure(Program.AppName, lf).Width + P(60) + P(20) : Measure(Program.AppName, lf).Width + P(24);
         string state = (string)_renow?["state"];
-        string rnText = _renow == null ? null : "ReNow " + (state == "buffering" ? $"{(double?)_renow["bufferedSeconds"] ?? 0:0}s" : I18n.T(RnWord(state)));
+        string rnText = _renow == null ? null : "Rewynd " + (state == "buffering" ? $"{(double?)_renow["bufferedSeconds"] ?? 0:0}s" : I18n.T(RnWord(state)));
         var rf = F(20, FontStyle.Bold);
         float rnW = rnText == null ? 0 : Measure(rnText, rf).Width + P(14) + P(10) + P(26);
         string now = HourMin(DateTime.Now) + (AmPm(DateTime.Now) is { Length: > 0 } apm ? " " + apm : "");
@@ -751,7 +751,7 @@ public sealed partial class SubMonitorForm : Form
         var doc = DeckDoc();
         var pages = doc?["pages"] as JsonArray ?? new JsonArray();
         _sliders.Clear();
-        if (pages.Count == 0) { Txt(g, I18n.T("덱이 비어 있습니다 — DeckNow 창의 '덱 편집' 에서 버튼을 만드세요."), F(26), body, Th.SubText, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter); return; }
+        if (pages.Count == 0) { Txt(g, I18n.T("덱이 비어 있습니다 — TapDeck 창의 '덱 편집' 에서 버튼을 만드세요."), F(26), body, Th.SubText, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter); return; }
         if (_deckPage >= pages.Count) _deckPage = 0;
         var page = pages[_deckPage];
         // 아래: 페이지 고르기 (숨긴 폴더 페이지면 '뒤로')
@@ -1113,13 +1113,13 @@ public sealed partial class SubMonitorForm : Form
 
     void DrawReNow(Graphics g, RectangleF r)
     {
-        var c = CardBox(g, r, "ReNow · 리플레이", "\uE714");
+        var c = CardBox(g, r, "Rewynd · 리플레이", "\uE714");
         var rn = _renow;
         if (rn == null)
         {
             bool inst = ReNowSetup.FindExe() != null;
-            Txt(g, I18n.T(inst ? "ReNow 가 꺼져 있습니다" : "ReNow 가 설치되어 있지 않습니다 (따로 설치하는 앱입니다)"), F(22), new RectangleF(c.X, c.Y, c.Width, P(80)), Th.SubText, TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.WordBreak);
-            if (inst) Button(g, new RectangleF(c.X, c.Bottom - P(96), Math.Min(c.Width, P(320)), P(96)), "ReNow 실행", "\uE768", true, () => { try { ReNowSetup.Launch(); Toast("ReNow 를 실행했습니다", false); } catch (Exception ex) { Toast(ex.Message, true); } });
+            Txt(g, I18n.T(inst ? "Rewynd 가 꺼져 있습니다" : "Rewynd 가 설치되어 있지 않습니다 (따로 설치하는 앱입니다)"), F(22), new RectangleF(c.X, c.Y, c.Width, P(80)), Th.SubText, TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.WordBreak);
+            if (inst) Button(g, new RectangleF(c.X, c.Bottom - P(96), Math.Min(c.Width, P(320)), P(96)), "Rewynd 실행", "\uE768", true, () => { try { ReNowSetup.Launch(); Toast("Rewynd 를 실행했습니다", false); } catch (Exception ex) { Toast(ex.Message, true); } });
             return;
         }
         string state = (string)rn["state"];
@@ -1170,7 +1170,7 @@ public sealed partial class SubMonitorForm : Form
         var list = _clips;
         if (_renow == null || list == null || list.Count == 0)
         {
-            Txt(g, I18n.T(_renow == null ? "ReNow 가 켜져 있으면 최근 클립이 여기에 나옵니다" : list == null ? "클립 목록을 읽는 중…" : "아직 저장한 클립이 없습니다"),
+            Txt(g, I18n.T(_renow == null ? "Rewynd 가 켜져 있으면 최근 클립이 여기에 나옵니다" : list == null ? "클립 목록을 읽는 중…" : "아직 저장한 클립이 없습니다"),
                 F(20), new RectangleF(c.X, c.Y, c.Width, P(80)), Th.SubText, TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.WordBreak);
             return;
         }
@@ -1240,7 +1240,7 @@ public sealed partial class SubMonitorForm : Form
         var list = _notifs;
         if (list.Count == 0)
         {
-            Txt(g, _notifErr != null ? I18n.T("Windows 알림을 읽지 못했습니다") + ": " + _notifErr : I18n.T("새 알림이 없습니다 (DeckNow 가 켜진 뒤 온 Windows 알림이 여기에 나옵니다)"),
+            Txt(g, _notifErr != null ? I18n.T("Windows 알림을 읽지 못했습니다") + ": " + _notifErr : I18n.T("새 알림이 없습니다 (TapDeck 이 켜진 뒤 온 Windows 알림이 여기에 나옵니다)"),
                 F(19), new RectangleF(c.X, c.Y, c.Width, P(80)), Th.SubText, TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.WordBreak);
             return;
         }

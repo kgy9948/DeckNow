@@ -37,7 +37,12 @@ namespace NowSetup
             if (a.Shot != null) { using (var sf = new InstallForm(plan, false, false)) sf.Shots(a.Shot); return 0; }
             if (a.Silent)
             {
-                if (plan.AllUsers && !Sys.IsAdmin) return Relaunch(Payload.Self, Join(argv), true);
+                if (plan.AllUsers && !Sys.IsAdmin)
+                {
+                    int code = Relaunch(Payload.Self, Join(argv), true);
+                    if (code == 1223 && a.Run && plan.Replacing) InstallForm.Launch(Replace.ExeOf(plan.MainOld));   // 권한을 거절함 → 쓰던 앱을 다시 켜 줌
+                    return code;
+                }
                 foreach (var d in plan.Dirs()) Sys.Kill(Sys.RunningIn(d));
                 Engine.Install(plan, null);
                 if (a.Run) InstallForm.Launch(Path.Combine(plan.Dir, main.Exe));
@@ -97,7 +102,7 @@ namespace NowSetup
         {
             try
             {
-                var psi = new ProcessStartInfo(exe, args) { UseShellExecute = true, WorkingDirectory = Path.GetTempPath() };
+                var psi = new ProcessStartInfo(exe, args) { UseShellExecute = Sys.Root == null, WorkingDirectory = Path.GetTempPath() };
                 if (elevate) psi.Verb = "runas";
                 using (var p = Process.Start(psi))
                 {

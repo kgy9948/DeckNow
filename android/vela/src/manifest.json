@@ -1,8 +1,8 @@
 {
   "package": "com.pclink.companion",
-  "name": "DeckNow",
-  "versionName": "1.5.0",
-  "versionCode": 24,
+  "name": "TapDeck",
+  "versionName": "1.6.0",
+  "versionCode": 25,
   "minAPILevel": 1,
   "icon": "/common/logo.png",
   "deviceTypeList": ["watch"],

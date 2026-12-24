@@ -81,10 +81,24 @@ namespace PcLink
             catch { }
         }
 
+        /// <summary>이름이 바뀌기 전에 등록한 작업의 이름 (없으면 null)</summary>
+        static string OldTask(string name) { if (!name.StartsWith(Program.AppName)) return null; string o = Program.OldName + name.Substring(Program.AppName.Length); return TaskExists(o) ? o : null; }
+        /// <summary>옛 이름의 작업을 새 이름으로 (관리자 권한으로 켜졌을 때만. 작업으로 켜졌으면 늘 관리자). 아니면 옛 작업이 옛 exe 를 불러 계속 켜진다</summary>
+        public static void AdoptTask(string name, string exe, string args)
+        {
+            try
+            {
+                if (!IsAdmin) return;
+                string old = OldTask(name); if (old == null) return;
+                if (TaskExists(name) || TaskOp("create", name, exe, args, WindowsIdentity.GetCurrent().Name) == 0) { TaskOp("delete", old, exe, args, ""); Log.Write("시작 작업을 새 이름으로 옮김: " + old + " → " + name); }
+            }
+            catch (Exception ex) { Log.Write("시작 작업 옮기기: " + ex.Message); }
+        }
+
         /// <summary>지금 Windows 에 등록된 방식</summary>
         public static string Detect(string name)
         {
-            if (TaskExists(name)) return "task";
+            if (TaskExists(name) || OldTask(name) != null) return "task";
             try
             {
                 using var k = Registry.CurrentUser.OpenSubKey(RunKey);
@@ -107,7 +121,7 @@ namespace PcLink
             }
             catch (Exception ex) { return "레지스트리에 등록하지 못했습니다: " + ex.Message; }
 
-            bool want = mode == "task", has = TaskExists(name);
+            string old = OldTask(name); bool want = mode == "task", has = TaskExists(name) || old != null;
             if (!want && !has) return null;
             string op = want ? "create" : "delete";
             string user = WindowsIdentity.GetCurrent().Name;
@@ -126,7 +140,7 @@ namespace PcLink
             }
             catch (System.ComponentModel.Win32Exception) { return "UAC 확인을 취소해서 바꾸지 못했습니다"; }
             catch (Exception ex) { return ex.Message; }
-            bool now = TaskExists(name);
+            bool now = TaskExists(name) || OldTask(name) != null;
             if (want && !now) return "작업 스케줄러에 등록하지 못했습니다";
             if (!want && now) return "작업 스케줄러에서 지우지 못했습니다";
             return null;
@@ -159,6 +173,7 @@ namespace PcLink
 
         static int TaskOp(string op, string name, string exe, string args, string user)
         {
+            string was = OldTask(name); if (was != null) { int c = Run("schtasks.exe", $"/Delete /F /TN \"{was}\""); if (op == "delete" && !TaskExists(name)) return c; }
             if (op == "delete") return Run("schtasks.exe", $"/Delete /F /TN \"{name}\"");
             string E(string s) => SecurityElement.Escape(s ?? "");
             string sddl = TaskSddl(user);
@@ -227,9 +242,10 @@ namespace PcLink
             if (mode != "task" || IsAdmin) return false;
             // 작업이 이 exe 를 실행할 때만 (안 보이는 작업 · 다른 폴더의 예전 exe 를 가리키는 작업은 건너뜀)
             string exe = Environment.ProcessPath ?? "";
+            if (!TaskExists(name) && OldTask(name) is { } was) name = was;   // 이름이 바뀌기 전의 작업: 옛 exe 를 부르고, 그 exe 가 이 앱으로 넘겨준다
             string xml = RunOut("schtasks.exe", $"/Query /TN \"{name}\" /XML");
             var cmd = System.Text.RegularExpressions.Regex.Match(xml ?? "", @"<Command>\s*""?([^<""]+?)""?\s*</Command>");
-            if (!cmd.Success || !string.Equals(Path.GetFullPath(cmd.Groups[1].Value.Trim()), Path.GetFullPath(exe), StringComparison.OrdinalIgnoreCase)) return false;
+            if (!cmd.Success || !string.Equals(Path.GetFullPath(cmd.Groups[1].Value.Trim()), Path.GetFullPath(exe), StringComparison.OrdinalIgnoreCase) && !string.Equals(Path.GetFullPath(cmd.Groups[1].Value.Trim()), Path.Combine(Path.GetDirectoryName(Path.GetFullPath(exe)), Program.OldName + ".exe"), StringComparison.OrdinalIgnoreCase)) return false;
             string f = Path.Combine(dir, HandoffFile);
             try
             {

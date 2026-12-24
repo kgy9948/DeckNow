@@ -13,7 +13,7 @@ namespace PcLink;
 /// </summary>
 public sealed class SetupWizard : ThemedForm
 {
-    public static readonly string[] Steps = { "환영합니다", "방화벽 허용", "화면 스트리밍 · ReNow", "Windows 시작 시", "DeckNow 마이크 (사운드보드)", "주요 옵션", "원격 · 네트워크", "폰/태블릿 연결", "실험실", "준비 완료" };
+    public static readonly string[] Steps = { "환영합니다", "방화벽 허용", "화면 스트리밍 · Rewynd", "Windows 시작 시", "TapDeck 마이크 (사운드보드)", "주요 옵션", "원격 · 네트워크", "폰/태블릿 연결", "실험실", "준비 완료" };
     const int StepOptions = 5, StepRemote = 6, StepPair = 7, StepLabs = 8;
 
     readonly Action _lookChanged;
@@ -195,7 +195,7 @@ public sealed class SetupWizard : ThemedForm
     // ═════════════════════════════════════════════════════════
     void BuildWelcome()
     {
-        Para($"{Program.AppName} 는 태블릿 · 폰을 PC 의 스트림덱 · 미니 모니터 · 리모컨 · 믹서로 쓰게 해 줍니다. 이 PC 쪽에서 필요한 준비를 몇 단계로 끝내겠습니다.");
+        Para($"{Program.AppName} 은 태블릿 · 폰을 PC 의 스트림덱 · 미니 모니터 · 리모컨 · 믹서로 쓰게 해 줍니다. 이 PC 쪽에서 필요한 준비를 몇 단계로 끝내겠습니다.");
         var c = Card("언어 · 테마");
         string[] langs = { "auto", "ko", "en" };
         var lang = new TCombo(240, "자동 (Windows 언어)", "한국어", "English") { SelectedIndex = Math.Max(0, Array.IndexOf(langs, Program.Cfg.Language ?? "auto")) };
@@ -228,7 +228,7 @@ public sealed class SetupWizard : ThemedForm
         };
         Row(c, "자동", follow);
         var how = Card("준비할 것");
-        Span(how, L.Text("① 태블릿 · 폰에 DeckNow 앱 설치 (이 폴더의 Android\\DeckNow-*.apk)\n② PC 와 태블릿을 같은 Wi-Fi(공유기)에 연결\n③ 이 창이 알려 주는 PIN 을 앱에 입력하면 끝", false, 600));
+        Span(how, L.Text("① 태블릿 · 폰에 TapDeck 앱 설치 (이 폴더의 Android\\TapDeck-*.apk)\n② PC 와 태블릿을 같은 Wi-Fi(공유기)에 연결\n③ 이 창이 알려 주는 PIN 을 앱에 입력하면 끝", false, 600));
     }
 
     // ═════════════════════════════════════════════════════════
@@ -236,7 +236,7 @@ public sealed class SetupWizard : ThemedForm
     // ═════════════════════════════════════════════════════════
     void BuildFirewall()
     {
-        Para("폰/태블릿이 이 PC 를 찾고(검색) 연결하려면 Windows 방화벽이 DeckNow 를 막지 않아야 합니다. 개인 네트워크(집 · 사무실 Wi-Fi)에서만 허용합니다.", true);
+        Para("폰/태블릿이 이 PC 를 찾고(검색) 연결하려면 Windows 방화벽이 TapDeck 을 막지 않아야 합니다. 개인 네트워크(집 · 사무실 Wi-Fi)에서만 허용합니다.", true);
         var c = Card("Windows 방화벽");
         var state = L.Text(I18n.T("확인 중…"));
         var net = Sub("");
@@ -301,21 +301,21 @@ public sealed class SetupWizard : ThemedForm
     // ═════════════════════════════════════════════════════════
     void BuildReNow()
     {
-        Para("ReNow 는 게임 장면을 단축키로 저장하는 리플레이 녹화기입니다. 폰/태블릿의 '클립' 탭과 덱의 리플레이 버튼이 ReNow 를 씁니다. 필요 없으면 건너뛰어도 됩니다.", true);
+        Para("Rewynd 는 게임 장면을 단축키로 저장하는 리플레이 녹화기입니다. 폰/태블릿의 '클립' 탭과 덱의 리플레이 버튼이 Rewynd 를 씁니다. 필요 없으면 건너뛰어도 됩니다.", true);
         var fc = Card("FFmpeg");
         var fr = FfmpegSetup.Row();
         Row(fc, "상태", fr.state);
         Row(fc, "", fr.btn);
         Span(fc, Sub("폰/태블릿에서 PC 화면을 보는 미니 모니터에 씁니다. 나중에 '연동 · 파일' 에서도 받을 수 있습니다."));
-        var c = Card("ReNow");
+        var c = Card("Rewynd");
         var state = L.Text("");
-        var btn = new TButton("ReNow 실행", BtnKind.Primary);
+        var btn = new TButton("Rewynd 실행", BtnKind.Primary);
         void Refresh()
         {
             bool running = ReNowSetup.Running; string exe = running ? null : ReNowSetup.FindExe();
-            state.Text = I18n.T(running ? "실행 중 ✓" : exe != null ? "설치됨 · 꺼져 있음" : "설치되어 있지 않음 · ReNow 는 따로 설치하는 앱입니다");
+            state.Text = I18n.T(running ? "실행 중 ✓" : exe != null ? "설치됨 · 꺼져 있음" : "설치되어 있지 않음 · Rewynd 는 따로 설치하는 앱입니다");
             state.ForeColor = running ? T.Cur.Good : exe != null ? T.Cur.Text : T.Cur.Warn;
-            btn.Text = I18n.T("ReNow 실행");
+            btn.Text = I18n.T("Rewynd 실행");
             btn.Visible = !running && exe != null;
             btn.Fit();
         }
@@ -330,7 +330,7 @@ public sealed class SetupWizard : ThemedForm
         };
         Row(c, "상태", state);
         Row(c, "", btn);
-        Span(c, Sub("ReNow 가 필요하면 LauncherNow 나 ReNow 웹사이트에서 따로 설치하세요. 설치하면 DeckNow 가 알아서 연결합니다."));
+        Span(c, Sub("Rewynd 가 필요하면 NowDock 이나 Rewynd 웹사이트에서 따로 설치하세요. 설치하면 TapDeck 이 알아서 연결합니다."));
         int n = 0;
         _onTick = () => { if (++n % 3 == 0) Refresh(); };
         Refresh();
@@ -341,7 +341,7 @@ public sealed class SetupWizard : ThemedForm
     // ═════════════════════════════════════════════════════════
     void BuildStartup()
     {
-        Para("PC 를 켤 때 DeckNow 를 자동으로 실행하면, 폰/태블릿에서 바로 연결할 수 있습니다. 창을 띄울지 트레이로 최소화할지도 고를 수 있습니다.", true);
+        Para("PC 를 켤 때 TapDeck 을 자동으로 실행하면, 폰/태블릿에서 바로 연결할 수 있습니다. 창을 띄울지 트레이로 최소화할지도 고를 수 있습니다.", true);
         var c = Card("Windows 시작 시");
         var startup = new TCombo(400, StartupManager.Modes.Select(m => (object)StartupManager.Label(m)).ToArray())
             { SelectedIndex = Math.Max(0, Array.IndexOf(StartupManager.Modes, Program.Cfg.StartupMode)) };
@@ -384,7 +384,7 @@ public sealed class SetupWizard : ThemedForm
             Span(ok, Sub("다른 태블릿 · 폰도 같은 방법으로 더 연결할 수 있습니다. [다음]을 누르세요."));
         }
         var c = Card("앱에서 이 PC 고르기");
-        Span(c, L.Text("① 태블릿 · 폰에서 DeckNow 앱을 엽니다 (처음이면 앱의 초기 설정이 이어집니다).\n② 'PC 찾기' 목록에서 아래 이름을 누릅니다.\n③ 아래 PIN 6자리를 입력합니다.", false, 600));
+        Span(c, L.Text("① 태블릿 · 폰에서 TapDeck 앱을 엽니다 (처음이면 앱의 초기 설정이 이어집니다).\n② 'PC 찾기' 목록에서 아래 이름을 누릅니다.\n③ 아래 PIN 6자리를 입력합니다.", false, 600));
         var ips = Net.LanIPs();
         Row(c, "PC 이름", L.Text($"{Program.Cfg.HostName}"));
         Row(c, "주소", L.Text($"{(ips.Count > 0 ? string.Join(", ", ips) : I18n.T("네트워크 없음"))}  ·  {I18n.T("포트")} {Program.Cfg.Port}"));
@@ -426,7 +426,7 @@ public sealed class SetupWizard : ThemedForm
     // ═════════════════════════════════════════════════════════
     void BuildDone()
     {
-        Para("준비가 끝났습니다. [시작하기]를 누르면 DeckNow 창이 열립니다. 창을 닫아도 트레이에서 계속 동작합니다. 여기서 고른 것은 설정에서 언제든 바꿀 수 있습니다.");
+        Para("준비가 끝났습니다. [시작하기]를 누르면 TapDeck 창이 열립니다. 창을 닫아도 트레이에서 계속 동작합니다. 여기서 고른 것은 설정에서 언제든 바꿀 수 있습니다.");
         var c = Card("설정 요약");
         var (fws, _) = CheckFirewall();
         bool fw = fws != "none";
@@ -441,10 +441,10 @@ public sealed class SetupWizard : ThemedForm
         }
         Item("언어 · 테마", (Program.Cfg.Language == "en" ? "English" : Program.Cfg.Language == "ko" ? "한국어" : I18n.T("자동")) + " · " + Program.Cfg.Theme, 0);
         Item("방화벽", fw ? I18n.T("허용됨") : I18n.T("허용 안 됨 — 폰/태블릿이 못 찾을 수 있음"), 1, !fw);
-        Item("ReNow", rn ? I18n.T("설치됨") : I18n.T("없음 (클립 기능 꺼짐)"), 2);
+        Item("Rewynd", rn ? I18n.T("설치됨") : I18n.T("없음 (클립 기능 꺼짐)"), 2);
         Item("Windows 시작 시", I18n.T(StartupManager.Label(Program.Cfg.StartupMode)) + (Program.Cfg.StartupMode == "off" ? "" : " · " + I18n.T(StartupManager.ViewLabel(Program.Cfg.StartupView))), 3);
         bool cab = VoiceMix.CableInstalled;
-        Item("DeckNow 마이크", cab ? I18n.T(Program.Cfg.Voice?.Mode == "mic" ? "켜짐 · Discord 에서 'DeckNow' 를 마이크로" : "설치됨 · 꺼짐") : I18n.T("설치 안 함 (사운드보드는 스피커로만)"), 4);
+        Item("TapDeck 마이크", cab ? I18n.T(Program.Cfg.Voice?.Mode == "mic" ? "켜짐 · Discord 에서 'TapDeck' 을 마이크로" : "설치됨 · 꺼짐") : I18n.T("설치 안 함 (사운드보드는 스피커로만)"), 4);
         var cf = Program.Cfg;
         Item("주요 옵션", string.Join(" · ", new[]
         {
@@ -463,8 +463,8 @@ public sealed class SetupWizard : ThemedForm
     // ═════════════════════════════════════════════════════════
     void BuildVoice()
     {
-        Para("사운드보드를 Discord · 게임 음성 채팅에서 마이크처럼 쓰려면 가상 오디오 케이블이 필요합니다. 버튼 하나로 VB-CABLE(VB-Audio 의 무료 기부형 드라이버)을 받아 설치하고, 이름을 'DeckNow' 로 바꿔 내 마이크와 사운드보드를 함께 보냅니다. 필요 없으면 건너뛰세요.", true);
-        var c = Card("가상 케이블 'DeckNow'");
+        Para("사운드보드를 Discord · 게임 음성 채팅에서 마이크처럼 쓰려면 가상 오디오 케이블이 필요합니다. 버튼 하나로 VB-CABLE(VB-Audio 의 무료 기부형 드라이버)을 받아 설치하고, 이름을 'TapDeck' 으로 바꿔 내 마이크와 사운드보드를 함께 보냅니다. 필요 없으면 건너뛰세요.", true);
+        var c = Card("가상 케이블 'TapDeck'");
         var state = L.Text("");
         var btn = new TButton("설치하기 (VB-CABLE)", BtnKind.Primary);
         void Refresh()
@@ -477,7 +477,7 @@ public sealed class SetupWizard : ThemedForm
         }
         btn.Click += async (o, e) =>
         {
-            if (I18n.Box(this, "vb-audio.com 의 공식 VB-CABLE 파일을 받아 확인한 뒤 VB-Audio 설치 창을 엽니다.\n관리자 확인 후 그 창에서 'Install Driver' 를 누르세요. 끝나면 DeckNow 가 이름을 바꾸고 연결합니다.\n\nVB-CABLE 은 VB-Audio 의 기부형 제품입니다 (www.vb-cable.com).",
+            if (I18n.Box(this, "vb-audio.com 의 공식 VB-CABLE 파일을 받아 확인한 뒤 VB-Audio 설치 창을 엽니다.\n관리자 확인 후 그 창에서 'Install Driver' 를 누르세요. 끝나면 TapDeck 이 이름을 바꾸고 연결합니다.\n\nVB-CABLE 은 VB-Audio 의 기부형 제품입니다 (www.vb-cable.com).",
                     Program.AppName, MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return;
             btn.Enabled = false; Refresh();
             try { await VoiceMix.Install(); }
@@ -499,11 +499,11 @@ public sealed class SetupWizard : ThemedForm
                 VoiceMix.Apply(new System.Text.Json.Nodes.JsonObject { ["inputs"] = list, ["mode"] = "mic" });
             };
             Row(c, "내 마이크", combo);
-            var defRec = new TCheck("Windows 기본 녹음 장치를 DeckNow 로") { Checked = Program.Cfg.Voice?.DefaultRecording == true };
+            var defRec = new TCheck("Windows 기본 녹음 장치를 TapDeck 으로") { Checked = Program.Cfg.Voice?.DefaultRecording == true };
             defRec.CheckedChanged += (o, e) => VoiceMix.Apply(new System.Text.Json.Nodes.JsonObject { ["defaultRecording"] = defRec.Checked, ["mode"] = "mic" });
             Row(c, "", defRec);
         }
-        Span(c, Sub("설치 후 Discord › 설정 › 음성 및 비디오 › 입력 장치에서 'DeckNow' 를 고르세요. 마이크 여러 개 · 같이 듣기 · 음성 변조 · 폰/태블릿을 PC 스피커로는 DeckNow 창 › 마이크 · 사운드보드에서 바꿉니다."));
+        Span(c, Sub("설치 후 Discord › 설정 › 음성 및 비디오 › 입력 장치에서 'TapDeck' 을 고르세요. 마이크 여러 개 · 같이 듣기 · 음성 변조 · 폰/태블릿을 PC 스피커로는 TapDeck 창 › 마이크 · 사운드보드에서 바꿉니다."));
         int n = 0;
         _onTick = () => { if (++n % 2 == 0) Refresh(); };
         Refresh();
@@ -514,21 +514,21 @@ public sealed class SetupWizard : ThemedForm
     // ═════════════════════════════════════════════════════════
     void BuildOptions()
     {
-        Para("자주 바꾸는 설정입니다. 기본값 그대로 두어도 됩니다 — 모두 DeckNow 창의 설정에서 다시 바꿀 수 있습니다.", true);
+        Para("자주 바꾸는 설정입니다. 기본값 그대로 두어도 됩니다 — 모두 TapDeck 창의 설정에서 다시 바꿀 수 있습니다.", true);
         var cf = Program.Cfg;
         TCheck Ck(string text, bool cur, Action<bool> set) { var k = new TCheck(text) { Checked = cur }; k.CheckedChanged += (o, e) => { set(k.Checked); cf.Save(); }; return k; }
         var c1 = Card("알림");
         Span(c1, L.Stack(
             Ck("폰 · 태블릿이 연결(페어링)하려고 하면 알림 (PIN 함께 표시)", cf.NotifyPairing, v => cf.NotifyPairing = v),
             Ck("페어링한 기기가 10분 넘게 없다가 다시 연결되면 알림", cf.NotifyConnect, v => cf.NotifyConnect = v)));
-        var c2 = Card("원격 권한", "폰/태블릿에서 할 수 있는 일 (DeckNow 창 › 기능 · 권한 에서 기능별로 더 자세히)");
+        var c2 = Card("원격 권한", "폰/태블릿에서 할 수 있는 일 (TapDeck 창 › 기능 · 권한 에서 기능별로 더 자세히)");
         Span(c2, L.Stack(
             Ck("원격 전원 끄기/다시 시작 허용", cf.AllowPowerOff, v => cf.AllowPowerOff = v),
             Ck("덱 버튼의 '명령 실행' 허용 (주의)", cf.AllowCommands, v => cf.AllowCommands = v)));
         Span(c2, Sub("'명령 실행' 은 덱 버튼으로 이 PC 에서 아무 명령이나 실행할 수 있게 합니다. 직접 만든 덱만 쓸 때 켜세요."));
         var c3 = Card("가상 모니터 · 업데이트");
         Span(c3, L.Stack(
-            Ck("DeckNow 를 끄면 가상 모니터도 끄기 (끌 때 경고)", cf.VdOffOnExit, v => cf.VdOffOnExit = v),
+            Ck("TapDeck 을 끄면 가상 모니터도 끄기 (끌 때 경고)", cf.VdOffOnExit, v => cf.VdOffOnExit = v),
             Ck("시작할 때 새 버전 확인 (하루 한 번)", cf.AutoUpdateCheck, v => cf.AutoUpdateCheck = v)));
     }
 
@@ -538,7 +538,7 @@ public sealed class SetupWizard : ThemedForm
     void BuildRemote()
     {
         Para("같은 Wi-Fi 에서는 따로 할 것이 없습니다. 집 밖(모바일 데이터 · 다른 Wi-Fi)에서도 연결하려면 아래 둘 중 하나를 고르세요. 필요 없으면 건너뛰세요.", true);
-        var c = Card("🌐 인터넷에서 연결 (UPnP)", "공유기에 DeckNow 포트를 자동으로 열어 집 밖에서도 연결 — 믿을 수 있는 내 네트워크에서만");
+        var c = Card("🌐 인터넷에서 연결 (UPnP)", "공유기에 TapDeck 포트를 자동으로 열어 집 밖에서도 연결 — 믿을 수 있는 내 네트워크에서만");
         Span(c, UpnpUi.Build(this, Math.Max(360, (int)(BodyW / T.DpiScale) - 60)));
         var v = Card("VPN (Tailscale 등) — 포트를 열지 않아 더 안전");
         Span(v, Sub("집 밖에서는 Tailscale 같은 VPN 으로 연결할 수 있습니다: PC 와 폰/태블릿 모두 같은 VPN 에 로그인 → 폰/태블릿 'PC 연결 › 주소로 연결' 에 VPN 주소 입력. 한 번 연결하면 집(LAN) ↔ 밖(VPN) 주소를 폰/태블릿이 알아서 바꿉니다."));
@@ -555,7 +555,7 @@ public sealed class SetupWizard : ThemedForm
         var warn = Para("⚠ 실험 기능은 불안정하거나 예고 없이 바뀌거나 빠질 수 있습니다. 문제가 생기면 끄세요.");
         warn.ForeColor = T.Cur.Warn; warn.Font = T.Cur.Bold;
         Para("모두 꺼져 있고, 켜지 않으면 아무것도 바뀌지 않습니다. ⚙ 표시는 Windows 설정을 바꾸므로 켤 때 무엇을 바꾸는지 · 되돌리는 법을 먼저 보여 줍니다.", true);
-        var c1 = Card("🧪 기기가 멀어지면 PC 잠금", "폰 · 태블릿의 DeckNow 소식이 끊기면 (앱을 닫거나 · 화면이 꺼지거나 · Wi-Fi 밖으로 나가면) PC 를 잠급니다");
+        var c1 = Card("🧪 기기가 멀어지면 PC 잠금", "폰 · 태블릿의 TapDeck 소식이 끊기면 (앱을 닫거나 · 화면이 꺼지거나 · Wi-Fi 밖으로 나가면) PC 를 잠급니다");
         var lockOn = new TCheck("켜기") { Checked = Labs.On(Labs.AutoLock) };
         lockOn.CheckedChanged += (o, e) =>
         {
@@ -577,9 +577,9 @@ public sealed class SetupWizard : ThemedForm
             Span(c, r);
         }
         Sys(Labs.KeepAwake, "🧪 ⚙ 덱을 쓰는 동안 PC 잠들지 않게", "폰 · 태블릿이 화면을 보거나 버튼을 누르는 동안(마지막 사용 뒤 2분까지) Windows 절전 · 최대 절전으로 들어가지 않게 합니다");
-        Sys(Labs.WifiPower, "🧪 ⚙ Wi-Fi 어댑터 절전 끄기", "DeckNow 가 켜져 있는 동안 전원 계획의 무선 어댑터 절전 모드를 '최대 성능' 으로 — 버튼 반응 · 화면 지연이 들쭉날쭉한 노트북에");
+        Sys(Labs.WifiPower, "🧪 ⚙ Wi-Fi 어댑터 절전 끄기", "TapDeck 이 켜져 있는 동안 전원 계획의 무선 어댑터 절전 모드를 '최대 성능' 으로 — 버튼 반응 · 화면 지연이 들쭉날쭉한 노트북에");
         Sys(Labs.WlanStream, "🧪 ⚙ 화면을 보는 동안 Wi-Fi 스트리밍 모드", "폰 · 태블릿이 PC 화면을 보거나 조작하는 동안 Wi-Fi 백그라운드 검색을 멈추고 스트리밍 모드로 — 몇 초마다 끊기듯 멈추는 현상을 줄입니다");
-        Para("Claude Code 알림(ClaNotiNow) · 모두 되돌리기는 DeckNow 창 › 실험실에 있습니다.", true);
+        Para("Claude Code 알림(PingMen) · 모두 되돌리기는 TapDeck 창 › 실험실에 있습니다.", true);
     }
 
     // ═════════════════════════════════════════════════════════

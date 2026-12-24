@@ -77,6 +77,6 @@ const rpk = fs.readdirSync(path.join(work, 'dist')).find((f) => f.endsWith('.rpk
 if (!rpk) { console.error('rpk 가 만들어지지 않았습니다'); process.exit(1) }
 const out = path.join(root, 'work', 'out')
 fs.mkdirSync(out, { recursive: true })
-const dst = path.join(out, `DeckNow-${variant}${fetchOnly ? '-fetchtest' : emuFit ? '-emutest' : ''}-${m.versionName}${release ? '' : '-debug'}.rpk`)
+const dst = path.join(out, `TapDeck-${variant}${fetchOnly ? '-fetchtest' : emuFit ? '-emutest' : ''}-${m.versionName}${release ? '' : '-debug'}.rpk`)
 fs.copyFileSync(path.join(work, 'dist', rpk), dst)
 console.log('→', dst)

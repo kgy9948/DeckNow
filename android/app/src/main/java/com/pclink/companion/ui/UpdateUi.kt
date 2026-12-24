@@ -79,7 +79,7 @@ fun UpdateBanner(modifier: Modifier = Modifier) {
         }
         Spacer(Modifier.height(10.dp))
         InstallControls(r) { TextButton(onClick = { UpdateCheck.later(r) }) { Text("나중에") } }
-        Text("PC 의 DeckNow 도 같은 버전으로 올려 주세요 (PC 앱의 '업데이트 확인').", color = TextSub, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+        Text("PC 의 TapDeck 도 같은 버전으로 올려 주세요 (PC 앱의 '업데이트 확인').", color = TextSub, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
     }
 }
 
@@ -109,14 +109,14 @@ fun VersionBanner(modifier: Modifier = Modifier) {
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text("PC 와 이 앱의 버전이 맞지 않습니다", color = TextMain, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                Text(tr("PC 의 DeckNow: v") + pc + "  ·  " + tr("이 앱: v") + app, color = TextSub, fontSize = 12.sp)
+                Text(tr("PC 의 TapDeck: v") + pc + "  ·  " + tr("이 앱: v") + app, color = TextSub, fontSize = 12.sp)
             }
             IconButton(onClick = { VersionMatch.dismissed = VersionMatch.key(app) }) { Icon(Icons.Filled.Close, tr("닫기"), tint = TextSub) }
         }
         Spacer(Modifier.height(6.dp))
         Text("버전이 다르면 일부 기능이 동작하지 않거나 다르게 보일 수 있습니다.", color = TextSub, fontSize = 13.sp)
         if (VersionMatch.older(app) < 0) {
-            Text(tr("PC 의 DeckNow 를 v") + app + tr(" 로 올려 주세요 (PC 앱 창 위쪽 '업데이트 확인' · GitHub 릴리스)."), color = TextMain, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
+            Text(tr("PC 의 TapDeck 을 v") + app + tr(" 로 올려 주세요 (PC 앱 창 위쪽 '업데이트 확인' · GitHub 릴리스)."), color = TextMain, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
         } else {
             Text(tr("이 앱을 v") + pc + tr(" 로 올려 주세요."), color = TextMain, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
             Spacer(Modifier.height(8.dp))
@@ -165,7 +165,7 @@ fun UpdateSection() {
                 Text(tr("새 버전이 있습니다: v") + r.versionText, color = Accent, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 InstallControls(r)
-                Text("PC 의 DeckNow 도 같은 버전으로 올려 주세요 (PC 앱의 '업데이트 확인').", color = TextSub, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+                Text("PC 의 TapDeck 도 같은 버전으로 올려 주세요 (PC 앱의 '업데이트 확인').", color = TextSub, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
             }
             else -> Text(tr("최신 버전입니다") + " (v$ver · GitHub v${r.versionText})", color = TextSub, fontSize = 13.sp)
         }
@@ -177,5 +177,14 @@ fun UpdateSection() {
             Text("새 버전이 있으면 화면 위에 알려 줍니다 · '받아서 설치' 로 바로 업데이트", color = TextSub, fontSize = 12.sp)
         }
         Switch(checked = UpdateCheck.auto, onCheckedChange = { UpdateCheck.changeAuto(it) })
+    }
+    val cx = androidx.compose.ui.platform.LocalContext.current
+    val again = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(com.pclink.companion.AfterUpdate.on(cx)) }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("업데이트한 뒤 다시 켜기", color = TextMain)
+            Text("Android 가 바로 여는 것을 막으면 알림으로 알려 줍니다", color = TextSub, fontSize = 12.sp)
+        }
+        Switch(checked = again.value, onCheckedChange = { again.value = it; com.pclink.companion.AfterUpdate.setOn(cx, it) })
     }
 }

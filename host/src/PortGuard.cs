@@ -64,10 +64,10 @@ static class PortGuard
         using (p)
         {
             string name = p.ProcessName;
-            bool ours = name.Equals("DeckNow", StringComparison.OrdinalIgnoreCase) || name.Equals("PcLinkHost", StringComparison.OrdinalIgnoreCase);
+            bool ours = name.Equals("TapDeck", StringComparison.OrdinalIgnoreCase) || name.Equals("DeckNow", StringComparison.OrdinalIgnoreCase) || name.Equals("PcLinkHost", StringComparison.OrdinalIgnoreCase);
             if (!ours &&
-                I18n.Box($"포트 {port} 를 다른 프로그램({name}, PID {pid})이 쓰고 있습니다.\n그 프로그램을 끄고 DeckNow 를 시작할까요?",
-                         "DeckNow", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
+                I18n.Box($"포트 {port} 를 다른 프로그램({name}, PID {pid})이 쓰고 있습니다.\n그 프로그램을 끄고 TapDeck 을 시작할까요?",
+                         "TapDeck", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes)
                 return false;
             try
             {
@@ -79,7 +79,7 @@ static class PortGuard
             {
                 Log.Write($"{name} (PID {pid}) 끄기 실패: {ex.Message}");
                 I18n.Box($"포트 {port} 를 쓰는 {name} (PID {pid}) 를 끄지 못했습니다.\n관리자 권한으로 실행 중일 수 있습니다. 트레이 아이콘에서 직접 끈 뒤 다시 실행하세요.",
-                         "DeckNow", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                         "TapDeck", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return false;
             }
         }

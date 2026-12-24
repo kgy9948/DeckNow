@@ -11,7 +11,7 @@ public static class ClipPreview
 {
     public const int Width = 1280, Height = 720, Fps = 30;
     static readonly SemaphoreSlim _gate = new(1, 1);
-    static string Dir => Path.Combine(Path.GetTempPath(), "DeckNow-preview" + Program.Profile);
+    static string Dir => Path.Combine(Path.GetTempPath(), "TapDeck-preview" + Program.Profile);
 
     static string PathOf(string id) => Path.Combine(Dir, string.Concat(id.Where(char.IsLetterOrDigit)) + ".mp4");
 
@@ -27,7 +27,7 @@ public static class ClipPreview
             Directory.CreateDirectory(Dir);
             Cleanup();
             var (port, key, _) = Program.Replay.Endpoint();
-            if (port == 0) throw new InvalidOperationException("ReNow 가 실행 중이 아닙니다");
+            if (port == 0) throw new InvalidOperationException("Rewynd 가 실행 중이 아닙니다");
             string ff = Program.Screen.Ffmpeg ?? throw new InvalidOperationException("FFmpeg 를 찾지 못했습니다");
             string tmp = path + ".part.mp4";
             string err = await Encode(ff, Program.Screen.Encoder, port, key, id, tmp, ct);

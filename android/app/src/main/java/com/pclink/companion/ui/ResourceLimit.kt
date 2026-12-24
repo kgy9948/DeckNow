@@ -134,7 +134,7 @@ fun ResourceSection() {
     val scope = rememberCoroutineScope()
     val r = ResLimit
     SectionCard("성능 프리셋") {
-        Text("DeckNow 가 이 기기와 PC 의 자원(배터리·발열·CPU·GPU·와이파이)을 얼마나 쓸지 정합니다.", color = TextSub, fontSize = 13.sp)
+        Text("TapDeck 이 이 기기와 PC 의 자원(배터리·발열·CPU·GPU·와이파이)을 얼마나 쓸지 정합니다.", color = TextSub, fontSize = 13.sp)
         Spacer(Modifier.height(10.dp))
         Text("이 기기", color = TextMain)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -181,7 +181,7 @@ fun ResourceSection() {
                 delay(5000)
             }
         }
-        Text("PC (DeckNow 호스트)", color = TextMain)
+        Text("PC (TapDeck 호스트)", color = TextMain)
         if (PcClient.host == null) { Text("PC 에 연결하면 바꿀 수 있습니다.", color = TextSub, fontSize = 12.sp); return@SectionCard }
         val cur = pc
         if (cur == null) { Text(err?.let { "불러오지 못함: $it (PC 프로그램이 오래된 버전일 수 있습니다)" } ?: "불러오는 중…", color = TextSub, fontSize = 12.sp); return@SectionCard }

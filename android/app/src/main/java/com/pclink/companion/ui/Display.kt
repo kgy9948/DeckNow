@@ -51,13 +51,13 @@ enum class BrightMode(val label: String, val desc: String) {
 }
 
 enum class ScreenMode(val label: String, val desc: String) {
-    KeepOn("항상 켜짐", "DeckNow 를 보는 동안 화면이 꺼지지 않습니다."),
+    KeepOn("항상 켜짐", "TapDeck 을 보는 동안 화면이 꺼지지 않습니다."),
     System("시스템 따름", "이 기기의 화면 자동 꺼짐 시간을 그대로 따릅니다."),
     Saver("화면 보호기", "고른 시간 동안 만지지 않으면 화면 보호기로 바뀝니다. 화면을 터치하면 돌아옵니다.")
 }
 
 enum class SaverStyle(val label: String) {
-    DeckNow("DeckNow"), Analog("아날로그 시계"), Digital("디지털 시계"), StandBy("스탠바이 (달력)"), Bounce("DVD 스타일")
+    DeckNow("TapDeck"), Analog("아날로그 시계"), Digital("디지털 시계"), StandBy("스탠바이 (달력)"), Bounce("DVD 스타일")
 }
 
 object DisplayPrefs {
@@ -353,7 +353,7 @@ private fun BoxScope.BounceSaver() {
             contentAlignment = Alignment.Center
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("DeckNow", color = col, fontSize = 52.sp, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic, letterSpacing = (-2).sp)
+                Text("TapDeck", color = col, fontSize = 52.sp, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic, letterSpacing = (-2).sp)
                 Box(Modifier.width(200.dp).height(22.dp).clip(RoundedCornerShape(50)).background(col), contentAlignment = Alignment.Center) {
                     Text("STREAM · DECK", color = Color.Black, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 4.sp)
                 }
@@ -452,7 +452,7 @@ fun SaverThumb(style: SaverStyle, selected: Boolean, modifier: Modifier, onClick
                     Box(Modifier.size(52.dp, 44.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF1C1C1E)), contentAlignment = Alignment.Center) { Text("9:41", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold) }
                     Box(Modifier.size(52.dp, 44.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF1C1C1E)), contentAlignment = Alignment.Center) { Text("12월", color = Color(0xFFFF453A), fontSize = 12.sp, fontWeight = FontWeight.Bold) }
                 }
-                SaverStyle.Bounce -> Text("DeckNow", color = Color(0xFF7C5CFF), fontSize = 18.sp, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic, maxLines = 1, modifier = Modifier.offset(6.dp, (-10).dp))
+                SaverStyle.Bounce -> Text("TapDeck", color = Color(0xFFB87FDB), fontSize = 18.sp, fontWeight = FontWeight.Black, fontStyle = FontStyle.Italic, maxLines = 1, modifier = Modifier.offset(6.dp, (-10).dp))
                 SaverStyle.DeckNow -> Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     listOf(Accent, Color(0xFF2ECC71), Color(0xFFFFB02E)).forEach { c -> Canvas(Modifier.size(22.dp)) { drawArc(c, 135f, 200f, false, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round)) } }
                 }

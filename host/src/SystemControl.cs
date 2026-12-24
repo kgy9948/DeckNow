@@ -112,7 +112,7 @@ public static class SystemControl
             case "shutdown":
             case "restart":
                 if (!cfg.AllowPowerOff) throw new UnauthorizedAccessException("PC에서 원격 전원 끄기가 꺼져 있습니다");
-                Process.Start(new ProcessStartInfo("shutdown.exe", (action == "shutdown" ? "/s" : "/r") + " /t 5 /c \"DeckNow 에서 요청\"") { CreateNoWindow = true, UseShellExecute = false });
+                Process.Start(new ProcessStartInfo("shutdown.exe", (action == "shutdown" ? "/s" : "/r") + " /t 5 /c \"TapDeck 에서 요청\"") { CreateNoWindow = true, UseShellExecute = false });
                 return action == "shutdown" ? "5초 뒤 종료" : "5초 뒤 다시 시작";
             case "cancel":
                 Process.Start(new ProcessStartInfo("shutdown.exe", "/a") { CreateNoWindow = true, UseShellExecute = false });

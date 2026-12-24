@@ -54,11 +54,11 @@ private fun c(rgb: Long) = Color(0xFF000000 or rgb)
 object Themes {
     val all = listOf(
         AppTheme("심플 라이트", "깔끔한 평면 · 라이트 (기본)", Chrome.Modern, false,
-            c(0xF5F6FA), c(0xFFFFFF), c(0xF0F1F6), c(0xE3E5EC), c(0x15171C), c(0x6A6F7E), c(0x5B5BF0), Color.White, c(0x6D6DF4),
-            c(0xFFFFFF), c(0xFFFFFF), c(0x4B5060), c(0xEEEEFD), c(0x3F3FD8), c(0xFFFFFF), c(0xFFFFFF), c(0x15171C),
+            c(0xF5F6FA), c(0xFFFFFF), c(0xF0F1F6), c(0xE3E5EC), c(0x15171C), c(0x6A6F7E), c(0x8A35BF), Color.White, c(0x9C4BCF),
+            c(0xFFFFFF), c(0xFFFFFF), c(0x4B5060), c(0xF4EAFA), c(0x772DA6), c(0xFFFFFF), c(0xFFFFFF), c(0x15171C),
             c(0xFFFFFF), c(0xDADDE6), c(0xF0F1F6), c(0xE6E8EF), radiusPx = 8, cardRadiusPx = 12),
         AppTheme("심플 다크", "깔끔한 평면 · 다크 (기본)", Chrome.Modern, true,
-            c(0x111215), c(0x1B1C21), c(0x24262D), c(0x2E3038), c(0xECECF1), c(0x9A9CAA), c(0x7C5CFF), Color.White, c(0x8F74FF),
+            c(0x111215), c(0x1B1C21), c(0x24262D), c(0x2E3038), c(0xECECF1), c(0x9A9CAA), c(0xB87FDB), c(0x101114), c(0xC596E2),
             c(0x0C0D10), c(0x0C0D10), c(0xA9ABB8), c(0x1F2027), c(0xFFFFFF), c(0x0C0D10), c(0x0C0D10), c(0xECECF1),
             c(0x24262D), c(0x363945), c(0x2A2C34), c(0x32343D), danger = c(0xFF5D6C), good = c(0x46D17E), warn = c(0xFFC14D), radiusPx = 8, cardRadiusPx = 12),
         AppTheme("기본", "Windows 11 · Fluent", Chrome.Win11, false,

@@ -428,7 +428,7 @@ public static class Audio
     // ─────────────────────────────────────────────────────────────
     //  사운드보드: 문서\DeckNow\사운드 폴더의 소리 파일을 PC 에서 재생
     // ─────────────────────────────────────────────────────────────
-    public static string SoundDir { get { var d = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "DeckNow", "사운드"); Directory.CreateDirectory(d); return d; } }
+    public static string SoundDir { get { var d = Path.Combine(Extras.Docs, "사운드"); Directory.CreateDirectory(d); return d; } }
     static readonly string[] SoundExt = { ".mp3", ".wav", ".ogg", ".m4a", ".aac", ".wma", ".flac" };
     static readonly List<(IWavePlayer o, AudioFileReader r)> _playing = new();
 

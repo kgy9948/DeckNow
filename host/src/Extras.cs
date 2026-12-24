@@ -66,7 +66,8 @@ public static class Extras
     //   태블릿 → PC : 받은 파일 폴더에 저장
     //   PC → 태블릿 : 보낼 파일 폴더에 넣은 파일을 태블릿이 내려받음
     // ─────────────────────────────────────────────────────────────
-    public static string Docs => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "DeckNow");
+    /// <summary>문서\TapDeck. 옛 이름의 폴더(문서\DeckNow)를 쓰고 있었으면 그대로</summary>
+    public static string Docs { get { string d = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), old = Path.Combine(d, "DeckNow"), now = Path.Combine(d, "TapDeck"); return Directory.Exists(old) && !Directory.Exists(now) ? old : now; } }
     public static string Inbox { get { var d = string.IsNullOrWhiteSpace(Program.Cfg.ReceiveDir) ? Path.Combine(Docs, "받은 파일") : Program.Cfg.ReceiveDir; Directory.CreateDirectory(d); return d; } }
     public static string Outbox { get { var d = Path.Combine(Docs, "보낼 파일"); Directory.CreateDirectory(d); return d; } }
 
@@ -123,12 +124,12 @@ public static class Extras
     public static void InstallSendTo()
     {
         string sendTo = Environment.GetFolderPath(Environment.SpecialFolder.SendTo);
-        string lnk = Path.Combine(sendTo, "DeckNow (폰·태블릿으로).lnk");
+        string lnk = Path.Combine(sendTo, "TapDeck (폰·태블릿으로).lnk");
         string exe = Environment.ProcessPath;
         var shellType = Type.GetTypeFromProgID("WScript.Shell");
         dynamic shell = Activator.CreateInstance(shellType);
         var sc = shell.CreateShortcut(lnk);
-        sc.TargetPath = exe; sc.Arguments = "--send"; sc.IconLocation = exe + ",0"; sc.Description = "폰 · 태블릿의 DeckNow 로 보내기";
+        sc.TargetPath = exe; sc.Arguments = "--send"; sc.IconLocation = exe + ",0"; sc.Description = "폰 · 태블릿의 TapDeck 으로 보내기";
         sc.Save();
     }
 
@@ -138,8 +139,8 @@ public static class Extras
         try
         {
             string sendTo = Environment.GetFolderPath(Environment.SpecialFolder.SendTo);
-            string lnk = Path.Combine(sendTo, "DeckNow (폰·태블릿으로).lnk");
-            foreach (var old in new[] { "PC Link (태블릿으로).lnk", "PCLink (태블릿으로).lnk", "DeckNow (태블릿으로).lnk" })
+            string lnk = Path.Combine(sendTo, "TapDeck (폰·태블릿으로).lnk");
+            foreach (var old in new[] { "PC Link (태블릿으로).lnk", "PCLink (태블릿으로).lnk", "DeckNow (태블릿으로).lnk", "DeckNow (폰·태블릿으로).lnk" })
                 if (File.Exists(Path.Combine(sendTo, old))) { File.Delete(Path.Combine(sendTo, old)); if (!File.Exists(lnk)) InstallSendTo(); }
             if (File.Exists(lnk)) InstallSendTo();
         }

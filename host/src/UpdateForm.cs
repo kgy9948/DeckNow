@@ -84,7 +84,7 @@ public sealed class UpdateForm : ThemedForm
         string cur = UpdateCheck.CurrentText;
         if (r.Error != null)
         {
-            _head.Text = I18n.T("DeckNow 의 새 버전을 확인하지 못했습니다");
+            _head.Text = I18n.T("TapDeck 의 새 버전을 확인하지 못했습니다");
             _sub.Text = I18n.T(r.Error) + "\n" + I18n.T("지금 버전: v") + cur;
             Fit();
             return;
@@ -92,14 +92,14 @@ public sealed class UpdateForm : ThemedForm
         string latest = r.Ver.ToString(3);
         if (r.Newer)
         {
-            _head.Text = I18n.T("DeckNow 새 버전이 나왔습니다: v") + latest; _note.Visible = true; _close.Text = I18n.T("나중에"); _close.Fit();
+            _head.Text = I18n.T("TapDeck 새 버전이 나왔습니다: v") + latest; _note.Visible = true; _close.Text = I18n.T("나중에"); _close.Fit();
             _sub.Text = I18n.T("지금 버전: v") + cur + " → v" + latest;
             _install.Visible = r.SetupUrl != null;
             if (r.Notes.Trim().Length > 0) { ChangelogForm.Render(_notes, PickLang(r.Notes)); _notes.Visible = true; }
         }
         else
         {
-            _head.Text = I18n.T("DeckNow 최신 버전을 쓰고 있습니다");
+            _head.Text = I18n.T("TapDeck 최신 버전을 쓰고 있습니다");
             _sub.Text = I18n.T("지금 버전: v") + cur;
         }
         Fit();
@@ -122,9 +122,9 @@ public sealed class UpdateForm : ThemedForm
             {
                 // 설치된 앱: 같은 곳에 조용히 덮어쓰고 다시 엶 (모든 사용자용이면 권한을 물음 · 취소하면 그대로)
                 bool all = new[] { Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86 }.Any(f => exe.StartsWith(Environment.GetFolderPath(f) + "\\", StringComparison.OrdinalIgnoreCase));
-                psi.Arguments = "/S" + (all ? " /allusers" : " /me") + " /run";
+                psi.Arguments = "/S" + (all ? " /allusers" : " /me") + (Program.Cfg.Relaunch ? " /run" : "");
                 if (all && !Environment.IsPrivilegedProcess) psi.Verb = "runas";
-                _status.Text = I18n.T("DeckNow 새 버전을 설치하는 중… 끝나면 다시 열립니다.");
+                _status.Text = I18n.T(Program.Cfg.Relaunch ? "TapDeck 새 버전을 설치하는 중… 끝나면 다시 열립니다." : "TapDeck 새 버전을 설치하는 중… 끝나도 다시 켜지 않습니다.");
             }
             else _status.Text = I18n.T("설치 없이 쓰는 폴더라 설치 창을 엽니다");
             try { Process.Start(psi); }

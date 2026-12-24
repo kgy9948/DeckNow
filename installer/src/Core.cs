@@ -105,8 +105,12 @@ namespace NowSetup
     /// <summary>설치할 앱 하나 (setup.ini 의 앞부분 = 주 앱, 'extra.' 로 시작하는 키 = 같이 설치하는 앱)</summary>
     sealed class Product
     {
-        public string Name, Version, Exe, Publisher, DescKo, DescEn, Prefix, Apk, KeepKo, KeepEn, PurgeExec, PurgeIf, PurgeWhatKo, PurgeWhatEn, Cli, Cleanup;
+        public string Name, Version, Exe, Publisher, DescKo, DescEn, Prefix, Apk, KeepKo, KeepEn, PurgeExec, PurgeIf, PurgeWhatKo, PurgeWhatEn, Cli, Cleanup, TakeOver;
         public string[] Firewall = new string[0], SendTo = new string[0], Startup = new string[0], Data = new string[0];
+        /// <summary>replaces=옛이름[,옛이름…] → 옛 이름으로 설치된 것을 이어받음 (Replace.cs)</summary>
+        public string[] Replaces = new string[0];
+        /// <summary>replaces.keepexe=1: 같은 폴더의 옛 exe 를 지우지 않고 새 exe 의 사본으로 둠 (옛 버전의 업데이트 도우미가 옛 이름을 다시 켜는 앱: ReNow · DeckNow). 앱이 넘겨받아 스스로 지움</summary>
+        public bool KeepOldExe;
         public string Desc => L.Ko ? DescKo : DescEn;
 
         public static Product From(Ini ini, string p, string prefix) => ini[p + "name"] == null ? null : new Product
@@ -120,6 +124,9 @@ namespace NowSetup
             // cli=이름 → 설치 폴더에 콘솔용 사본 이름.com 을 만들고 PATH 에 넣음 (Now 시리즈 CLI) · cleanup.exec = 제거 때마다 먼저 실행할 앱 명령
             Cli = ini.Get(p + "cli", ""), Cleanup = ini.Get(p + "cleanup.exec", ""),
             Firewall = Split(ini[p + "firewall"]), SendTo = Split(ini[p + "sendto"]), Startup = Split(ini[p + "startup"]), Data = Split(ini[p + "data"]),
+            // takeover.exec = 옛 이름의 설치를 관리자 권한으로 이어받은 직후 한 번 부를 새 앱의 명령 (예: --take-over → 관리자 권한 자동 실행을 새 이름으로)
+            TakeOver = ini.Get(p + "takeover.exec", ""), KeepOldExe = ini.Get(p + "replaces.keepexe", "") == "1",
+            Replaces = Split((ini[p + "replaces"] ?? "").Replace(',', '|')).Where(x => Replace.GoodName(x) && !x.Equals(ini[p + "name"], StringComparison.OrdinalIgnoreCase)).ToArray(),
         };
         static string[] Split(string s) => string.IsNullOrEmpty(s) ? new string[0] : s.Split('|').Select(x => x.Trim()).Where(x => x.Length > 0).ToArray();
         public static string Join(string[] a) => string.Join("|", a);
@@ -222,17 +229,20 @@ namespace NowSetup
     /// <summary>이미 설치된 앱 (프로그램 추가/제거 목록 · 예전 방식 폴더)</summary>
     sealed class Installed
     {
-        public string Dir, Version; public bool AllUsers, Registered;
+        public string Name, Dir, Version, OldExe; public bool AllUsers, Registered;
     }
 
     static class Sys
     {
         public const string UninstallKey = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\";
-        public static readonly bool IsAdmin = new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
+        /// <summary>시험용 가짜 폴더 (시험 프로그램만 넣음, 명령줄 · 환경 변수로는 못 바꿈). null = 진짜 Windows 폴더</summary>
+        internal static string Root;
+        public static string Folder(Environment.SpecialFolder f) => Root == null ? Environment.GetFolderPath(f) : Path.Combine(Root, f.ToString());
+        public static bool IsAdmin = new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
 
         public static string DefaultDir(string name, bool all) => all
-            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), name)
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", name);
+            ? Path.Combine(Folder(Environment.SpecialFolder.ProgramFiles), name)
+            : Path.Combine(Folder(Environment.SpecialFolder.LocalApplicationData), "Programs", name);
 
         public static RegistryKey Hive(bool all) => all ? RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, RegistryView.Registry64) : RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryView.Default);
 
@@ -247,7 +257,7 @@ namespace NowSetup
                     using (var h = Hive(all)) using (var k = h.OpenSubKey(UninstallKey + name + tag))
                     {
                         string dir = k?.GetValue("InstallLocation") as string;
-                        if (!string.IsNullOrEmpty(dir) && File.Exists(Path.Combine(dir, "uninstall.dat"))) return new Installed { Dir = dir.TrimEnd('\\'), Version = k.GetValue("DisplayVersion") as string, AllUsers = all, Registered = true };
+                        if (!string.IsNullOrEmpty(dir) && File.Exists(Path.Combine(dir, "uninstall.dat"))) return new Installed { Name = name, Dir = dir.TrimEnd('\\'), Version = k.GetValue("DisplayVersion") as string, AllUsers = all, Registered = true };
                     }
                 }
                 catch { }
@@ -255,7 +265,7 @@ namespace NowSetup
             if (tag.Length == 0)
             {
                 string old = DefaultDir(name, false);
-                if (File.Exists(Path.Combine(old, name + ".exe"))) return new Installed { Dir = old, Version = FileVersion(Path.Combine(old, name + ".exe")) };
+                if (File.Exists(Path.Combine(old, name + ".exe"))) return new Installed { Name = name, Dir = old, Version = FileVersion(Path.Combine(old, name + ".exe")) };
             }
             return null;
         }
@@ -380,8 +390,27 @@ namespace NowSetup
             catch { return null; }
         }
 
-        public static string StartMenu(bool all) => Environment.GetFolderPath(all ? Environment.SpecialFolder.CommonPrograms : Environment.SpecialFolder.Programs);
-        public static string Desktop(bool all) => Environment.GetFolderPath(all ? Environment.SpecialFolder.CommonDesktopDirectory : Environment.SpecialFolder.DesktopDirectory);
+        /// <summary>남이 만든 바로 가기(작업 표시줄 고정 등)의 대상만 바꿈. 인자 · 단축키 · 파일 이름은 그대로</summary>
+        public static void Retarget(string lnk, Func<string, string> map)
+        {
+            var l = (IShellLinkW)new ShellLink();
+            try
+            {
+                var f = (System.Runtime.InteropServices.ComTypes.IPersistFile)l; f.Load(lnk, 2);
+                var sb = new StringBuilder(1024);
+                l.GetPath(sb, sb.Capacity, IntPtr.Zero, 4); string path = sb.ToString(), to = map(path);
+                sb.Clear(); l.GetIconLocation(sb, sb.Capacity, out int icon); string ico = sb.ToString();
+                sb.Clear(); l.GetWorkingDirectory(sb, sb.Capacity); string wd = sb.ToString();
+                l.SetPath(to);
+                if (ico.Length > 0) l.SetIconLocation(map(ico), icon);
+                if (wd.Length > 0) l.SetWorkingDirectory(map(wd.TrimEnd('\\') + "\\").TrimEnd('\\'));
+                f.Save(lnk, true);
+            }
+            finally { Marshal.ReleaseComObject(l); }
+        }
+
+        public static string StartMenu(bool all) => Folder(all ? Environment.SpecialFolder.CommonPrograms : Environment.SpecialFolder.Programs);
+        public static string Desktop(bool all) => Folder(all ? Environment.SpecialFolder.CommonDesktopDirectory : Environment.SpecialFolder.DesktopDirectory);
 
         [DllImport("shell32.dll")] static extern void SHChangeNotify(int e, int f, IntPtr a, IntPtr b);
         public static void RefreshShell() { try { SHChangeNotify(0x08000000, 0, IntPtr.Zero, IntPtr.Zero); } catch { } }

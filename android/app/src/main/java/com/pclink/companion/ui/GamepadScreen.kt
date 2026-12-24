@@ -115,7 +115,7 @@ fun GamepadScreen() {
                     )
                     Text(
                         when {
-                            gnow == null -> "DeckNow 와 함께 받은 GNow.apk 를 설치하세요. 그동안 아래 Moonlight·Artemis 를 쓸 수 있습니다."
+                            gnow == null -> "TapDeck 과 함께 받은 GNow.apk 를 설치하세요. 그동안 아래 Moonlight·Artemis 를 쓸 수 있습니다."
                             !ready -> "위의 'PC 의 게임 스트리밍 서버'를 먼저 준비하세요."
                             else -> "해상도·주사율·비트레이트, 입력 설정은 GNow 설정에서 바꿉니다. 처음에는 GNow 에서 따로 페어링(PIN)해야 합니다."
                         }, color = TextSub, fontSize = 13.sp

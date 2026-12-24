@@ -333,7 +333,7 @@ fun StreamView(
                     }
                 }
                 override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                    if (response?.code == 403) lost("PC 에서 '화면 보기' 기능을 꺼 두었습니다 (PC 의 DeckNow 창 → 기능 허용)")
+                    if (response?.code == 403) lost("PC 에서 '화면 보기' 기능을 꺼 두었습니다 (PC 의 TapDeck 창 → 기능 허용)")
                     else lost("연결 끊김" + (t.message?.let { ": $it" } ?: ""))
                 }
                 override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { lost("종료됨" + if (reason.isNotBlank()) " ($reason)" else "") }
@@ -898,7 +898,7 @@ fun VirtualDisplayPanel(onChanged: (String?) -> Unit, modifier: Modifier = Modif
                         fun setPol(q: String) = scope.launch { try { policy = PcClient.post("/api/vdisplay/policy?$q") } catch (e: Exception) { toast.show(e.message ?: "실패", true) } }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text("PC 의 DeckNow 를 끄면 가상 모니터도 끄기")
+                                Text("PC 의 TapDeck 을 끄면 가상 모니터도 끄기")
                                 Text("끌 때 PC 에 경고 창이 먼저 뜹니다.", color = TextSub, fontSize = 12.sp)
                             }
                             Switch(pol.optBoolean("offOnExit", true), { setPol("offOnExit=$it") })

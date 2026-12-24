@@ -128,7 +128,7 @@ public static class Labs
             if (On(AutoBackup) && ++_backupCheck % 120 == 1) BackupIfDue();   // 10분마다 확인
             bool viewing = ScreenStream.ActiveViewers > 0 || Program.InputClients > 0;
             bool used = viewing || (DateTime.UtcNow - Program.LastActivity).TotalMinutes < 2;
-            if (On(KeepAwake)) LabSystem.KeepAwake(used, used && Program.Cfg.LabKeepDisplay, "DeckNow: 폰 · 태블릿이 쓰는 중 (실험실)");
+            if (On(KeepAwake)) LabSystem.KeepAwake(used, used && Program.Cfg.LabKeepDisplay, "TapDeck: 폰 · 태블릿이 쓰는 중 (실험실)");
             else if (LabSystem.KeepingAwake) LabSystem.KeepAwake(false, false, null);
             if (On(WlanStream) && viewing)
             {

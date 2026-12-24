@@ -42,7 +42,7 @@ object ClaNotiNowLab {
         if (job != null) return
         val app = ctx.applicationContext
         val nm = app.getSystemService(NotificationManager::class.java)
-        nm.createNotificationChannel(NotificationChannel(CH, "Claude Code 알림 (ClaNotiNow)", NotificationManager.IMPORTANCE_HIGH).apply { description = "PC 의 Claude Code 가 일을 마치거나 답을 기다릴 때" })
+        nm.createNotificationChannel(NotificationChannel(CH, "Claude Code 알림 (PingMen)", NotificationManager.IMPORTANCE_HIGH).apply { description = "PC 의 Claude Code 가 일을 마치거나 답을 기다릴 때" })
         job = CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
             while (isActive) {
                 if (Experiments.claude && PcClient.host != null) poll(app)
@@ -63,7 +63,7 @@ object ClaNotiNowLab {
                 show(ctx, it.getJSONObject("alert"), it.optLong("id"))
             }
         } catch (e: Exception) {
-            error = if (e.message?.contains("404") == true) "PC 의 DeckNow 를 최신으로 업데이트해 주세요" else e.message
+            error = if (e.message?.contains("404") == true) "PC 의 TapDeck 을 최신으로 업데이트해 주세요" else e.message
         }
     }
 
@@ -136,7 +136,7 @@ fun ClaNotiNowLabSettings() {
             LabCheck("사용량 80 · 90 · 99 · 100% 알림", rules?.optBoolean("usageAlerts", true) ?: true) { scope.launch { ClaNotiNowLab.setRule("usageAlerts", it) } }
             LabCheck("5시간 사용량 초기화 알림", s.optBoolean("resetFive", true)) { scope.launch { ClaNotiNowLab.setRule("resetFive", it) } }
             LabCheck("주간 사용량 완전 초기화 알림", s.optBoolean("resetWeek", true)) { scope.launch { ClaNotiNowLab.setRule("resetWeek", it) } }
-            Text("질문이 있거나 답을 기다리면 바로 알립니다. 앱이 켜져 있는 동안 받습니다 (꺼져 있어도 받으려면 ClaNotiNow 앱).", color = TextSub, fontSize = 12.sp)
+            Text("질문이 있거나 답을 기다리면 바로 알립니다. 앱이 켜져 있는 동안 받습니다 (꺼져 있어도 받으려면 PingMen 앱).", color = TextSub, fontSize = 12.sp)
         } else Text("PC 에 연결되면 설정이 보입니다.", color = TextSub, fontSize = 12.sp)
     }
 }

@@ -131,7 +131,7 @@ fun MixerScreen() {
     val m = mix
     Column(Modifier.fillMaxSize().padding(if (isShort() || isNarrow()) 12.dp else 24.dp)) {
         PageTitle("믹서", m?.let { "출력: ${it.optString("device")}" } ?: (err?.let { "PC 에 연결하지 못했습니다 · $it" } ?: "불러오는 중…")) {
-            AssistChip(onClick = { voiceOpen = true }, label = { Text("DeckNow 마이크") }, leadingIcon = { Icon(Icons.Filled.SettingsVoice, null) })
+            AssistChip(onClick = { voiceOpen = true }, label = { Text("TapDeck 마이크") }, leadingIcon = { Icon(Icons.Filled.SettingsVoice, null) })
             if (Experiments.audio) {
                 FilterChip(PcAudio.on, { PcAudio.toggle() }, label = { Text(if (PcAudio.on) "PC 소리 듣는 중" else "PC 소리 이 기기로") },
                     leadingIcon = { Icon(if (PcAudio.on) Icons.Filled.Headphones else Icons.Filled.HeadsetOff, null) })
@@ -196,8 +196,8 @@ fun SoundScreen() {
         try { devices = PcClient.getJson("/api/mixer").optJSONArray("devices")?.objects() ?: emptyList(); err = null } catch (e: Exception) { err = e.message }
     }
     Column(Modifier.fillMaxSize().padding(24.dp)) {
-        PageTitle("사운드보드", err?.let { "PC 에 연결하지 못했습니다 · $it" } ?: "PC 의 문서 › DeckNow › 사운드 폴더의 소리를 PC 에서 재생") {
-            AssistChip(onClick = { voiceOpen = true }, label = { Text("DeckNow 마이크") }, leadingIcon = { Icon(Icons.Filled.SettingsVoice, null) })
+        PageTitle("사운드보드", err?.let { "PC 에 연결하지 못했습니다 · $it" } ?: "PC 의 문서 › TapDeck › 사운드 폴더의 소리를 PC 에서 재생") {
+            AssistChip(onClick = { voiceOpen = true }, label = { Text("TapDeck 마이크") }, leadingIcon = { Icon(Icons.Filled.SettingsVoice, null) })
         }
         SoundBoard(devices, Modifier.fillMaxSize(), title = null)
     }
@@ -327,7 +327,7 @@ private fun SoundBoard(devices: List<JSONObject>, modifier: Modifier, title: Str
     var reload by remember { mutableIntStateOf(0) }
     var vol by SoundPrefs::vol
     var device by SoundPrefs::device
-    // 가상 케이블 끝점(DeckNow Speaker · CABLE In 16ch)은 고르지 않게 — 'DeckNow 마이크로만' 이 그 길 (섞기 · 음량 · 같이 듣기 포함)
+    // 가상 케이블 끝점(DeckNow Speaker · CABLE In 16ch)은 고르지 않게 — 'TapDeck 마이크로만' 이 그 길 (섞기 · 음량 · 같이 듣기 포함)
     val outs = devices.filter { !it.optString("name").contains("VB-Audio Virtual Cable", ignoreCase = true) }
     var devOpen by remember { mutableStateOf(false) }
     LaunchedEffect(reload) { try { sounds = PcClient.getJson("/api/sounds").optJSONArray("items")?.objects() ?: emptyList() } catch (_: Exception) {} }
@@ -358,15 +358,15 @@ private fun SoundBoard(devices: List<JSONObject>, modifier: Modifier, title: Str
         }
         Box {
             TextButton(onClick = { devOpen = true }, contentPadding = PaddingValues(0.dp)) {
-                Text("재생 장치: " + (if (device == "decknow") "DeckNow 마이크" else devices.firstOrNull { it.optString("id") == device }?.optString("name") ?: "기본"), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("재생 장치: " + (if (device == "decknow") "TapDeck 마이크" else devices.firstOrNull { it.optString("id") == device }?.optString("name") ?: "기본"), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             DropdownMenu(devOpen, { devOpen = false }) {
-                DropdownMenuItem(text = { Text("기본 장치 (DeckNow 마이크가 켜져 있으면 마이크로)") }, onClick = { device = ""; devOpen = false })
-                DropdownMenuItem(text = { Text("DeckNow 마이크로만") }, onClick = { device = "decknow"; devOpen = false })
+                DropdownMenuItem(text = { Text("기본 장치 (TapDeck 마이크가 켜져 있으면 마이크로)") }, onClick = { device = ""; devOpen = false })
+                DropdownMenuItem(text = { Text("TapDeck 마이크로만") }, onClick = { device = "decknow"; devOpen = false })
                 outs.forEach { d -> DropdownMenuItem(text = { Text(d.optString("name")) }, onClick = { device = d.optString("id"); devOpen = false }) }
             }
         }
-        Text("위쪽 'DeckNow 마이크' 를 켜면 사운드보드가 Discord 등의 마이크(DeckNow)로도 들어갑니다.", fontSize = 11.sp, color = TextSub)
+        Text("위쪽 'TapDeck 마이크' 를 켜면 사운드보드가 Discord 등의 마이크(TapDeck)로도 들어갑니다.", fontSize = 11.sp, color = TextSub)
         Spacer(Modifier.height(6.dp))
         // 넓을수록 칸을 더 (한 칸 최소 150dp, 2~8칸)
         var cols by remember { mutableIntStateOf(2) }

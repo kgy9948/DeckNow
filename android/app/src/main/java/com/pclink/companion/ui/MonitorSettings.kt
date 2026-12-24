@@ -201,7 +201,7 @@ private fun EncoderTab() {
     }
 
     Text("지금 쓰는 인코더: ${i.optString("active")}", color = TextMain, fontWeight = FontWeight.SemiBold)
-    Hint("PC 의 DeckNow 창 '화면 스트리밍'에서도 같은 설정을 바꿀 수 있습니다. 바꾸면 보고 있던 화면이 2초쯤 뒤 다시 연결됩니다.")
+    Hint("PC 의 TapDeck 창 '화면 스트리밍'에서도 같은 설정을 바꿀 수 있습니다. 바꾸면 보고 있던 화면이 2초쯤 뒤 다시 연결됩니다.")
 
     Label("인코더")
     val encs = i.optJSONArray("encoders")

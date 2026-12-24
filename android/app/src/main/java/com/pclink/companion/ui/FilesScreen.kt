@@ -47,7 +47,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** 다른 앱의 '공유 → DeckNow' 로 받은 파일 (파일 탭이 PC 로 올린다) */
+/** 다른 앱의 '공유 → TapDeck' 로 받은 파일 (파일 탭이 PC 로 올린다) */
 object FileShare {
     val pending = mutableStateListOf<Uri>()
     /** 열 탭 (공유·바로가기로 다시 들어올 때) */
@@ -137,14 +137,14 @@ private suspend fun download(ctx: Context, name: String, job: Job) = withContext
             val cv = ContentValues().apply {
                 put(MediaStore.Downloads.DISPLAY_NAME, name)
                 put(MediaStore.Downloads.MIME_TYPE, mime)
-                put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/DeckNow")
+                put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/" + saveFolder(ctx))
                 put(MediaStore.Downloads.IS_PENDING, 1)
             }
             val uri = ctx.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv) ?: throw java.io.IOException("저장할 곳을 만들지 못했습니다")
             job.saved = uri
             out = ctx.contentResolver.openOutputStream(uri) ?: throw java.io.IOException("저장할 곳을 열지 못했습니다")
         } else {
-            val dir = File(ctx.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "DeckNow").apply { mkdirs() }
+            val dir = File(ctx.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), saveFolder(ctx)).apply { mkdirs() }
             out = File(dir, name).outputStream()
         }
         out.use { o ->
@@ -199,7 +199,7 @@ fun FilesScreen() {
                 val j = Job(n, false, size); jobs.add(0, j)
                 try { download(ctx, n, j); ok++ } catch (e: Exception) { j.state = "실패"; j.error = e.message }
             }
-            toast.show(if (ok == names.size) "다운로드/DeckNow 폴더에 저장했습니다 (${ok}개)" else "받기: ${names.size}개 중 ${ok}개 성공", ok < names.size)
+            toast.show(if (ok == names.size) "다운로드/TapDeck 폴더에 저장했습니다 (${ok}개)" else "받기: ${names.size}개 중 ${ok}개 성공", ok < names.size)
         }
     }
 
@@ -218,7 +218,7 @@ fun FilesScreen() {
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { send(it) }
 
     Column(Modifier.fillMaxSize().padding(24.dp)) {
-        PageTitle("파일", "이 기기 ↔ PC 파일 주고받기 · 다른 앱에서 '공유 → DeckNow' 로도 보낼 수 있습니다") {
+        PageTitle("파일", "이 기기 ↔ PC 파일 주고받기 · 다른 앱에서 '공유 → TapDeck' 로도 보낼 수 있습니다") {
             IconButton(onClick = { reload++ }) { Icon(Icons.Filled.Refresh, "새로 고침") }
         }
         // 칸들: 보내기 · 받기 · 클립보드·기록 (태블릿은 나란히, 폰 세로는 위 탭으로 하나씩)
@@ -242,11 +242,11 @@ fun FilesScreen() {
             // ── PC → 태블릿 ──
             Column(m) {
                 SectionCard("PC → 이 기기") {
-                    Text("PC 의 보낼 파일 폴더에 넣거나, 탐색기에서 파일 오른쪽 클릭 → 보내기 → 'DeckNow (폰·태블릿으로)'. 받은 파일은 이 기기의 다운로드/DeckNow 폴더에 저장됩니다.", fontSize = 12.sp, color = TextSub)
+                    Text("PC 의 보낼 파일 폴더에 넣거나, 탐색기에서 파일 오른쪽 클릭 → 보내기 → 'TapDeck (폰·태블릿으로)'. 받은 파일은 이 기기의 다운로드/TapDeck 폴더에 저장됩니다.", fontSize = 12.sp, color = TextSub)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 8.dp)) {
                         Button(enabled = outbox.isNotEmpty(), onClick = { receive(outbox.map { it.optString("name") }) }) { Icon(Icons.Filled.Download, null); Spacer(Modifier.width(6.dp)); Text("모두 받기") }
                         OutlinedButton(onClick = { scope.launch { try { PcClient.post("/api/files/open?box=outbox") } catch (e: Exception) { toast.show(e.message ?: "", true) } } }) { Text("PC 에서 폴더 열기") }
-                        TextButton(onClick = { scope.launch { try { PcClient.post("/api/files/sendto"); toast.show("PC 탐색기 '보내기' 메뉴에 DeckNow 를 넣었습니다") } catch (e: Exception) { toast.show(e.message ?: "", true) } } }) { Text("'보내기' 메뉴 추가") }
+                        TextButton(onClick = { scope.launch { try { PcClient.post("/api/files/sendto"); toast.show("PC 탐색기 '보내기' 메뉴에 TapDeck 을 넣었습니다") } catch (e: Exception) { toast.show(e.message ?: "", true) } } }) { Text("'보내기' 메뉴 추가") }
                     }
                 }
                 Spacer(Modifier.height(10.dp))
@@ -381,4 +381,10 @@ private fun ClipboardCard() {
                 modifier = Modifier.padding(top = 8.dp).fillMaxWidth().background(Surface2, RoundedCornerShape(6.dp)).padding(8.dp))
         }
     }
+}
+
+/** 다운로드 안의 폴더 이름: 옛 이름(DeckNow) 때부터 PC 를 연결해 쓰던 폰은 그 폴더 그대로 */
+private fun saveFolder(ctx: android.content.Context): String {
+    val p = ctx.getSharedPreferences("pclink", android.content.Context.MODE_PRIVATE)
+    return p.getString("saveFolder", null) ?: (if (p.contains("hosts")) "DeckNow" else "TapDeck").also { p.edit().putString("saveFolder", it).apply() }
 }

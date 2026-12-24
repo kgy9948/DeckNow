@@ -79,7 +79,7 @@ public static class ClaNotiNowLab
                 lock (Gate) list = UsageWatch.OnStatus(status, S.Rules, Dir);
                 foreach (var a in list) if (a.Kind != "sync") Push(a);
                 var u = UsageWatch.Parse(status);
-                return Results.Text(u != null ? "🔔 " + UsageWatch.Line(u) : "🔔 DeckNow", "text/plain; charset=utf-8");
+                return Results.Text(u != null ? "🔔 " + UsageWatch.Line(u) : "🔔 TapDeck", "text/plain; charset=utf-8");
             }
             catch { return Results.Text("", "text/plain"); }
         });
@@ -144,8 +144,8 @@ public static class ClaNotiNowLab
     }
     public static void Test() => Push(new Alert
     {
-        Kind = "test", Title = "🔔 ClaNotiNow 테스트 (DeckNow)", Session = "테스트",
-        Body = $"{Environment.MachineName} 의 DeckNow 에서 보낸 알림입니다. Claude Code 가 일을 마치면 이렇게 알려 드립니다.",
+        Kind = "test", Title = "🔔 PingMen 테스트 (TapDeck)", Session = "테스트",
+        Body = $"{Environment.MachineName} 의 TapDeck 에서 보낸 알림입니다. Claude Code 가 일을 마치면 이렇게 알려 드립니다.",
         How = "⏱ 3분 12초 · 파일 2개 수정 · 명령 4번 실행", Ask = "변경 사항을 커밋할까요?", Options = new() { "커밋", "나중에" },
     });
 

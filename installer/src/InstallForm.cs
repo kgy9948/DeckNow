@@ -69,7 +69,9 @@ namespace NowSetup
         {
             H(L.S("설치 방법을 고르세요", "Choose how to install"));
             if (_p.MainOld != null)
-                Para(string.Format(L.S("{0} {1} 버전이 이미 설치되어 있습니다. 같은 곳에 덮어써서 업데이트합니다 (설정 · 페어링 정보는 그대로).",
+                Para(_p.Replacing ? string.Format(L.S("{0} 의 새 이름이 {1} 입니다. 지금 설치된 {0} {2} 을(를) 이어받아 설정 · 바로 가기 · 자동 실행이 그대로 남습니다.",
+                                                     "{0} is now called {1}. It takes over your {0} {2}: settings, shortcuts and start-up stay as they are."), _p.MainOld.Name, Name0, _p.MainOld.Version ?? "") :
+                     string.Format(L.S("{0} {1} 버전이 이미 설치되어 있습니다. 같은 곳에 덮어써서 업데이트합니다 (설정 · 페어링 정보는 그대로).",
                                        "{0} {1} is already installed. It will be updated in place (settings and pairings are kept)."),
                                    Name0, _p.MainOld.Version ?? ""), true, 0, Ui.Accent);
 
@@ -78,6 +80,7 @@ namespace NowSetup
             _all = Radio(L.S("이 PC 의 모든 사용자 — 관리자 권한(UAC)이 필요합니다", "All users of this PC — needs admin rights (UAC)"), _p.AllUsers);
             _me.CheckedChanged += (s, e) => { if (_me.Checked) Scope(false); };
             _all.CheckedChanged += (s, e) => { if (_all.Checked) Scope(true); };
+            if (_p.MustAll) _me.Enabled = false;   // 모든 사용자용으로 깔린 옛 이름의 앱을 이어받음
 
             Section(L.S("설치 위치", "Location"));
             var row = new TableLayoutPanel { ColumnCount = 2, RowCount = 1, AutoSize = false, Width = W, Height = Ui.P(38), Margin = new Padding(0, Ui.P(2), 0, Ui.P(4)), BackColor = Ui.Window };
@@ -295,7 +298,7 @@ namespace NowSetup
             try
             {
                 if (Sys.IsAdmin) Process.Start("explorer.exe", "\"" + exe + "\"");
-                else Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(exe) });
+                else Process.Start(new ProcessStartInfo(exe) { UseShellExecute = Sys.Root == null, WorkingDirectory = Path.GetDirectoryName(exe) });
             }
             catch { }
         }

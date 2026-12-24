@@ -12,12 +12,12 @@ namespace PcLink;
 public static class ReNowSetup
 {
     /// <summary>기본 설치 위치 (테스트 프로필이면 ReNow-프로필 — 사용자의 ReNow 와 섞이지 않게)</summary>
-    public static string InstallDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "ReNow" + Program.Profile);
+    static string InstallDir(string name) => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", name + Program.Profile);
 
     /// <summary>프로그램 추가/제거 목록 키 이름 끝에 붙는 테스트 표시 (설치 프로그램의 /tag)</summary>
     static string Tag => new string(Program.Profile.Where(char.IsLetterOrDigit).ToArray());
 
-    static readonly string[] Names = { "ReNow", "ReplayLite" };
+    static readonly string[] Names = { "Rewynd", "ReNow", "ReplayLite" };
 
     /// <summary>실행 중인 ReNow(옛 이름 ReplayLite 포함)</summary>
     public static bool Running
@@ -46,18 +46,19 @@ public static class ReNowSetup
                 finally { p.Dispose(); }
             }
         // 설치 프로그램으로 설치한 ReNow (프로그램 추가/제거 목록: 나만 → 모든 사용자)
+        foreach (var name in new[] { "Rewynd", "ReNow" })
         foreach (var hive in new[] { RegistryHive.CurrentUser, RegistryHive.LocalMachine })
         {
             try
             {
                 using var bk = RegistryKey.OpenBaseKey(hive, RegistryView.Registry64);
-                using var k = bk.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\ReNow" + Tag);
-                if (k?.GetValue("InstallLocation") is string dir && File.Exists(Path.Combine(dir, "ReNow.exe"))) return Path.Combine(dir, "ReNow.exe");
+                using var k = bk.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Uninstall\" + name + Tag);
+                if (k?.GetValue("InstallLocation") is string dir && File.Exists(Path.Combine(dir, name + ".exe"))) return Path.Combine(dir, name + ".exe");
             }
             catch { }
         }
-        var inst = Path.Combine(InstallDir, "ReNow.exe");
-        if (File.Exists(inst)) return inst;
+        // 이름이 바뀌어도 설치 폴더는 옛 이름 그대로일 수 있음
+        foreach (var name in new[] { "Rewynd", "ReNow" }) foreach (var folder in new[] { "Rewynd", "ReNow" }) { var inst = Path.Combine(InstallDir(folder), name + ".exe"); if (File.Exists(inst)) return inst; }
         if (Program.Profile.Length > 0) return null;   // 테스트 프로필은 사용자의 시작 프로그램을 보지 않음
         try
         {
@@ -68,7 +69,7 @@ public static class ReNowSetup
                 if (string.IsNullOrEmpty(s)) continue;
                 string path = s.StartsWith("\"") ? s.Substring(1, Math.Max(0, s.IndexOf('"', 1) - 1)) : s.Split(' ')[0];
                 string fn = Path.GetFileName(path);
-                if ((fn.Equals("ReNow.exe", StringComparison.OrdinalIgnoreCase) || fn.Equals("ReplayLite.exe", StringComparison.OrdinalIgnoreCase)) && File.Exists(path)) return path;
+                if (Names.Any(n => fn.Equals(n + ".exe", StringComparison.OrdinalIgnoreCase)) && File.Exists(path)) return path;
             }
         }
         catch { }
@@ -82,7 +83,7 @@ public static class ReNowSetup
         return new
         {
             running, installed = running || exe != null, path = exe, canInstall = false,
-            text = running ? "ReNow 실행 중" : exe != null ? "ReNow 꺼져 있음" : "ReNow 감지 안됨"
+            text = running ? "Rewynd 실행 중" : exe != null ? "Rewynd 꺼져 있음" : "Rewynd 감지 안됨"
         };
     }
 
@@ -90,9 +91,9 @@ public static class ReNowSetup
     public static void Launch(string exe = null)
     {
         if (Running) return;
-        exe ??= FindExe() ?? throw new InvalidOperationException("ReNow 가 설치되어 있지 않습니다");
+        exe ??= FindExe() ?? throw new InvalidOperationException("Rewynd 가 설치되어 있지 않습니다");
         // 테스트 프로필 DeckNow 는 같은 프로필의 ReNow 를 띄움 (사용자 ReNow 설정을 건드리지 않게)
         Process.Start(new ProcessStartInfo(exe, Tag.Length > 0 ? "--profile " + Tag : "") { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(exe) });
-        Log.Write("ReNow 실행: " + exe);
+        Log.Write("Rewynd 실행: " + exe);
     }
 }

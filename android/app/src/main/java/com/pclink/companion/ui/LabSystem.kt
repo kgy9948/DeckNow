@@ -55,7 +55,7 @@ object LabSys {
             val wm = ctx.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
             @Suppress("DEPRECATION")
             val mode = if (Build.VERSION.SDK_INT >= 29) WifiManager.WIFI_MODE_FULL_LOW_LATENCY else WifiManager.WIFI_MODE_FULL_HIGH_PERF
-            lock = wm.createWifiLock(mode, "DeckNow:lab").apply { setReferenceCounted(false); acquire() }
+            lock = wm.createWifiLock(mode, "TapDeck:lab").apply { setReferenceCounted(false); acquire() }
         } catch (_: Exception) { lock = null }
     }
 
@@ -126,7 +126,7 @@ object LabSys {
         LabSpeech.release()
         releaseWifi()
         if (!restoreStayOn(ctx)) left += "충전 중 화면 켜 두기: 권한이 없어 되돌리지 못했습니다. 설정 › 개발자 옵션 › '화면 켜짐 상태 유지' 를 끄세요."
-        if (batteryNeedsUserRestore(ctx)) left += "배터리 최적화: 열리는 화면에서 DeckNow 를 다시 '최적화' 로 바꾸세요."
+        if (batteryNeedsUserRestore(ctx)) left += "배터리 최적화: 열리는 화면에서 TapDeck 을 다시 '최적화' 로 바꾸세요."
         return left
     }
 }
@@ -164,36 +164,36 @@ fun LabSystemSection() {
     HorizontalDivider(Modifier.padding(vertical = 8.dp), color = BorderC)
     Text("⚙ 시스템을 건드리는 실험 기능 — 켤 때 무엇을 바꾸는지 보여 주고, 끄면 원래대로 되돌립니다.", color = Warn, fontSize = 12.sp, fontWeight = FontWeight.Bold)
 
-    ExpRow(Icons.Filled.NetworkWifi, "⚙ Wi-Fi 지연 줄이기", "DeckNow 화면이 앞에 있는 동안 Wi-Fi 절전을 멈추고 저지연 모드로 둡니다. 버튼 반응 · 미니 모니터가 가끔 늦는 기기에.", Experiments.wifiLowLatency) {
+    ExpRow(Icons.Filled.NetworkWifi, "⚙ Wi-Fi 지연 줄이기", "TapDeck 화면이 앞에 있는 동안 Wi-Fi 절전을 멈추고 저지연 모드로 둡니다. 버튼 반응 · 미니 모니터가 가끔 늦는 기기에.", Experiments.wifiLowLatency) {
         if (it) ask = "wifi" else { Experiments.wifiLowLatency = false; Experiments.save(); LabSys.releaseWifi() }
     }
-    ExpRow(Icons.Filled.BatteryChargingFull, "⚙ 충전 중에는 화면 안 꺼짐", "덱 전용 태블릿처럼 충전기에 꽂아 두는 기기: 다른 앱을 보거나 DeckNow 를 닫아도 충전 중에는 화면이 꺼지지 않습니다.", Experiments.stayOnCharging) {
+    ExpRow(Icons.Filled.BatteryChargingFull, "⚙ 충전 중에는 화면 안 꺼짐", "덱 전용 태블릿처럼 충전기에 꽂아 두는 기기: 다른 앱을 보거나 TapDeck 을 닫아도 충전 중에는 화면이 꺼지지 않습니다.", Experiments.stayOnCharging) {
         if (it) { if (LabSys.canWriteSecure(ctx)) ask = "stayOn" else needAdb = true }
         else {
             Experiments.stayOnCharging = false; Experiments.save()
             if (!LabSys.restoreStayOn(ctx)) info = "권한이 없어 되돌리지 못했습니다. 설정 › 개발자 옵션 › '화면 켜짐 상태 유지' 를 끄세요."
         }
     }
-    ExpRow(Icons.Filled.BatterySaver, "⚙ 배터리 최적화에서 빼기", "Android 가 DeckNow 를 뒤에서 멈추지 않게 합니다. 시계 · 밴드 중계와 Claude Code 알림이 끊기는 기기에.", Experiments.batteryExempt) {
+    ExpRow(Icons.Filled.BatterySaver, "⚙ 배터리 최적화에서 빼기", "Android 가 TapDeck 을 뒤에서 멈추지 않게 합니다. 시계 · 밴드 중계와 Claude Code 알림이 끊기는 기기에.", Experiments.batteryExempt) {
         if (it) ask = "battery"
         else {
             Experiments.batteryExempt = false; Experiments.save()
-            if (LabSys.batteryNeedsUserRestore(ctx)) { info = "열리는 화면에서 DeckNow 를 다시 '최적화' 로 바꾸세요 (앱이 직접 되돌릴 수 없습니다)."; LabSys.openBatterySettings(ctx) }
+            if (LabSys.batteryNeedsUserRestore(ctx)) { info = "열리는 화면에서 TapDeck 을 다시 '최적화' 로 바꾸세요 (앱이 직접 되돌릴 수 없습니다)."; LabSys.openBatterySettings(ctx) }
         }
     }
     Spacer(Modifier.height(6.dp))
     OutlinedButton(onClick = { revertAsk = true }) { Icon(Icons.Filled.SettingsBackupRestore, null); Spacer(Modifier.width(6.dp)); Text("실험실 › 모두 되돌리기") }
-    Text("앱을 지우거나 데이터를 지우기 전에 누르세요. 잊었으면: 설정 › 개발자 옵션 › '화면 켜짐 상태 유지' 끄기, 설정 › 앱 › DeckNow › 배터리 › 최적화.", color = TextSub, fontSize = 12.sp)
+    Text("앱을 지우거나 데이터를 지우기 전에 누르세요. 잊었으면: 설정 › 개발자 옵션 › '화면 켜짐 상태 유지' 끄기, 설정 › 앱 › TapDeck › 배터리 › 최적화.", color = TextSub, fontSize = 12.sp)
 
     when (ask) {
         "wifi" -> LabWarnDialog("Wi-Fi 지연 줄이기 (시스템)",
-            listOf("Wi-Fi 잠금 (저지연 · Android 10 미만은 고성능 모드) — DeckNow 화면이 앞에 있을 때만", "저장되는 설정은 없습니다"),
+            listOf("Wi-Fi 잠금 (저지연 · Android 10 미만은 고성능 모드) — TapDeck 화면이 앞에 있을 때만", "저장되는 설정은 없습니다"),
             listOf("그동안 Wi-Fi 가 절전하지 않아 배터리를 조금 더 씁니다"),
-            listOf("여기서 끄거나 · 다른 앱으로 가거나 · DeckNow 를 닫으면 바로 풀립니다", "설정 › 실험실 › 모두 되돌리기"),
+            listOf("여기서 끄거나 · 다른 앱으로 가거나 · TapDeck 을 닫으면 바로 풀립니다", "설정 › 실험실 › 모두 되돌리기"),
             onOk = { ask = null; Experiments.wifiLowLatency = true; Experiments.save(); LabSys.syncWifi(ctx) }, onCancel = { ask = null })
         "stayOn" -> LabWarnDialog("충전 중에는 화면 안 꺼짐 (시스템)",
             listOf("Settings.Global.stay_on_while_plugged_in : 지금 ${LabSys.stayOnNow(ctx)} → ${LabSys.STAY_ON_VALUE} (충전기 · USB · 무선 충전)", "개발자 옵션의 '화면 켜짐 상태 유지' 와 같은 값 · 바꾸기 전 값을 적어 둡니다"),
-            listOf("충전 중에는 어떤 앱에서도 화면이 꺼지지 않아 OLED 화면 잔상 · 발열이 생길 수 있습니다 (DeckNow 화면 보호기 · 번인 방지를 함께 쓰세요)", "충전 중 잠금 화면이 자동으로 켜지지 않습니다"),
+            listOf("충전 중에는 어떤 앱에서도 화면이 꺼지지 않아 OLED 화면 잔상 · 발열이 생길 수 있습니다 (TapDeck 화면 보호기 · 번인 방지를 함께 쓰세요)", "충전 중 잠금 화면이 자동으로 켜지지 않습니다"),
             listOf("여기서 끄면 적어 둔 값으로 정확히 되돌립니다 (그사이 직접 바꿨으면 건드리지 않음)", "앱을 지우기 전에: 설정 › 실험실 › 모두 되돌리기", "잊었으면: 설정 › 개발자 옵션 › '화면 켜짐 상태 유지' 끄기"),
             onOk = {
                 ask = null
@@ -201,9 +201,9 @@ fun LabSystemSection() {
                 if (err == null) { Experiments.stayOnCharging = true; Experiments.save() } else info = tr("켜지 못했습니다: ") + err
             }, onCancel = { ask = null })
         "battery" -> LabWarnDialog("배터리 최적화에서 빼기 (시스템)",
-            listOf("Android 배터리 최적화 예외 목록에 DeckNow 추가 (Android 확인 창이 한 번 더 뜹니다)", "켜기 전 상태를 적어 둡니다"),
+            listOf("Android 배터리 최적화 예외 목록에 TapDeck 추가 (Android 확인 창이 한 번 더 뜹니다)", "켜기 전 상태를 적어 둡니다"),
             listOf("뒤에서 연결을 유지하는 기능을 켜 두면 배터리를 더 쓸 수 있습니다"),
-            listOf("여기서 끄면 원래 '최적화' 였을 때 설정 화면을 열어 드립니다 (Android 는 앱이 직접 되돌리게 하지 않음)", "설정 › 앱 › DeckNow › 배터리 › 최적화"),
+            listOf("여기서 끄면 원래 '최적화' 였을 때 설정 화면을 열어 드립니다 (Android 는 앱이 직접 되돌리게 하지 않음)", "설정 › 앱 › TapDeck › 배터리 › 최적화"),
             onOk = { ask = null; LabSys.requestExempt(ctx); Experiments.batteryExempt = true; Experiments.save() }, onCancel = { ask = null })
     }
     if (needAdb) {

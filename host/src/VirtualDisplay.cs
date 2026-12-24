@@ -172,7 +172,7 @@ public static class VirtualDisplay
         if (changed)
         {
             try { doc.Save(SettingsFile); }
-            catch (UnauthorizedAccessException) { throw new UnauthorizedAccessException("설정 파일을 고칠 권한이 없습니다. DeckNow 창에서 가상 모니터 드라이버를 다시 설치하세요."); }
+            catch (UnauthorizedAccessException) { throw new UnauthorizedAccessException("설정 파일을 고칠 권한이 없습니다. TapDeck 창에서 가상 모니터 드라이버를 다시 설치하세요."); }
         }
         return changed;
     }
@@ -428,7 +428,7 @@ public static class VirtualDisplay
             byte[] zip;
             using (var http = new HttpClient { Timeout = TimeSpan.FromMinutes(2) })
             {
-                http.DefaultRequestHeaders.UserAgent.ParseAdd("DeckNow/" + Program.Version);
+                http.DefaultRequestHeaders.UserAgent.ParseAdd("TapDeck/" + Program.Version);
                 zip = http.GetByteArrayAsync(ZipUrl).GetAwaiter().GetResult();
             }
             string hash = Convert.ToHexString(SHA256.HashData(zip)).ToLowerInvariant();

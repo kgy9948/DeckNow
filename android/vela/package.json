@@ -2,7 +2,7 @@
   "name": "decknow-vela",
   "version": "1.5.0",
   "private": true,
-  "description": "DeckNow for Xiaomi Vela wearables (Watch S3/S4/S5, Redmi Watch 5/6, Smart Band 8 Pro/9/10)",
+  "description": "TapDeck for Xiaomi Vela wearables (Watch S3/S4/S5, Redmi Watch 5/6, Smart Band 8 Pro/9/10)",
   "license": "MIT",
   "scripts": {
     "build:watch": "node scripts/build.js watch",

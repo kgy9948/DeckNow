@@ -108,7 +108,7 @@ fun SettingsScreen() {
         Spacer(Modifier.height(14.dp))
 
         SectionCard("테마") {
-            Text("ReNow 와 같은 12가지 테마입니다. DeckNow PC 호스트 창에도 같은 테마를 줄 수 있습니다.", color = TextSub, fontSize = 13.sp)
+            Text("Rewynd 와 같은 12가지 테마입니다. TapDeck PC 호스트 창에도 같은 테마를 줄 수 있습니다.", color = TextSub, fontSize = 13.sp)
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -168,7 +168,7 @@ fun SettingsScreen() {
         Spacer(Modifier.height(16.dp))
 
         SectionCard("화면 밝기") {
-            Text("DeckNow 를 보는 동안의 화면 밝기입니다. 다른 앱에는 영향을 주지 않습니다.", color = TextSub, fontSize = 13.sp)
+            Text("TapDeck 을 보는 동안의 화면 밝기입니다. 다른 앱에는 영향을 주지 않습니다.", color = TextSub, fontSize = 13.sp)
             Spacer(Modifier.height(10.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 BrightMode.entries.forEach { m -> FilterChip(DisplayPrefs.brightMode == m, { DisplayPrefs.brightMode = m; DisplayPrefs.save() }, label = { Text(m.label) }) }
@@ -218,7 +218,7 @@ fun SettingsScreen() {
         }
         Spacer(Modifier.height(16.dp))
 
-        SectionCard("DeckNow 마이크 · 가상 케이블") { VoicePanel() }
+        SectionCard("TapDeck 마이크 · 가상 케이블") { VoicePanel() }
         Spacer(Modifier.height(16.dp))
 
         SectionCard("메뉴") {
@@ -255,10 +255,10 @@ fun SettingsScreen() {
             // 버전은 설치된 APK 의 versionName (build.gradle.kts) 을 그대로 보여 준다 — 손으로 적지 않음
             val ctx = LocalContext.current
             val ver = remember { try { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName } catch (_: Exception) { null } ?: "?" }
-            Text("DeckNow $ver", color = TextMain)
+            Text("TapDeck $ver", color = TextMain)
             Text("연결된 PC: ${PcClient.host?.let { "${it.name} (${it.address})" } ?: "없음"}", color = TextSub, fontSize = 13.sp)
             com.pclink.companion.net.VersionMatch.pc?.let { pv ->
-                Text(tr("PC 의 DeckNow: v") + pv, color = TextSub, fontSize = 13.sp)
+                Text(tr("PC 의 TapDeck: v") + pv, color = TextSub, fontSize = 13.sp)
                 if (com.pclink.companion.net.VersionMatch.mismatch(ver))
                     Text("PC 와 이 앱의 버전이 맞지 않습니다", color = Warn, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             }
@@ -281,7 +281,7 @@ internal fun LabsBody(buttons: List<Pair<String, String>>) {
             if (Experiments.flip) ButtonPick("뒤집을 때 실행할 버튼", buttons, Experiments.flipButton) { Experiments.flipButton = it; Experiments.save() }
             ExpRow(Icons.Filled.Mic, "음성 명령", "덱 화면에 마이크 버튼이 생깁니다. 버튼 이름을 말하면 실행합니다 (예: \"스크린샷\", \"다음 곡\").", Experiments.voice) { Experiments.voice = it; Experiments.save() }
             ExpRow(Icons.Filled.Notifications, "PC 알림 미러링", "PC 의 Windows 알림을 이 기기에 띄웁니다. PC 에서 알림 기록을 읽을 수 있어야 합니다.", Experiments.notifications) { Experiments.notifications = it; Experiments.save() }
-            ExpRow(Icons.Filled.NotificationsActive, "Claude Code 알림 (ClaNotiNow)", "PC 의 Claude Code 가 일을 마치거나 답을 기다릴 때, 사용량이 80 · 90 · 99 · 100% 를 넘거나 초기화될 때 알려 줍니다.", Experiments.claude) { Experiments.claude = it; Experiments.save() }
+            ExpRow(Icons.Filled.NotificationsActive, "Claude Code 알림 (PingMen)", "PC 의 Claude Code 가 일을 마치거나 답을 기다릴 때, 사용량이 80 · 90 · 99 · 100% 를 넘거나 초기화될 때 알려 줍니다.", Experiments.claude) { Experiments.claude = it; Experiments.save() }
             if (Experiments.claude) ClaNotiNowLabSettings()
             ExpRow(Icons.Filled.RecordVoiceOver, "버튼 결과 읽어 주기", "덱 버튼을 누른 결과(예: '볼륨 40', 'HTTP 200')를 이 기기의 음성(TTS)으로 읽어 줍니다. 화면을 보지 않고 쓸 때.", Experiments.speak) {
                 Experiments.speak = it; Experiments.save(); if (!it) LabSpeech.release()

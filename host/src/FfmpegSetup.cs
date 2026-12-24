@@ -8,7 +8,8 @@ namespace PcLink;
 public static class FfmpegSetup
 {
     public const string Url = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip";
-    public static string Dir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "DeckNow", "ffmpeg");
+    /// <summary>옛 이름의 폴더에 받아 둔 것이 있으면 거기</summary>
+    public static string Dir { get { string l = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), old = Path.Combine(l, "DeckNow", "ffmpeg"); return Directory.Exists(old) ? old : Path.Combine(l, "TapDeck", "ffmpeg"); } }
     static Task<string> _busy;
 
     /// <summary>이미 받는 중이면 그 작업을 기다린다</summary>
@@ -26,7 +27,7 @@ public static class FfmpegSetup
         {
             using (var http = new HttpClient { Timeout = TimeSpan.FromMinutes(60) })
             {
-                http.DefaultRequestHeaders.UserAgent.ParseAdd("DeckNow");
+                http.DefaultRequestHeaders.UserAgent.ParseAdd("TapDeck");
                 using var resp = await http.GetAsync(Url, HttpCompletionOption.ResponseHeadersRead);
                 resp.EnsureSuccessStatusCode();
                 long total = resp.Content.Headers.ContentLength ?? 0, got = 0; int last = -1;

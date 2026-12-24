@@ -75,7 +75,7 @@ fun SetupWizard(onConnected: () -> Unit) {
             Image(painterResource(R.drawable.app_logo), null, Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("DeckNow 초기 설정", color = TextMain, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text("TapDeck 초기 설정", color = TextMain, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Text("${st.step + 1} / ${Steps.size} · ${Steps[st.step]}", color = TextSub, fontSize = 13.sp)
             }
             TextButton(onClick = { st.finish() }) { Text("건너뛰기") }
@@ -92,8 +92,8 @@ fun SetupWizard(onConnected: () -> Unit) {
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (st.step) {
                 0 -> Scroll {
-                    Text("PC 를 이 기기로 조작하는 DeckNow 에 오신 것을 환영합니다.", color = TextMain, fontSize = 17.sp)
-                    Text("덱(스트림덱) · 리모컨 · 미니 모니터 · 볼륨 믹서 · PC 상태 · ReNow 클립을 한곳에서 씁니다. 먼저 PC 에서 DeckNow 를 실행해 두세요.",
+                    Text("PC 를 이 기기로 조작하는 TapDeck 에 오신 것을 환영합니다.", color = TextMain, fontSize = 17.sp)
+                    Text("덱(스트림덱) · 리모컨 · 미니 모니터 · 볼륨 믹서 · PC 상태 · Rewynd 클립을 한곳에서 씁니다. 먼저 PC 에서 TapDeck 을 실행해 두세요.",
                         color = TextSub, fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp))
                     Spacer(Modifier.height(16.dp))
                     SectionCard("언어 · Language") {
@@ -105,7 +105,7 @@ fun SetupWizard(onConnected: () -> Unit) {
                     }
                 }
                 1 -> Scroll {
-                    Text("화면 모양을 고르세요. PC 의 DeckNow · ReNow 와 같은 12가지 테마입니다.", color = TextSub, fontSize = 14.sp)
+                    Text("화면 모양을 고르세요. PC 의 TapDeck · Rewynd 와 같은 12가지 테마입니다.", color = TextSub, fontSize = 14.sp)
                     Spacer(Modifier.height(10.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
@@ -159,7 +159,7 @@ fun SetupWizard(onConnected: () -> Unit) {
                     }
                 }
                 3 -> Scroll {
-                    Text("DeckNow 를 켜 둔 동안 이 기기 화면을 어떻게 할지 고르세요. 덱 · 미니 모니터로 오래 세워 두는 기기라면 화면 보호기와 번인 방지를 권합니다.", color = TextSub, fontSize = 14.sp)
+                    Text("TapDeck 을 켜 둔 동안 이 기기 화면을 어떻게 할지 고르세요. 덱 · 미니 모니터로 오래 세워 두는 기기라면 화면 보호기와 번인 방지를 권합니다.", color = TextSub, fontSize = 14.sp)
                     Spacer(Modifier.height(12.dp))
                     SectionCard("화면 켜짐") {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -186,7 +186,7 @@ fun SetupWizard(onConnected: () -> Unit) {
                         }
                         Spacer(Modifier.height(8.dp))
                     } else {
-                        Text("PC 의 DeckNow 창(또는 PC 초기 설정 › 폰/태블릿 연결)에 나온 6자리 PIN 으로 연결합니다. 같은 Wi-Fi 면 자동으로 찾습니다.",
+                        Text("PC 의 TapDeck 창(또는 PC 초기 설정 › 폰/태블릿 연결)에 나온 6자리 PIN 으로 연결합니다. 같은 Wi-Fi 면 자동으로 찾습니다.",
                             color = TextSub, fontSize = 14.sp, modifier = Modifier.padding(bottom = 4.dp))
                     }
                     Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -259,7 +259,7 @@ private fun RemoteStep() {
     Text("집 밖(모바일 데이터 · 다른 Wi-Fi)에서도 PC 에 연결하는 방법은 두 가지입니다. 필요 없으면 건너뛰세요 — 같은 Wi-Fi 에서는 그대로 됩니다.", color = TextSub, fontSize = 14.sp)
     Spacer(Modifier.height(12.dp))
     SectionCard("① PC 에서 UPnP 켜기 (공유기 포트 자동 열기)") {
-        Text("PC 의 DeckNow 창 › 기능 · 권한 › '인터넷에서 연결 (UPnP)' 을 켜면 공유기가 DeckNow 포트를 이 PC 로 엽니다. 이 앱은 같은 Wi-Fi 에서 한 번 연결해 두면 PC 가 알려 주는 공유기 바깥 주소를 저장했다가, 밖에서는 그 주소로 알아서 바꿉니다.", color = TextMain, fontSize = 13.sp)
+        Text("PC 의 TapDeck 창 › 기능 · 권한 › '인터넷에서 연결 (UPnP)' 을 켜면 공유기가 TapDeck 포트를 이 PC 로 엽니다. 이 앱은 같은 Wi-Fi 에서 한 번 연결해 두면 PC 가 알려 주는 공유기 바깥 주소를 저장했다가, 밖에서는 그 주소로 알아서 바꿉니다.", color = TextMain, fontSize = 13.sp)
         Text("⚠ PC 포트가 인터넷에 공개되고 연결은 암호화되지 않습니다. 믿을 수 있는 내 네트워크에서만 켜세요. 인터넷에서는 페어링할 수 없습니다 (페어링은 같은 Wi-Fi 에서).", color = Warn, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
         Text("이 설정은 PC 에서만 바꿀 수 있습니다 (켤 때 PC 에 경고 창이 뜹니다).", color = TextSub, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
     }

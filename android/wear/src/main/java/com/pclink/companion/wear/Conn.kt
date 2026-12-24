@@ -205,7 +205,7 @@ object Conn {
         val node = phoneNode?.takeIf { System.currentTimeMillis() - it.second < 30_000 }?.first ?: run {
             val cap = withTimeout(5000) { Wearable.getCapabilityClient(app).getCapability(RelayWire.PHONE_CAPABILITY, com.google.android.gms.wearable.CapabilityClient.FILTER_REACHABLE).await() }
             val n = cap.nodes.firstOrNull { it.isNearby } ?: cap.nodes.firstOrNull()
-                ?: throw IOException(t("폰의 DeckNow 앱이 연결되어 있지 않습니다", "DeckNow on your phone is not reachable"))
+                ?: throw IOException(t("폰의 TapDeck 앱이 연결되어 있지 않습니다", "TapDeck on your phone is not reachable"))
             phoneNode = n.id to System.currentTimeMillis(); n.id
         }
         val bytes = try {

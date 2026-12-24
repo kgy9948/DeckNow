@@ -48,7 +48,7 @@ public static class NowApps
 
     public static readonly App[] All =
     {
-        new("ReNow", "리플레이 녹화", "#E8333B", "replay", new[]
+        new("ReNow", "리플레이 녹화", "#CF2B4E", "replay", new[]
         {
             new Op("save", "리플레이 저장", "replay", Api: "/api/save"),
             new Op("short", "최근 N초 저장", "timer", Params: P(new Param("seconds", "초", "15")), Api: "/api/save?seconds={seconds}"),
@@ -58,7 +58,7 @@ public static class NowApps
             new Op("shot", "스크린샷", "screenshot", Api: "/api/screenshot"),
             new Op("buffer", "버퍼 켜기/끄기", "toggle", Api: "/api/buffer?action=toggle"),
         }),
-        new("AlarmNow", "알람 · 타이머", "#F2A505", "alarm", new[]
+        new("AlarmNow", "알람 · 타이머", "#8A35BF", "alarm", new[]
         {
             new Op("in", "빠른 알람 (N분 뒤)", "timer", v => new[] { "in", v("min") }.Concat(Opt(v("label"), v("label"))).ToArray(), P(new Param("min", "분", "10"), new Param("label", "이름 (선택)", "라면", true)), Resident: true),
             new Op("add", "알람 추가", "add", v => new[] { "add", v("time") }.Concat(Opt(v("label"), v("label"))).Concat(Opt(v("days"), "--days", v("days"))).ToArray(),
@@ -68,7 +68,7 @@ public static class NowApps
             new Op("skip", "다음 알람 한 번 건너뛰기", "next", A("skip"), Resident: true),
             new Op("unskip", "건너뛰기 되돌리기", "undo", A("unskip"), Resident: true),
         }, Quick: new Quick("in", "10분 뒤 알람", "min", "10")),
-        new("PlayNow", "콘솔 홈 · 원격 플레이", "#E84A9A", "game", new[]
+        new("PlayNow", "콘솔 홈 · 원격 플레이", "#B62779", "game", new[]
         {
             new Op("home", "콘솔 홈", "home", A("home")),
             new Op("guide", "가이드 메뉴", "list", A("guide")),
@@ -80,21 +80,21 @@ public static class NowApps
             new Op("status", "상태 보기", "chart", A("status"), Show: true),
             new Op("games", "게임 목록", "list", A("games"), Show: true),
         }),
-        new("ControlNow", "게임 컨트롤러로 PC 조작", "#9B4DFF", "game", new[]
+        new("ControlNow", "게임 컨트롤러로 PC 조작", "#5146C4", "game", new[]
         {
             new Op("macro", "매크로 실행", "macro", v => new[] { "run", "macro:" + v("name") }, P(new Param("name", "매크로 이름", "인사"))),
             new Op("status", "컨트롤러 · 배터리", "battery", A("status"), Show: true),
             new Op("macros", "매크로 목록", "list", A("macros"), Show: true),
         }),
-        new("ShareNow", "기기끼리 파일 보내기", "#2F7FEA", "share", new[]
+        new("ShareNow", "기기끼리 파일 보내기", "#3647C9", "share", new[]
         {
             new Op("list", "주변 기기", "wifi", A("list"), Show: true),
             new Op("send", "파일 보내기", "upload", v => new[] { "send", v("path"), "--to", v("to") }, P(new Param("path", "파일 · 폴더", @"D:\사진\a.jpg"), new Param("to", "받을 기기 이름", "Galaxy S24"))),
             new Op("text", "글 · 링크 보내기", "chat", v => new[] { "text", v("text"), "--to", v("to") }, P(new Param("text", "보낼 글"), new Param("to", "받을 기기 이름", "Galaxy S24"))),
             new Op("clip", "클립보드 보내기", "paste", v => new[] { "clip", "--to", v("to") }, P(new Param("to", "받을 기기 이름", "Galaxy S24"))),
         }, Cli: "sharenow-cli.exe"),
-        new("RemoteNow", "원격 데스크톱", "#2E8BFF", "display", Array.Empty<Op>()),
-        new("MemNow", "메모리 정보 · 정리", "#C548D0", "memory", new[]
+        new("RemoteNow", "원격 데스크톱", "#6B3FD4", "display", Array.Empty<Op>()),
+        new("MemNow", "메모리 정보 · 정리", "#0B7470", "memory", new[]
         {
             new Op("clean", "메모리 정리", "refresh", A("clean", "-y"), Admin: true),
             new Op("clean_all", "메모리 모두 정리", "fire", A("clean", "--all", "-y"), Admin: true),
@@ -102,38 +102,38 @@ public static class NowApps
             new Op("status", "메모리 상태", "chart", A("status"), Show: true),
             new Op("top", "많이 쓰는 앱", "list", A("top", "--n", "10"), Show: true),
         }),
-        new("GOptiNow", "게임 최적화", "#3B4FF0", "rocket", new[]
+        new("GOptiNow", "게임 최적화", "#147A52", "rocket", new[]
         {
             new Op("clean", "메모리 정리", "refresh", A("clean", "-y"), Admin: true),
             new Op("status", "최적화 상태", "chart", A("status"), Show: true),
             new Op("top", "많이 쓰는 앱", "list", A("top", "--n", "10"), Show: true),
             new Op("sessions", "게임 기록", "game", A("sessions", "--n", "10"), Show: true),
         }),
-        new("StoraNow", "저장 공간 정리", "#F59A12", "storage", new[]
+        new("StoraNow", "저장 공간 정리", "#2C7A2E", "storage", new[]
         {
             new Op("drives", "드라이브 사용량", "chart", A("drives"), Show: true),
             new Op("junk", "정크 검사", "search", A("junk"), Show: true),
             new Op("junk_clean", "정크 정리", "delete", A("junk", "--clean", "-y"), Confirm: true, Show: true),
         }),
-        new("NetNow", "방화벽 · 포트", "#6CA81C", "shield", new[]
+        new("NetNow", "방화벽 · 포트", "#3647C9", "shield", new[]
         {
             new Op("status", "방화벽 상태", "shield", A("status"), Show: true),
             new Op("ports", "받는 중인 포트", "list", A("ports", "--listen"), Show: true),
             new Op("rule_on", "방화벽 규칙 켜기", "check", v => new[] { "enable", v("rule") }, P(new Param("rule", "규칙 이름")), Admin: true),
             new Op("rule_off", "방화벽 규칙 끄기", "close", v => new[] { "disable", v("rule") }, P(new Param("rule", "규칙 이름")), Admin: true),
         }),
-        new("MapNow", "빠른 파일 복사", "#3E6FF2", "copy", new[]
+        new("MapNow", "빠른 파일 복사", "#0A6FB8", "copy", new[]
         {
             new Op("copy", "폴더로 복사", "copy", v => new[] { "copy", v("src"), v("dst"), "--skip" }, P(new Param("src", "원본 (파일 · 폴더)", @"D:\사진"), new Param("dst", "대상 폴더", @"E:\백업"))),
             new Op("backup", "바뀐 것만 백업", "save", v => new[] { "copy", v("src"), v("dst"), "--changed" }, P(new Param("src", "원본 (파일 · 폴더)", @"D:\사진"), new Param("dst", "대상 폴더", @"E:\백업"))),
             new Op("devices", "USB · 휴대폰 목록", "phone", A("devices"), Show: true),
         }),
-        new("ZipNow", "압축 · 풀기", "#EA4577", "folder", new[]
+        new("ZipNow", "압축 · 풀기", "#1F5BD8", "folder", new[]
         {
             new Op("zip", "ZIP 으로 압축", "folder", v => new[] { "a", NewZip(v("src")), v("src") }, P(new Param("src", "파일 · 폴더", @"D:\문서"))),
             new Op("unzip", "압축 풀기", "folderopen", v => new[] { "x", v("file"), "--rename" }, P(new Param("file", "압축 파일", @"D:\받은파일.zip")), CwdOf: "file"),
         }),
-        new("QSetNow", "새 PC 준비", "#1DB3A0", "settings", new[]
+        new("QSetNow", "새 PC 준비", "#0B7470", "settings", new[]
         {
             new Op("startup", "시작 프로그램 보기", "list", A("startup", "list"), Show: true),
             new Op("startup_on", "시작 프로그램 켜기", "check", v => new[] { "startup", "on", v("name") }, P(new Param("name", "이름", "Discord"))),
@@ -162,26 +162,26 @@ public static class NowApps
             new Op("resume", "다시 막기", "lock", A("resume"), Resident: true),
             new Op("status", "상태 보기", "chart", A("status"), Show: true),
         }),
-        new("ClaNotiNow", "Claude Code 알림", "#2FA866", "bolt", new[] { new Op("test", "시험 알림 보내기", "bolt", A("test")) }),
-        new("LauncherNow", "Now 앱 설치 · 업데이트", "#7A66F2", "rocket", new[]
+        new("ClaNotiNow", "Claude Code 알림", "#2C7A2E", "bolt", new[] { new Op("test", "시험 알림 보내기", "bolt", A("test")) }),
+        new("LauncherNow", "Now 앱 설치 · 업데이트", "#147A52", "rocket", new[]
         {
             new Op("list", "버전 · 업데이트 확인", "list", A("list"), Show: true),
             new Op("update", "Now 앱 모두 업데이트", "download", A("update", "--all", "-y"), Confirm: true),
             new Op("scan", "Now 앱 찾기 · 중복 검사", "search", A("scan"), Show: true),
         }),
-        new("DNCNow", "영상 · 음원 받기와 변환", "#C43AA6", "download", new[]
+        new("DNCNow", "영상 · 음원 받기와 변환", "#D1364A", "download", new[]
         {
-            new Op("clip_video", "복사한 링크를 영상으로 받기", "download", _ => new[] { "get", ClipLink(), "-o", Downloads("DNCNow") }),
-            new Op("clip_audio", "복사한 링크를 음원으로 받기", "music", _ => new[] { "get", ClipLink(), "-a", "mp3", "-o", Downloads("DNCNow") }),
-            new Op("video", "영상 받기", "download", v => new[] { "get", v("url"), "-o", Or(v("dir"), Downloads("DNCNow")) }.Concat(Opt(v("res"), "--res", v("res"))).ToArray(),
+            new Op("clip_video", "복사한 링크를 영상으로 받기", "download", _ => new[] { "get", ClipLink(), "-o", Downloads("DropIn") }),
+            new Op("clip_audio", "복사한 링크를 음원으로 받기", "music", _ => new[] { "get", ClipLink(), "-a", "mp3", "-o", Downloads("DropIn") }),
+            new Op("video", "영상 받기", "download", v => new[] { "get", v("url"), "-o", Or(v("dir"), Downloads("DropIn")) }.Concat(Opt(v("res"), "--res", v("res"))).ToArray(),
                 P(new Param("url", "링크", "https://"), new Param("res", "화질 (선택)", "1080", true), new Param("dir", "저장 폴더 (선택)", @"D:\받은 영상", true))),
-            new Op("audio", "음원 받기", "music", v => new[] { "get", v("url"), "-a", Or(v("fmt"), "mp3"), "-o", Or(v("dir"), Downloads("DNCNow")) },
+            new Op("audio", "음원 받기", "music", v => new[] { "get", v("url"), "-a", Or(v("fmt"), "mp3"), "-o", Or(v("dir"), Downloads("DropIn")) },
                 P(new Param("url", "링크", "https://"), new Param("fmt", "형식 (선택)", "mp3", true), new Param("dir", "저장 폴더 (선택)", @"D:\음악", true))),
             new Op("convert", "파일 변환", "refresh", v => new[] { "convert", v("file"), "-f", v("fmt") }, P(new Param("file", "파일", @"D:\노래.flac"), new Param("fmt", "바꿀 형식", "mp3"))),
             new Op("info", "링크 정보 보기", "search", v => new[] { "info", v("url") }, P(new Param("url", "링크", "https://")), Show: true),
             new Op("tools", "받기 도구 업데이트", "settings", A("tools", "update"), Show: true),
         }, Quick: new Quick("clip_video", "링크 받기", null, null)),
-        new("EditNow", "영상 편집기", "#E4577A", "cut", new[]
+        new("EditNow", "영상 편집기", "#B62779", "cut", new[]
         {
             new Op("file", "영상 · 프로젝트 열기", "folderopen", v => new[] { FileOf(v("file")) }, P(new Param("file", "영상 · 프로젝트 파일", @"D:\영상\a.mp4")), Gui: true),
             new Op("cut", "잘라서 새 파일로", "cut", v => new[] { "cut", v("file"), "--from", v("from"), "--to", v("to"), "-o", Beside(v("file"), " cut", null) },
@@ -191,12 +191,12 @@ public static class NowApps
             new Op("captions", "말소리를 자막 파일로", "chat", v => new[] { "captions", v("file"), "-o", Beside(v("file"), "", ".srt") }, P(new Param("file", "영상 파일", @"D:\영상\a.mp4"))),
             new Op("info", "영상 정보 보기", "search", v => new[] { "info", v("file") }, P(new Param("file", "영상 파일", @"D:\영상\a.mp4")), Show: true),
         }),
-        new("StackNow", "낙하 블록 퍼즐", "#C27A2C", "game", new[] { Mute }, Front: true),
-        new("PinbNow", "밤 장터 핀볼", "#FF7A2F", "game", new[] { Mute }, Front: true),
+        new("StackNow", "낙하 블록 퍼즐", "#C74B0A", "game", new[] { Mute }, Front: true),
+        new("PinbNow", "밤 장터 핀볼", "#BE3B1F", "game", new[] { Mute }, Front: true),
         // 소리가 WebView2 프로세스에서 나와 앱 이름으로는 음소거할 수 없음
-        new("RhythmNow", "리듬 게임", "#5C8F0C", "music", Array.Empty<Op>(), Front: true),
-        new("ShootNow", "1인칭 슈팅 게임", "#2447C8", "game", new[] { Mute }, Front: true),
-        new("HarborNow", "등대로 배를 인도하는 게임", "#1F6FA8", "game", new[] { Mute }, Front: true),
+        new("RhythmNow", "리듬 게임", "#BE3B1F", "music", Array.Empty<Op>(), Front: true),
+        new("ShootNow", "1인칭 슈팅 게임", "#B25406", "game", new[] { Mute }, Front: true),
+        new("HarborNow", "등대로 배를 인도하는 게임", "#C74B0A", "game", new[] { Mute }, Front: true),
     };
 
     static string Or(string v, string d) => string.IsNullOrEmpty(v) ? d : v;
@@ -233,7 +233,24 @@ public static class NowApps
 
     // ── 찾기 ──
     public sealed record Found(string Id, string Name, string Exe, string Version, bool Running);
-    static readonly string[] Self = { "DeckNow" };
+    static readonly string[] Self = { "TapDeck", "DeckNow" };
+    /// <summary>2026-12 에 바뀐 앱 이름: 옛 이름 → 새 이름 (= 새 exe 이름). Id 는 옛 이름 그대로 둠 (덱에 저장된 버튼과 폰 앱이 이 이름으로 부름). 아직 업데이트하지 않은 옛 이름의 앱도 찾음</summary>
+    static readonly Dictionary<string, string> NewNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["LauncherNow"] = "NowDock", ["ReNow"] = "Rewynd", ["DeckNow"] = "TapDeck", ["EditNow"] = "CutSmith",
+        ["DNCNow"] = "DropIn", ["StoraNow"] = "SpaceUp", ["MemNow"] = "MemUp", ["NetNow"] = "FireGuard",
+        ["QSetNow"] = "QuickSup", ["ControlNow"] = "GripOn", ["GOptiNow"] = "GameSup", ["ZipNow"] = "PackRat",
+        ["MapNow"] = "SwiftHaul", ["SNCNow"] = "SyncPier", ["ShareNow"] = "PassOver", ["RemoteNow"] = "FarHand",
+        ["ClaNotiNow"] = "PingMen", ["AlarmNow"] = "WakeMesh", ["PlayNow"] = "CouchOn", ["PlayNowStream"] = "CouchOnStream",
+        ["PinbNow"] = "JustPin", ["StackNow"] = "JustStack", ["RhythmNow"] = "RhyMiX", ["ShootNow"] = "JustShoot",
+        ["HarborNow"] = "JustHarbor"
+    };
+    /// <summary>보여 줄 이름</summary>
+    public static string NameOf(string id) => id != null && NewNames.TryGetValue(id, out var n) ? n == "CouchOnStream" ? "CouchOn Stream" : n : id;
+    /// <summary>실행 파일 이름들 (새 이름 먼저)</summary>
+    static string[] ExeNames(string id) => NewNames.TryGetValue(id, out var n) ? new[] { n, id } : new[] { id };
+    /// <summary>켜져 있는 쪽의 프로세스 이름</summary>
+    static string Proc(string id) { foreach (var n in ExeNames(id)) { var ps = Process.GetProcessesByName(n); foreach (var p in ps) p.Dispose(); if (ps.Length > 0) return n; } return id; }
 
     /// <summary>설치 목록(프로그램 추가/제거)의 Now 앱: 키 → (폴더, 버전, 게시자)</summary>
     static Dictionary<string, (string dir, string ver, string pub)> Installed()
@@ -249,7 +266,7 @@ public static class NowApps
                     if (d.ContainsKey(n) || Self.Contains(n)) continue;
                     using var k = un.OpenSubKey(n);
                     string pub = k?.GetValue("Publisher") as string;
-                    if (pub != "NAMU.LABS" && All.All(a => !a.Id.Equals(n, StringComparison.OrdinalIgnoreCase))) continue;
+                    if (pub != "NAMU.LABS" && !Known(n)) continue;
                     // 옛 설치 기록만 남은 폴더는 건너뜀 (사용자용 · 전체용 기록이 둘 다 있을 때 파일이 있는 쪽을 씀)
                     if (k.GetValue("InstallLocation") is string dir && dir.Length > 0 && File.Exists(Path.Combine(dir.Trim('"'), n + ".exe"))) d[n] = (dir.Trim('"'), k.GetValue("DisplayVersion") as string, pub);
                 }
@@ -258,10 +275,12 @@ public static class NowApps
         return d;
     }
 
+    static bool Known(string exeName) => All.Any(a => ExeNames(a.Id).Contains(exeName, StringComparer.OrdinalIgnoreCase));
+
     static (string exe, bool running) Process_(string id)
     {
         bool any = false; string exe = null;
-        foreach (var p in Process.GetProcessesByName(id))
+        foreach (var p in ExeNames(id).SelectMany(Process.GetProcessesByName))
             using (p) { any = true; try { exe ??= p.MainModule?.FileName; } catch { } }   // 관리자 권한으로 켠 앱은 경로를 못 읽음
         return (exe, any);
     }
@@ -270,17 +289,18 @@ public static class NowApps
     {
         var (exe, running) = Process_(id);
         string ver = null;
-        if (inst.TryGetValue(id, out var i))
-        {
-            string f = Path.Combine(i.dir, id + ".exe");
-            if (File.Exists(f)) { exe = f; ver = i.ver; }
-        }
+        foreach (var name in ExeNames(id))
+            if (ver == null && inst.TryGetValue(name, out var i))
+            {
+                string f = Path.Combine(i.dir, name + ".exe");
+                if (File.Exists(f)) { exe = f; ver = i.ver; }
+            }
         // 설치하지 않고 쓰는 앱: 한 번이라도 켜져 있을 때 본 위치를 기억
         if (exe != null && ver == null) Remember(id, exe);
         if (exe == null && Program.Cfg.NowAppPaths.TryGetValue(id, out var saved) && File.Exists(saved)) exe = saved;
         if (exe == null) return null;
         if (ver == null) try { ver = FileVersionInfo.GetVersionInfo(exe).ProductVersion?.Split('+')[0]; } catch { }
-        return new Found(id, id, exe, ver, running);
+        return new Found(id, NameOf(id), exe, ver, running);
     }
 
     static void Remember(string id, string exe)
@@ -300,7 +320,7 @@ public static class NowApps
     {
         var inst = Installed();
         var list = All.Select(a => { var f = Locate(a.Id, inst); return (NowManifest.Merge(a, f?.Exe), f); }).ToList();
-        foreach (var n in inst.Keys.Where(n => All.All(a => !a.Id.Equals(n, StringComparison.OrdinalIgnoreCase))).OrderBy(n => n))
+        foreach (var n in inst.Keys.Where(n => !Known(n)).OrderBy(n => n))
             if (Locate(n, inst) is { } f) list.Add((NowManifest.Merge(new App(n, "Now 앱", "#6E56CF", "apps", Array.Empty<Op>()), f.Exe), f));
         lock (Seen) foreach (var (a, _) in list) Seen[a.Id] = a;
         return list;
@@ -315,7 +335,7 @@ public static class NowApps
     {
         apps = Scan().Select(x => new
         {
-            id = x.app.Id, name = x.app.Id, desc = x.app.Desc, color = x.app.Color, icon = x.app.Icon,
+            id = x.app.Id, name = NameOf(x.app.Id), desc = x.app.Desc, color = x.app.Color, icon = x.app.Icon,
             installed = x.found != null, running = x.found?.Running == true, version = x.found?.Version,
             site = Site(x.app), en = NowManifest.English(x.app.Id),
             ops = OpsFor(x.app).Select(o => new
@@ -326,14 +346,14 @@ public static class NowApps
         })
     };
 
-    public static string Site(App a) => "https://kgy9948.github.io/" + (a.Repo ?? a.Id) + "/";
+    public static string Site(App a) => "https://kgy9948.github.io/" + (a.Repo ?? (NewNames.TryGetValue(a.Id, out var n) ? n : a.Id)) + "/";
     public static App AppOf(string id)
     {
         lock (Seen) if (id != null && Seen.TryGetValue(id, out var s)) return s;
         return All.FirstOrDefault(a => a.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
     }
     public static Op OpOf(string app, string op) => string.IsNullOrEmpty(op) || op == "open" ? Open : (AppOf(app)?.Ops ?? Array.Empty<Op>()).Concat(Common).FirstOrDefault(o => o.Id == op);
-    public static string Summary(JsonNode a) => (string)a?["app"] + " · " + (OpOf((string)a?["app"], (string)a?["op"])?.Label ?? (string)a?["op"]);
+    public static string Summary(JsonNode a) => NameOf((string)a?["app"]) + " · " + (OpOf((string)a?["app"], (string)a?["op"])?.Label ?? (string)a?["op"]);
 
     static bool Elevated { get; } = new System.Security.Principal.WindowsPrincipal(System.Security.Principal.WindowsIdentity.GetCurrent()).IsInRole(System.Security.Principal.WindowsBuiltInRole.Administrator);
 
@@ -351,13 +371,13 @@ public static class NowApps
     /// <summary>동작 시작. 오래 걸리면 wait 뒤에 끝나지 않은 채로 돌려주고 뒤에서 계속한다</summary>
     public static async Task<Job> Start(JsonNode action, TimeSpan wait)
     {
-        if (!Features.On("now")) throw new UnauthorizedAccessException("PC에서 'Now 앱 조작' 기능이 꺼져 있습니다 (DeckNow 창 → 기능 · 권한)");
+        if (!Features.On("now")) throw new UnauthorizedAccessException("PC에서 'Now 앱 조작' 기능이 꺼져 있습니다 (TapDeck 창 → 기능 · 권한)");
         string id = (string)action["app"] ?? "", opId = (string)action["op"] ?? "open";
         var found = Scan().FirstOrDefault(x => x.app.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
         if (found.app == null) throw new ArgumentException("알 수 없는 Now 앱: " + id);
         var app = found.app;
-        var op = OpsFor(app).FirstOrDefault(o => o.Id == opId) ?? throw new ArgumentException($"{app.Id} 에 없는 동작: {opId}");
-        if (found.found == null) throw new InvalidOperationException($"{app.Id} 이(가) 이 PC 에 설치되어 있지 않습니다");
+        var op = OpsFor(app).FirstOrDefault(o => o.Id == opId) ?? throw new ArgumentException($"{NameOf(app.Id)} 에 없는 동작: {opId}");
+        if (found.found == null) throw new InvalidOperationException($"{NameOf(app.Id)} 이(가) 이 PC 에 설치되어 있지 않습니다");
 
         var vals = new Dictionary<string, string>();
         foreach (var p in op.Params ?? Array.Empty<Param>())
@@ -367,7 +387,7 @@ public static class NowApps
             if (v.StartsWith('-')) throw new ArgumentException($"'{p.Label}' 은(는) - 로 시작할 수 없습니다");   // 값이 옵션으로 읽히지 않게
             vals[p.Key] = v;
         }
-        var job = new Job { Title = app.Id + " · " + op.Label };
+        var job = new Job { Title = NameOf(app.Id) + " · " + op.Label };
         foreach (var old in Jobs.Values.Where(j => j.Done && (DateTime.UtcNow - j.At).TotalMinutes > 10)) Jobs.TryRemove(old.Id, out _);
         Jobs[job.Id] = job;
         job.Work = Task.Run(async () =>
@@ -412,20 +432,20 @@ public static class NowApps
         }
         if (op.Win != null)
         {
-            if (!Process_(app.Id).running) throw new InvalidOperationException(app.Id + " 이(가) 켜져 있지 않습니다");
-            if (op.Win == "mute") return Audio.ToggleApp(app.Id) ? "앱 소리 꺼짐" : "앱 소리 켜짐";
-            WindowControl.AppWindow(app.Id, op.Win);
+            if (!Process_(app.Id).running) throw new InvalidOperationException(NameOf(app.Id) + " 이(가) 켜져 있지 않습니다");
+            if (op.Win == "mute") return Audio.ToggleApp(Proc(app.Id)) ? "앱 소리 꺼짐" : "앱 소리 켜짐";
+            WindowControl.AppWindow(Proc(app.Id), op.Win);
             return "";
         }
         if (op.Args == null)
         {
-            if (app.Front && f.Running && WindowControl.TryFront(app.Id)) return "";
+            if (app.Front && f.Running && WindowControl.TryFront(Proc(app.Id))) return "";
             Process.Start(new ProcessStartInfo(f.Exe) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(f.Exe) })?.Dispose();
             return "";
         }
         string dir = Path.GetDirectoryName(f.Exe);
-        string cli = app.Cli != null ? Path.Combine(dir, app.Cli) : Path.Combine(dir, app.Id + ".com");
-        if (!File.Exists(cli)) cli = app.Cli == null ? f.Exe : throw new FileNotFoundException($"{app.Cli} 가 없습니다. {app.Id} 를 새 버전으로 다시 설치하세요");
+        string cli = app.Cli != null ? Path.Combine(dir, app.Cli) : Path.Combine(dir, Path.GetFileNameWithoutExtension(f.Exe) + ".com");
+        if (!File.Exists(cli)) cli = app.Cli == null ? f.Exe : throw new FileNotFoundException($"{app.Cli} 가 없습니다. {NameOf(app.Id)} 앱을 새 버전으로 다시 설치하세요");
         bool runas = op.Admin && !Elevated;
         string cwd = dir;
         if (op.CwdOf != null)
@@ -504,7 +524,7 @@ public static class NowApps
             var main = app.Quick is { } q ? app.Ops.First(o => o.Id == q.Op) : app.Ops.FirstOrDefault(o => o.Params == null && !o.Confirm && !o.Show && o.Win == null) ?? Open;
             var b = new JsonObject
             {
-                ["id"] = "now_" + app.Id.ToLowerInvariant(), ["label"] = main == Open ? app.Id : app.Id + "\n" + (app.Quick?.Label ?? main.Label), ["icon"] = main == Open ? app.Icon : main.Icon, ["color"] = app.Color,
+                ["id"] = "now_" + app.Id.ToLowerInvariant(), ["label"] = main == Open ? NameOf(app.Id) : NameOf(app.Id) + "\n" + (app.Quick?.Label ?? main.Label), ["icon"] = main == Open ? app.Icon : main.Icon, ["color"] = app.Color,
                 ["action"] = new JsonObject { ["type"] = "now", ["app"] = app.Id, ["op"] = main.Id }
             };
             if (app.Quick?.Key != null) b["action"][app.Quick.Key] = app.Quick.Value;

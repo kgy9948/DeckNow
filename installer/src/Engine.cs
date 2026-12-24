@@ -16,13 +16,23 @@ namespace NowSetup
         public bool AllUsers, StartMenu = true, Desktop, AutoRun, WithExtra, WithApk;
         public string Dir, ExtraDir, Tag = "";
         public Installed MainOld, ExtraOld;
+        /// <summary>옛 이름으로 설치된 것 모두 (setup.ini 의 replaces). Replacing = 새 이름의 설치는 아직 없고 옛 이름의 것을 이어받음</summary>
+        public List<Installed> Olds = new List<Installed>();
+        public bool Replacing, MustAll;
 
         public static Plan From(Args a, Product main, Product extra)
         {
             var p = new Plan { Main = main, Extra = extra, Tag = a.Tag ?? "" };
             p.MainOld = Sys.Find(main.Name, p.Tag, a.AllUsers);
             p.ExtraOld = extra == null ? null : Sys.Find(extra.Name, p.Tag, a.AllUsers);
-            p.AllUsers = a.AllUsers || (!a.Me && p.MainOld?.AllUsers == true);
+            p.Olds = main.Replaces.SelectMany(n => Replace.FindAll(n, p.Tag)).ToList();
+            if (p.MainOld == null && p.Olds.Count > 0)
+            {
+                p.Replacing = true; p.MainOld = p.Olds.FirstOrDefault(o => o.AllUsers == a.AllUsers) ?? p.Olds[0];
+                p.MustAll = p.Olds.Any(o => o.AllUsers);   // 모든 사용자용이 있으면 그것을 지워야 하므로 관리자 권한으로 (두 개로 남지 않게)
+                if (p.MustAll) p.MainOld = p.Olds.First(o => o.AllUsers);
+            }
+            p.AllUsers = a.AllUsers || p.MustAll || (!a.Me && p.MainOld?.AllUsers == true);
             p.Dir = a.Dir ?? p.DefaultDir();
             p.ExtraDir = a.ExtraDir;
             p.StartMenu = !a.NoStartMenu; p.Desktop = a.Desktop; p.AutoRun = a.AutoRun;
@@ -39,6 +49,7 @@ namespace NowSetup
             if (a.NoDesktop) p.Desktop = false;
             // 지금 설치하는 폴더를 가리키는 자동 실행이 이미 있으면 그대로 (설치 기록이 다른 폴더를 가리켜도 — 업데이트가 자동 실행을 지우지 않게)
             if (!a.NoAutoRun) p.AutoRun |= RunsAtLogon(main.Name, p.Dir);
+            if (p.Replacing && !a.NoAutoRun) p.AutoRun |= p.Olds.Any(o => RunsAtLogon(o.Name, o.Dir));
             if (a.NoAutoRun) p.AutoRun = false;
             p.WithExtra = extra != null && !a.NoExtra;
             p.WithApk = !string.IsNullOrEmpty(main.Apk) && !a.NoApk;
@@ -84,7 +95,7 @@ namespace NowSetup
         }
 
         /// <summary>설치하는 폴더들 (실행 중인 앱 찾기용)</summary>
-        public IEnumerable<string> Dirs() { yield return Dir; if (WithExtra) yield return ExtraTarget(); }
+        public IEnumerable<string> Dirs() { yield return Dir; if (WithExtra) yield return ExtraTarget(); foreach (var o in Olds) if (!Replace.Same(o.Dir, Dir)) yield return o.Dir; }
     }
 
     static class Engine
@@ -129,6 +140,7 @@ namespace NowSetup
                 long total = Math.Max(1, main.Sum(e => e.Length) + extra.Sum(e => e.Length)), done = 0;
                 Action<long, string> step = (n, what) => { done += n; progress(Math.Min(0.97, done / (double)total), what); };
                 InstallOne(p, p.Main, p.Dir, main, step);
+                Replace.Finish(p);
                 if (p.WithExtra) InstallOne(p, p.Extra, p.ExtraTarget(), extra, step);
             }
             Sys.RefreshShell();
@@ -165,6 +177,11 @@ namespace NowSetup
                 try { File.SetLastWriteTime(to, e.LastWriteTime.DateTime); } catch { }
                 files.Add(rel);
             }
+            // 옛 이름의 exe 를 남겨 두는 앱: 이 폴더에 아직 있으면 (앱이 스스로 지우기 전까지는 다음 업데이트에서도) 새 exe 의 사본으로 다시 둠
+            var keepOld = pr == p.Main && pr.KeepOldExe
+                ? p.Olds.Where(o => Replace.Same(o.Dir, dir)).Select(o => Path.GetFileName(Replace.ExeOf(o))).Concat(pr.Replaces.Select(n => n + ".exe")).Distinct(StringComparer.OrdinalIgnoreCase)
+                    .Where(x => !x.Equals(Path.GetFileName(pr.Exe), StringComparison.OrdinalIgnoreCase) && File.Exists(Path.Combine(dir, x))).ToList() : new List<string>();
+            foreach (var o in keepOld) try { File.Copy(Path.Combine(dir, pr.Exe), Path.Combine(dir, o), true); files.Add(o); } catch (Exception ex) { Log("old exe name: " + ex.Message); }
             // 예전 버전에만 있던 파일 지우기
             if (old != null)
                 foreach (var f in old.All("file").Except(files, StringComparer.OrdinalIgnoreCase))
@@ -183,8 +200,14 @@ namespace NowSetup
             {
                 string com = pr.Cli + ".com";
                 try { MakeConsoleCopy(Path.Combine(dir, pr.Exe), Path.Combine(dir, com)); files.Add(com); } catch (Exception ex) { Log("cli copy failed: " + ex.Message); }
+                // 옛 이름의 exe 를 남기면 터미널이 그것(창 프로그램)을 먼저 찾으므로 옛 이름.com 도 둠 (없으면 옛 명령의 출력이 보이지 않음)
+                foreach (var o in keepOld) try { string oc = Path.ChangeExtension(o, ".com"); MakeConsoleCopy(Path.Combine(dir, pr.Exe), Path.Combine(dir, oc)); files.Add(oc); } catch (Exception ex) { Log("old cli copy: " + ex.Message); }
                 if (p.Tag.Length == 0) PathEdit(p.AllUsers, dir, true);
             }
+
+            // 옛 이름에서 이어받는 것: 옛 명령 이름 · 방화벽 규칙 이름 · 시작 이름 · 설정 폴더 (제거할 때 함께 정리하려고 기록)
+            var from = pr == p.Main && pr.Replaces.Length > 0 ? new Replace.Legacy(p, old) : null;
+            if (from != null) files.AddRange(from.WriteAliases(dir, pr));
 
             // 바로 가기
             string exe = Path.Combine(dir, pr.Exe);
@@ -195,6 +218,7 @@ namespace NowSetup
             // 로그온할 때 자동 실행 (HKCU Run, 이 앱 이름). 끄면 이 폴더를 가리키는 값만 지움
             try
             {
+                if (from != null) Replace.MoveRun(p, exe);
                 using (var run = Registry.CurrentUser.CreateSubKey(RunKey))
                 {
                     // 이미 이 exe 를 가리키면 그대로 둔다 (--tray 같은 실행 옵션을 지우지 않게)
@@ -214,8 +238,10 @@ namespace NowSetup
             dat.Add("name", pr.Name); dat.Add("key", key); dat.Add("version", pr.Version); dat.Add("exe", pr.Exe);
             dat.Add("publisher", pr.Publisher); dat.Add("scope", p.AllUsers ? "all" : "user"); dat.Add("tag", p.Tag);
             dat.Add("desc.ko", pr.DescKo); dat.Add("desc.en", pr.DescEn); dat.Add("keep.ko", pr.KeepKo); dat.Add("keep.en", pr.KeepEn);
-            dat.Add("firewall", Product.Join(pr.Firewall)); dat.Add("sendto", Product.Join(pr.SendTo));
-            dat.Add("startup", Product.Join(pr.Startup.Contains(pr.Name) ? pr.Startup : pr.Startup.Concat(new[] { pr.Name }).ToArray())); dat.Add("data", Product.Join(pr.Data));
+            dat.Add("firewall", Product.Join(from == null ? pr.Firewall : from.Union(pr.Firewall, "firewall"))); dat.Add("sendto", Product.Join(pr.SendTo));
+            var startup = pr.Startup.Contains(pr.Name) ? pr.Startup : pr.Startup.Concat(new[] { pr.Name }).ToArray();
+            dat.Add("startup", Product.Join(from == null ? startup : from.Union(startup, "startup"))); dat.Add("data", Product.Join(from == null ? pr.Data : from.Union(pr.Data, "data")));
+            if (from != null) { dat.Add("replaces", Product.Join(pr.Replaces)); dat.Add("cli.alias", Product.Join(from.Aliases)); }
             dat.Add("purge.exec", pr.PurgeExec); dat.Add("purge.if", pr.PurgeIf); dat.Add("purge.what.ko", pr.PurgeWhatKo); dat.Add("purge.what.en", pr.PurgeWhatEn);
             dat.Add("source", Payload.Self);   // 다시 설치할 때 쓸 설치 파일
             dat.Add("apk", pr.Apk);
@@ -256,7 +282,7 @@ namespace NowSetup
         [System.Runtime.InteropServices.DllImport("user32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
         static extern IntPtr SendMessageTimeout(IntPtr h, int msg, IntPtr w, string l, int flags, int timeout, out IntPtr result);
         /// <summary>PATH 에 폴더 넣기 / 빼기 (모든 사용자 = 시스템 PATH)</summary>
-        static void PathEdit(bool all, string dir, bool add)
+        internal static void PathEdit(bool all, string dir, bool add)
         {
             try
             {
@@ -300,7 +326,7 @@ namespace NowSetup
 
             if (global)
             {
-                string sendTo = Environment.GetFolderPath(Environment.SpecialFolder.SendTo);
+                string sendTo = Sys.Folder(Environment.SpecialFolder.SendTo);
                 foreach (var s in dat.Get("sendto", "").Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries))
                 {
                     string l = Path.Combine(sendTo, s);
@@ -341,6 +367,7 @@ namespace NowSetup
             string cln = dat.Get("cleanup.exec", "");
             if (global && cln.Length > 0 && File.Exists(exe)) { progress(0.27, L.S("연동 정리 중", "Cleaning up integration")); Sys.Run(exe, cln, false, 60000); }
             if (dat.Get("cli", "").Length > 0 && global) PathEdit(all, dir, false);
+            Replace.Sweep(dat, dir, all, tag);
 
             progress(0.3, L.S("바로 가기 지우는 중", "Removing shortcuts"));
             foreach (var l in dat.All("lnk")) if (File.Exists(l)) try { File.Delete(l); } catch { left.Add(l); }
@@ -361,7 +388,7 @@ namespace NowSetup
                 if (File.Exists(path) && !TryDelete(path, 2)) { Pending.Add(path); PendingDir = dir; }
             }
             // 전부 삭제: 설치 폴더에 앱이 만든 파일(포터블 설정 등)도 지움 — 폴더 이름이 앱 이름일 때만
-            if (purge && string.Equals(Path.GetFileName(dir), name, StringComparison.OrdinalIgnoreCase) && Directory.Exists(dir))
+            if (purge && Replace.Names(dat).Concat(new[] { name }).Contains(Path.GetFileName(dir), StringComparer.OrdinalIgnoreCase) && Directory.Exists(dir))
                 try { Directory.Delete(dir, true); } catch { }
             RemoveEmptyDirs(dir);
             if (Directory.Exists(dir) && Directory.EnumerateFileSystemEntries(dir).Any(e => !Pending.Contains(e, StringComparer.OrdinalIgnoreCase))) left.Add(dir);
@@ -400,7 +427,7 @@ namespace NowSetup
             var names = new HashSet<string>(mine.Select(p => Path.GetFileName(p.TrimEnd('\\'))), StringComparer.OrdinalIgnoreCase);
             var given = string.IsNullOrEmpty(UserData) ? null
                 : UserData.Split(new[] { '|' }, StringSplitOptions.RemoveEmptyEntries).Where(p => names.Contains(Path.GetFileName(p.TrimEnd('\\')))).ToList();
-            string home = !string.IsNullOrEmpty(UserHome) && Directory.Exists(UserHome) ? UserHome : Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            string home = !string.IsNullOrEmpty(UserHome) && Directory.Exists(UserHome) ? UserHome : Sys.Folder(Environment.SpecialFolder.UserProfile);
             var list = new List<string>();
             foreach (var p in (given != null && given.Count > 0 ? given : mine))
             {
@@ -435,7 +462,7 @@ namespace NowSetup
 
         /// <summary>제거 기록 (%TEMP%\설치이름-uninstall.log) — 조용히 제거할 때 무엇이 남았는지 알 수 있게</summary>
         public static string LogKey = "app";
-        static void Log(string s)
+        internal static void Log(string s)
         {
             try { File.AppendAllText(Path.Combine(Path.GetTempPath(), LogKey + "-uninstall.log"), DateTime.Now.ToString("s") + " " + s + Environment.NewLine, Encoding.UTF8); } catch { }
         }
@@ -444,7 +471,7 @@ namespace NowSetup
         public static readonly List<string> Pending = new List<string>();
         public static string PendingDir;
 
-        static bool TryDelete(string f, int tries = 8)
+        internal static bool TryDelete(string f, int tries = 8)
         {
             for (int t = 0; t < tries; t++)
             {
@@ -455,7 +482,7 @@ namespace NowSetup
             return !File.Exists(f);
         }
 
-        static void RemoveEmptyDirs(string dir)
+        internal static void RemoveEmptyDirs(string dir)
         {
             if (!Directory.Exists(dir)) return;
             foreach (var d in Directory.GetDirectories(dir)) RemoveEmptyDirs(d);

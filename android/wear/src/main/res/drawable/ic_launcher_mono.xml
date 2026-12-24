@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- namu/make.py 가 만든 파일 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+  <group android:pivotX="54" android:pivotY="54" android:scaleX="1.000" android:scaleY="1.000">
+    <path android:fillType="evenOdd" android:fillColor="#FFFFFF" android:pathData="M40,31L49.5,31C50.88,31 52,32.12 52,33.5L52,43C52,47.97 47.97,52 43,52L33.5,52C32.12,52 31,50.88 31,49.5L31,40C31,35.03 35.03,31 40,31Z" />
+    <path android:fillType="evenOdd" android:fillColor="#FFFFFF" android:pathData="M40,56L49.5,56C50.88,56 52,57.12 52,58.5L52,68C52,72.97 47.97,77 43,77L33.5,77C32.12,77 31,75.88 31,74.5L31,65C31,60.03 35.03,56 40,56Z" />
+    <path android:fillType="evenOdd" android:fillColor="#FFFFFF" android:pathData="M65,56L74.5,56C75.88,56 77,57.12 77,58.5L77,68C77,72.97 72.97,77 68,77L58.5,77C57.12,77 56,75.88 56,74.5L56,65C56,60.03 60.03,56 65,56Z" />
+    <path android:fillType="evenOdd" android:fillColor="#FFFFFF" android:fillAlpha="0.55" android:pathData="M55.5,41.5C55.5,35.42 60.42,30.5 66.5,30.5C72.58,30.5 77.5,35.42 77.5,41.5C77.5,47.58 72.58,52.5 66.5,52.5C60.42,52.5 55.5,47.58 55.5,41.5Z" />
+  </group>
+</vector>

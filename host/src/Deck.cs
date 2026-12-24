@@ -240,8 +240,8 @@ public sealed class Deck
                     _ => "/api/save"
                 };
                 var (code, body) = await _replay.Call("POST", path);
-                if (code == 404 && op.StartsWith("record")) throw new InvalidOperationException("ReNow 를 1.1.8 이상으로 업데이트하면 녹화를 쓸 수 있습니다");
-                if (code >= 400) throw new InvalidOperationException("ReNow: " + body);
+                if (code == 404 && op.StartsWith("record")) throw new InvalidOperationException("Rewynd 를 1.1.8 이상으로 업데이트하면 녹화를 쓸 수 있습니다");
+                if (code >= 400) throw new InvalidOperationException("Rewynd: " + body);
                 return op switch { "toggle" => "리플레이 버퍼 전환", "record" => "녹화 시작/정지", "record_pause" => "녹화 일시정지/다시 시작", _ => "리플레이 저장" };
             }
             case "page": return "페이지";   // 페이지 이동은 태블릿에서 처리
@@ -293,15 +293,15 @@ public sealed class Deck
                 else if (action["delta"] != null)
                 {
                     var (gc, gb) = await _replay.Call("GET", "/api/mixer");
-                    if (gc >= 400) throw new InvalidOperationException("ReNow: " + gb);
+                    if (gc >= 400) throw new InvalidOperationException("Rewynd: " + gb);
                     int cur = (int?)(JsonNode.Parse(gb)?["channels"] as JsonArray)?.FirstOrDefault(x => (string)x?["id"] == ch)?["volume"] ?? 100;
                     q += "&volume=" + Math.Clamp(cur + (int)action["delta"], 0, 200);
                 }
                 string mu = (string)action["mute"];
                 if (mu is "toggle") q += "&mute=toggle"; else if (mu is "on") q += "&mute=1"; else if (mu is "off") q += "&mute=0";
                 var (code, body) = await _replay.Call("POST", "/api/mixer?" + q);
-                if (code >= 400) throw new InvalidOperationException("ReNow: " + body);
-                return "ReNow 믹서: " + (ch == "mic" ? "마이크" : ch == "desktop" ? "시스템 소리" : ch);
+                if (code >= 400) throw new InvalidOperationException("Rewynd: " + body);
+                return "Rewynd 믹서: " + (ch == "mic" ? "마이크" : ch == "desktop" ? "시스템 소리" : ch);
             }
             case "clipboard_text": Extras.ClipboardSet(new System.Text.Json.Nodes.JsonObject { ["type"] = "text", ["text"] = (string)action["text"] ?? "" }); return "클립보드에 넣음";
             case "open_folder": Extras.OpenFolder((string)action["box"] ?? "inbox"); return "폴더 열기";
@@ -309,7 +309,7 @@ public sealed class Deck
             case "window": return WindowControl.Run(action);
             case "command":
             {
-                if (!_cfg.AllowCommands) throw new UnauthorizedAccessException("PC에서 '명령 실행' 동작이 꺼져 있습니다 (DeckNow 창 → 설정)");
+                if (!_cfg.AllowCommands) throw new UnauthorizedAccessException("PC에서 '명령 실행' 동작이 꺼져 있습니다 (TapDeck 창 → 설정)");
                 Process.Start(new ProcessStartInfo("cmd.exe", "/c " + (string)action["cmd"]) { CreateNoWindow = true, UseShellExecute = false });
                 return "명령 실행";
             }
@@ -347,7 +347,7 @@ public sealed class Deck
             if (k.Equals("Content-Type", StringComparison.OrdinalIgnoreCase)) continue;   // 위 contentType 칸으로
             if (!req.Headers.TryAddWithoutValidation(k, v)) req.Content?.Headers.TryAddWithoutValidation(k, v);
         }
-        if (!req.Headers.UserAgent.Any()) req.Headers.TryAddWithoutValidation("User-Agent", "DeckNow/" + Program.Version);
+        if (!req.Headers.UserAgent.Any()) req.Headers.TryAddWithoutValidation("User-Agent", "TapDeck/" + Program.Version);
         using var res = await Http.SendAsync(req);
         string text = "";
         try { text = await res.Content.ReadAsStringAsync(); } catch { }
@@ -502,7 +502,7 @@ public sealed class ReplayProxy
         if (!string.IsNullOrEmpty(_cfg.ReplayLiteApiFile)) candidates.Add(_cfg.ReplayLiteApiFile);
         string ad = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
         // 실행 중인 것만 쓴다 (pid 확인). 새 이름 ReNow 먼저, --profile 로 실행한 것 · 옛 이름 ReplayLite 도 (가장 최근 것부터)
-        foreach (var brand in new[] { "ReNow", "ReplayLite" })
+        foreach (var brand in new[] { "Rewynd", "ReNow", "ReplayLite" })
         {
             candidates.Add(Path.Combine(ad, brand, "api.json"));
             try { candidates.AddRange(Directory.GetDirectories(ad, brand + "-*").Select(d => Path.Combine(d, "api.json")).Where(File.Exists).OrderByDescending(File.GetLastWriteTime)); } catch { }
@@ -527,7 +527,7 @@ public sealed class ReplayProxy
     public async Task<(int code, string body)> Call(string method, string pathAndQuery, string body = null)
     {
         var (port, key, _) = Endpoint();
-        if (port == 0) return (503, "{\"error\":\"ReNow 감지 안됨 (PC 에서 ReNow 가 실행 중이 아닙니다)\"}");
+        if (port == 0) return (503, "{\"error\":\"Rewynd 감지 안됨 (PC 에서 Rewynd 가 실행 중이 아닙니다)\"}");
         using var req = new HttpRequestMessage(new HttpMethod(method), $"http://127.0.0.1:{port}{pathAndQuery}");
         req.Headers.Add("X-Api-Key", key);
         req.Content = new StringContent(body ?? "", System.Text.Encoding.UTF8, "application/json");
@@ -536,14 +536,14 @@ public sealed class ReplayProxy
             using var res = await _http.SendAsync(req);
             return ((int)res.StatusCode, await res.Content.ReadAsStringAsync());
         }
-        catch (Exception ex) { return (502, JsonSerializer.Serialize(new { error = "ReNow 연결 실패: " + ex.Message })); }
+        catch (Exception ex) { return (502, JsonSerializer.Serialize(new { error = "Rewynd 연결 실패: " + ex.Message })); }
     }
 
     /// <summary>요청을 그대로 넘기고 응답(영상 파일 Range 포함)을 스트리밍</summary>
     public async Task Forward(Microsoft.AspNetCore.Http.HttpContext ctx, string rest)
     {
         var (port, key, _) = Endpoint();
-        if (port == 0) { ctx.Response.StatusCode = 503; await ctx.Response.WriteAsJsonAsync(new { error = "ReNow 감지 안됨 (PC 에서 ReNow 가 실행 중이 아닙니다)" }); return; }
+        if (port == 0) { ctx.Response.StatusCode = 503; await ctx.Response.WriteAsJsonAsync(new { error = "Rewynd 감지 안됨 (PC 에서 Rewynd 가 실행 중이 아닙니다)" }); return; }
         var url = $"http://127.0.0.1:{port}/api/{rest}{ctx.Request.QueryString}";
         using var req = new HttpRequestMessage(new HttpMethod(ctx.Request.Method), url);
         req.Headers.Add("X-Api-Key", key);
@@ -568,7 +568,7 @@ public sealed class ReplayProxy
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            if (!ctx.Response.HasStarted) { ctx.Response.StatusCode = 502; await ctx.Response.WriteAsJsonAsync(new { error = "ReNow 연결 실패: " + ex.Message }); }
+            if (!ctx.Response.HasStarted) { ctx.Response.StatusCode = 502; await ctx.Response.WriteAsJsonAsync(new { error = "Rewynd 연결 실패: " + ex.Message }); }
         }
     }
 }

@@ -20,7 +20,7 @@ public sealed partial class HostWindow
     void BuildVoice(FlowLayoutPanel f)
     {
         var t = T.Cur;
-        PageHeader(f, "마이크 · 사운드보드", "내 마이크와 사운드보드를 섞어 가상 마이크 'DeckNow' 로 보냅니다. Discord · 게임 · OBS 의 마이크(입력 장치)로 'DeckNow' 를 고르세요. 폰/태블릿 앱 › 믹서 · 설정에서도 똑같이 바꿀 수 있습니다.");
+        PageHeader(f, "마이크 · 사운드보드", "내 마이크와 사운드보드를 섞어 가상 마이크 'TapDeck' 으로 보냅니다. Discord · 게임 · OBS 의 마이크(입력 장치)로 'TapDeck' 을 고르세요. 폰/태블릿 앱 › 믹서 · 설정에서도 똑같이 바꿀 수 있습니다.");
         var st = JsonSerializer.SerializeToNode(VoiceMix.Status());
         var cable = st["cable"];
         bool installed = (bool)cable["installed"], renamed = (bool)cable["renamed"];
@@ -28,13 +28,13 @@ public sealed partial class HostWindow
         void Reload() { if (!IsDisposed && _page == "voice") ShowPage("voice"); }
 
         // ── 1. 가상 케이블 ──
-        var cc = Card(f, "가상 케이블 'DeckNow'", "VB-CABLE (VB-Audio 의 기부형 무료 드라이버 · vb-cable.com) 을 받아 씁니다");
+        var cc = Card(f, "가상 케이블 'TapDeck'", "VB-CABLE (VB-Audio 의 기부형 무료 드라이버 · vb-cable.com) 을 받아 씁니다");
         var state = L.Text("");
         void SetState()
         {
             if (state.IsDisposed) return;
             string busy = VoiceMix.Busy ? (string)JsonSerializer.SerializeToNode(VoiceMix.Status())["busy"] : null;
-            state.Text = I18n.T(busy ?? (installed ? (renamed ? "설치됨 · 이름 DeckNow ✓" : "설치됨 · 이름이 아직 CABLE Output") : "설치되어 있지 않음"));
+            state.Text = I18n.T(busy ?? (installed ? (renamed ? "설치됨 · 이름 TapDeck ✓" : "설치됨 · 이름이 아직 CABLE Output") : "설치되어 있지 않음"));
             state.ForeColor = busy != null ? T.Cur.Accent : installed ? T.Cur.Good : T.Cur.Warn;
         }
         SetState();
@@ -45,7 +45,7 @@ public sealed partial class HostWindow
             var inst = new TButton("설치 (VB-CABLE)", BtnKind.Primary);
             inst.Click += async (s, e) =>
             {
-                if (I18n.Box(this, "VB-CABLE 을 설치합니다.\n\n1. vb-audio.com 의 공식 파일(약 1.3MB)을 받아 변조되지 않았는지 확인합니다.\n2. VB-Audio 의 설치 창이 열립니다 (관리자 확인). 그 창에서 'Install Driver' 를 누르세요.\n3. 설치가 끝나면 장치 이름을 'DeckNow' 로 바꾸고 'Discord 마이크' 모드를 켭니다.\n\nVB-CABLE 은 VB-Audio 의 기부형(donationware) 제품입니다: www.vb-cable.com",
+                if (I18n.Box(this, "VB-CABLE 을 설치합니다.\n\n1. vb-audio.com 의 공식 파일(약 1.3MB)을 받아 변조되지 않았는지 확인합니다.\n2. VB-Audio 의 설치 창이 열립니다 (관리자 확인). 그 창에서 'Install Driver' 를 누르세요.\n3. 설치가 끝나면 장치 이름을 'TapDeck' 으로 바꾸고 'Discord 마이크' 모드를 켭니다.\n\nVB-CABLE 은 VB-Audio 의 기부형(donationware) 제품입니다: www.vb-cable.com",
                         Program.AppName, MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return;
                 inst.Enabled = false;
                 try { string m = await VoiceMix.Install(); I18n.Box(this, m, Program.AppName); }
@@ -56,12 +56,12 @@ public sealed partial class HostWindow
         }
         else
         {
-            var ren = new TButton(renamed ? "원래 이름으로" : "이름을 DeckNow 로", renamed ? BtnKind.Normal : BtnKind.Primary);
+            var ren = new TButton(renamed ? "원래 이름으로" : "이름을 TapDeck 으로", renamed ? BtnKind.Normal : BtnKind.Primary);
             ren.Click += (s, e) => { try { VoiceMix.Rename(renamed); } catch (Exception ex) { I18n.Box(this, ex.Message, Program.AppName); } Reload(); };
             var un = new TButton("제거…");
             un.Click += async (s, e) =>
             {
-                if (I18n.Box(this, "VB-CABLE 을 제거합니다. DeckNow 가 바꾼 기본 장치를 먼저 되돌린 뒤, VB-Audio 창이 열리면 'Remove Driver' 를 누르세요.\n(다른 프로그램도 VB-CABLE 을 쓰고 있다면 같이 사라집니다)",
+                if (I18n.Box(this, "VB-CABLE 을 제거합니다. TapDeck 이 바꾼 기본 장치를 먼저 되돌린 뒤, VB-Audio 창이 열리면 'Remove Driver' 를 누르세요.\n(다른 프로그램도 VB-CABLE 을 쓰고 있다면 같이 사라집니다)",
                         Program.AppName, MessageBoxButtons.OKCancel, MessageBoxIcon.Warning) != DialogResult.OK) return;
                 try { I18n.Box(this, await VoiceMix.Uninstall(), Program.AppName); } catch (Exception ex) { I18n.Box(this, ex.Message, Program.AppName); }
                 Reload();
@@ -74,7 +74,7 @@ public sealed partial class HostWindow
         Row(cc, "", L.Row(btns.ToArray()));
         Span(cc, Sub(installed
             ? $"마이크: {(string)cable["captureName"]} · 스피커 쪽: {(string)cable["renderName"]}"
-            : "설치를 누르면 공식 파일을 받아 확인한 뒤 VB-Audio 설치 창을 엽니다 ('Install Driver'). 끝나면 이름을 'DeckNow' 로 바꿉니다 (Windows 소리 설정의 이름 바꾸기와 같음, 언제든 되돌릴 수 있음). 장치가 바로 안 보이면 PC 를 다시 시작하세요."));
+            : "설치를 누르면 공식 파일을 받아 확인한 뒤 VB-Audio 설치 창을 엽니다 ('Install Driver'). 끝나면 이름을 'TapDeck' 으로 바꿉니다 (Windows 소리 설정의 이름 바꾸기와 같음, 언제든 되돌릴 수 있음). 장치가 바로 안 보이면 PC 를 다시 시작하세요."));
 
         // ── 2. 모드 + Windows 기본 장치 ──
         var mc = Card(f, "모드", "가상 케이블이 하나라서 두 모드 중 하나만 쓸 수 있습니다");
@@ -90,16 +90,16 @@ public sealed partial class HostWindow
         Row(mc, "모드", seg);
         string desc = mode switch
         {
-            "mic" => "고른 마이크 + 사운드보드(+음성 변조) → 'DeckNow' 마이크. Discord 설정 › 음성 및 비디오 › 입력 장치에서 'DeckNow' 를 고르세요. 출력 장치는 평소 쓰던 스피커/헤드셋 그대로 두면 됩니다.",
-            "speaker" => "Windows 기본 재생 장치를 DeckNow 케이블로 바꿉니다. PC 의 모든 소리가 케이블로 모여 폰/태블릿 앱(믹서 › PC 소리 듣기)에서 나옵니다. PC 스피커에서는 소리가 나지 않습니다 (아래 '같이 듣기' 로 고른 장치 제외). 모드를 바꾸거나 DeckNow 를 끄면 원래 장치로 되돌립니다.",
-            _ => installed ? "DeckNow 마이크를 쓰지 않습니다. 사운드보드는 고른 출력 장치에서만 재생됩니다." : "먼저 위에서 가상 케이블을 설치하세요.",
+            "mic" => "고른 마이크 + 사운드보드(+음성 변조) → 'TapDeck' 마이크. Discord 설정 › 음성 및 비디오 › 입력 장치에서 'TapDeck' 을 고르세요. 출력 장치는 평소 쓰던 스피커/헤드셋 그대로 두면 됩니다.",
+            "speaker" => "Windows 기본 재생 장치를 TapDeck 케이블로 바꿉니다. PC 의 모든 소리가 케이블로 모여 폰/태블릿 앱(믹서 › PC 소리 듣기)에서 나옵니다. PC 스피커에서는 소리가 나지 않습니다 (아래 '같이 듣기' 로 고른 장치 제외). 모드를 바꾸거나 TapDeck 을 끄면 원래 장치로 되돌립니다.",
+            _ => installed ? "TapDeck 마이크를 쓰지 않습니다. 사운드보드는 고른 출력 장치에서만 재생됩니다." : "먼저 위에서 가상 케이블을 설치하세요.",
         };
         Span(mc, Sub(desc));
         var defs = st["defaults"];
         Row(mc, "Windows 기본", Sub($"재생: {(string)defs["playback"] ?? "-"} · 녹음: {(string)defs["recording"] ?? "-"}"));
         if (mode == "mic")
         {
-            var defRec = new TCheck("Windows 기본 녹음 장치를 DeckNow 로") { Checked = (bool)st["defaultRecording"] };
+            var defRec = new TCheck("Windows 기본 녹음 장치를 TapDeck 으로") { Checked = (bool)st["defaultRecording"] };
             defRec.CheckedChanged += async (s, e) =>
             {
                 defRec.Enabled = false;
@@ -107,7 +107,7 @@ public sealed partial class HostWindow
                 Reload();
             };
             Span(mc, defRec);
-            Span(mc, Sub("마이크를 고를 수 없는 앱(브라우저 · 일부 게임)도 DeckNow 를 쓰게 합니다. 끄면 원래 마이크로 되돌립니다. 기본 '재생' 장치는 절대 DeckNow 케이블로 두지 마세요 — PC 소리가 전부 마이크로 들어갑니다."));
+            Span(mc, Sub("마이크를 고를 수 없는 앱(브라우저 · 일부 게임)도 TapDeck 을 쓰게 합니다. 끄면 원래 마이크로 되돌립니다. 기본 '재생' 장치는 절대 TapDeck 케이블로 두지 마세요 — PC 소리가 전부 마이크로 들어갑니다."));
         }
         var warns = (st["warnings"] as JsonArray)?.Select(x => (string)x).ToList() ?? new();
         foreach (var w in warns) { var wl = L.Color_(I18n.T(w), t.Warn); wl.MaximumSize = new Size(T.Dpi(720), 0); Span(mc, wl); }
@@ -121,7 +121,7 @@ public sealed partial class HostWindow
         // ── 3. 마이크 (여러 개) ──
         var ins = (st["inputs"] as JsonArray).Select(x => (id: (string)x["id"], gain: (int)x["gain"], muted: (bool)x["muted"])).ToList();
         var mics = (st["mics"] as JsonArray).Select(x => (id: (string)x["id"], name: (string)x["name"], def: (bool)x["default"])).ToList();
-        var ic = Card(f, "마이크 (여러 개 고를 수 있음)", "고른 마이크를 모두 섞어 DeckNow 마이크로 보냅니다 · 음량 0~200%");
+        var ic = Card(f, "마이크 (여러 개 고를 수 있음)", "고른 마이크를 모두 섞어 TapDeck 마이크로 보냅니다 · 음량 0~200%");
         var meters = new List<(string id, TProgress bar)>();
         var micRows = new List<(string id, TCheck cb, TSlider sl)>();
         void SendInputs() => _ = ApplyVoice(new JsonObject
@@ -199,8 +199,8 @@ public sealed partial class HostWindow
         }
 
         // ── 5. 사운드보드 ──
-        var bc = Card(f, "사운드보드", "폰/태블릿 › 믹서 › 사운드보드와 덱의 '소리 재생' 버튼 · 문서\\DeckNow\\사운드 폴더");
-        var toCable = new TCheck("사운드보드를 DeckNow 마이크로 보내기") { Checked = (bool)st["boardToCable"] };
+        var bc = Card(f, "사운드보드", "폰/태블릿 › 믹서 › 사운드보드와 덱의 '소리 재생' 버튼 · 문서\\TapDeck\\사운드 폴더");
+        var toCable = new TCheck("사운드보드를 TapDeck 마이크로 보내기") { Checked = (bool)st["boardToCable"] };
         toCable.CheckedChanged += (s, e) => VoiceMix.Tune(o => o.BoardToCable = toCable.Checked);
         var bv = new TSlider(0, 200, 220) { Value = (int)st["boardVolume"] };
         bv.ValueChanged += (s, e) => VoiceMix.Tune(o => o.BoardVolume = bv.Value);

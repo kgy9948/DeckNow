@@ -32,7 +32,7 @@ public sealed class DeckEditor : ThemedForm
         ["ram"] = "메모리 사용률", ["down"] = "내려받기 속도", ["up"] = "올리기 속도", ["volume"] = "PC 볼륨"
     };
     static readonly Dictionary<string, string> Kinds = new() { ["button"] = "버튼", ["toggle"] = "켜기/끄기", ["dial"] = "회전 다이얼", ["slider"] = "슬라이더", ["folder"] = "폴더", ["empty"] = "빈 칸" };
-    static readonly Dictionary<string, string> SliderTargets = new() { ["volume"] = "PC 볼륨", ["app"] = "앱 볼륨", ["mic"] = "마이크 볼륨", ["renow"] = "ReNow 녹음 믹서", ["steps"] = "단계 (끈 만큼 동작 반복)" };
+    static readonly Dictionary<string, string> SliderTargets = new() { ["volume"] = "PC 볼륨", ["app"] = "앱 볼륨", ["mic"] = "마이크 볼륨", ["renow"] = "Rewynd 녹음 믹서", ["steps"] = "단계 (끈 만큼 동작 반복)" };
     /// <summary>편집 중인 프리셋 (기본 = PC 공용)</summary>
     Deck _deck = Program.Deck;
     readonly ComboBox _profile = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200, Margin = new Padding(3, 5, 6, 3) };
@@ -60,7 +60,7 @@ public sealed class DeckEditor : ThemedForm
 
     public DeckEditor()
     {
-        Text = "DeckNow · 덱 편집";
+        Text = "TapDeck · 덱 편집";
         BackColor = Bg; ForeColor = Fg; Font = new Font(Theme.UiFamily(), Theme.Pt(9.5f));
         StartPosition = FormStartPosition.CenterScreen;
         Size = new Size(1280, 800); MinimumSize = new Size(960, 600);
@@ -139,7 +139,7 @@ public sealed class DeckEditor : ThemedForm
             var fg = JsonSerializer.SerializeToNode(Deck.Foreground());
             string exe = (string)fg?["exe"] ?? "";
             appsFg.Text = "지금 앞 창 넣기 (3초 뒤)"; appsFg.Enabled = true;
-            if (exe.Length == 0 || exe.Equals("PcLinkHost.exe", StringComparison.OrdinalIgnoreCase) || exe.Equals("DeckNow.exe", StringComparison.OrdinalIgnoreCase)) return;
+            if (exe.Length == 0 || exe.Equals("PcLinkHost.exe", StringComparison.OrdinalIgnoreCase) || exe.Equals("TapDeck.exe", StringComparison.OrdinalIgnoreCase) || exe.Equals("DeckNow.exe", StringComparison.OrdinalIgnoreCase)) return;
             var list = _pageApps.Text.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
             if (!list.Contains(exe, StringComparer.OrdinalIgnoreCase)) { list.Add(exe); _pageApps.Text = string.Join(", ", list); }
             Activate();
@@ -271,7 +271,7 @@ public sealed class DeckEditor : ThemedForm
         _profileUsers.Text = (users.Count > 0 ? "이 프리셋을 쓰는 기기: " + string.Join(", ", users) : "이 프리셋을 쓰는 기기 없음")
             + (all.Count > 0 ? "   ·   연결된 덱 기기: " + string.Join(", ", all.Select(d => $"{d.Device}→{DeckStore.Label(d.Profile)}")) : "")
             + "   (기기마다 폰/태블릿의 덱 화면 → 프리셋에서 고릅니다)";
-        Text = "DeckNow · 덱 편집 · " + DeckStore.Label(_deck.Profile);
+        Text = "TapDeck · 덱 편집 · " + DeckStore.Label(_deck.Profile);
         _loading = was;
     }
 
@@ -432,7 +432,7 @@ public sealed class DeckEditor : ThemedForm
                     Row("앱 (exe)", t);
                 }
                 if (target == "renow")
-                    Combo(new Dictionary<string, string> { ["desktop"] = "시스템 · 게임 소리", ["mic"] = "마이크" }, (string)sl["channel"] ?? "desktop", v => { sl["channel"] = v; Dirty(); }, "ReNow 채널 (슬라이더 100% = 녹음 200%)");
+                    Combo(new Dictionary<string, string> { ["desktop"] = "시스템 · 게임 소리", ["mic"] = "마이크" }, (string)sl["channel"] ?? "desktop", v => { sl["channel"] = v; Dirty(); }, "Rewynd 채널 (슬라이더 100% = 녹음 200%)");
                 if (target == "steps") { ActionRow("right", "올릴 때 (위/오른쪽으로 끌기)", false); ActionRow("left", "내릴 때 (아래/왼쪽으로 끌기)", false); }
                 var vert = new CheckBox { Text = "세로 슬라이더 (끄면 가로)", Checked = (bool?)sl["vertical"] ?? true, ForeColor = Fg, AutoSize = true };
                 vert.CheckedChanged += (s, e) => { sl["vertical"] = vert.Checked; Dirty(); };
@@ -668,7 +668,7 @@ static class ActionDialog
     {
         ("hotkey","단축키"),("text","글자 입력"),("key","키 하나 (누르기/떼기)"),("launch","프로그램 실행"),("launch_multi","여러 프로그램 한꺼번에 실행"),("url","웹 주소 열기"),("http","웹 요청 (웹훅 · HTTP API)"),("window","창 제어 (앞으로 · 최소화 · 모니터 옮기기)"),("media","미디어"),
         ("volume","볼륨"),("app_volume","앱 볼륨"),("audio_device","출력 장치 바꾸기"),("mic","마이크 켜기/끄기"),("sound","소리 재생 (사운드보드)"),("sound_stop","소리 모두 멈춤"),
-        ("obs","OBS"),("power","전원"),("now","Now 앱"),("replay","리플레이 (ReNow)"),("renow_mixer","ReNow 녹음 믹서"),("macro","매크로 (여러 단계)"),("clipboard_text","클립보드에 글자 넣기"),("open_folder","받은 파일 폴더 열기"),("command","명령 실행"),("page","페이지 이동 (폰/태블릿)")
+        ("obs","OBS"),("power","전원"),("now","Now 앱"),("replay","리플레이 (Rewynd)"),("renow_mixer","Rewynd 녹음 믹서"),("macro","매크로 (여러 단계)"),("clipboard_text","클립보드에 글자 넣기"),("open_folder","받은 파일 폴더 열기"),("command","명령 실행"),("page","페이지 이동 (폰/태블릿)")
     };
 
     static readonly Dictionary<string, (string key, string label, string hint)[]> Fields = new()
@@ -685,7 +685,7 @@ static class ActionDialog
         ["app_volume"] = new[] { ("app", "앱 (실행 파일 이름)", "discord · chrome · spotify · system"), ("delta", "변화량", "10 / -10"), ("level", "또는 값 (0~100)", ""), ("mute", "또는 음소거", "toggle / on / off") },
         ["audio_device"] = new[] { ("device", "장치 이름 일부 (next = 다음 장치)", "헤드셋 · 스피커 · next") },
         ["mic"] = new[] { ("mute", "마이크", "toggle / on(끄기) / off(켜기)") },
-        ["sound"] = new[] { ("file", "소리 파일 (문서/DeckNow/사운드)", "airhorn.mp3"), ("volume", "음량 0~100", "100"), ("device", "출력 장치 (선택)", "") },
+        ["sound"] = new[] { ("file", "소리 파일 (문서/TapDeck/사운드)", "airhorn.mp3"), ("volume", "음량 0~100", "100"), ("device", "출력 장치 (선택)", "") },
         ["sound_stop"] = Array.Empty<(string, string, string)>(),
         ["obs"] = new[] { ("action", "동작", "scene · record · stream · pause · replay · replay_save · mute · source · virtualcam"), ("scene", "장면 이름", ""), ("input", "오디오 입력 (mute)", ""), ("source", "소스 (source)", ""), ("state", "상태", "toggle / on / off") },
         ["clipboard_text"] = new[] { ("text", "넣을 글자", "") },
@@ -693,7 +693,7 @@ static class ActionDialog
         ["power"] = new[] { ("action", "동작", "lock · display_off · sleep · hibernate · restart · shutdown · cancel") },
         ["replay"] = new[] { ("op", "동작", "save · short · toggle · record(녹화 시작/정지) · record_pause(녹화 일시정지)"), ("seconds", "초 (short)", "15") },
         ["renow_mixer"] = new[] { ("channel", "채널", "desktop · mic · app:discord"), ("delta", "변화량 %", "10 / -10"), ("level", "또는 값 (0~200 %)", ""), ("mute", "또는 음소거", "toggle / on / off") },
-        ["command"] = new[] { ("cmd", "명령 (cmd /c)", "DeckNow 창에서 허용해야 동작") },
+        ["command"] = new[] { ("cmd", "명령 (cmd /c)", "TapDeck 창에서 허용해야 동작") },
         ["page"] = new[] { ("page", "페이지 id (비우면 뒤로)", "") },
     };
     static readonly HashSet<string> IntFields = new() { "delta", "level", "seconds", "volume" };
@@ -761,7 +761,7 @@ static class ActionDialog
                 boxes[key] = tb; body.Controls.Add(tb);
             }
             if (t == "launch") { DirectPanel(false); ApplyLaunchMode(); }
-            if (t == "command") body.Controls.Add(new Label { Text = "주의: 아무 명령이나 실행됩니다. DeckNow 창의 '명령 실행 허용'이 켜져 있어야 합니다.", AutoSize = true, ForeColor = Color.Orange, MaximumSize = new Size(470, 0) });
+            if (t == "command") body.Controls.Add(new Label { Text = "주의: 아무 명령이나 실행됩니다. TapDeck 창의 '명령 실행 허용'이 켜져 있어야 합니다.", AutoSize = true, ForeColor = Color.Orange, MaximumSize = new Size(470, 0) });
         }
 
         // ── Now 앱: 앱 고르기 → 동작 고르기 → 동작에 필요한 칸 ──
@@ -772,7 +772,7 @@ static class ActionDialog
             Label Cap(string s) => new() { Text = s, AutoSize = true, ForeColor = T.Cur.SubText, MaximumSize = new Size(470, 0), Margin = new Padding(0, 6, 0, 2) };
             var appBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 470, BackColor = Card, ForeColor = Fg };
             var opBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 470, BackColor = Card, ForeColor = Fg };
-            foreach (var x in apps) appBox.Items.Add(x.app.Id + " — " + I18n.T(x.app.Desc) + (x.found == null ? "  (" + I18n.T("설치 안 됨") + ")" : ""));
+            foreach (var x in apps) appBox.Items.Add(NowApps.NameOf(x.app.Id) + " — " + I18n.T(x.app.Desc) + (x.found == null ? "  (" + I18n.T("설치 안 됨") + ")" : ""));
             var args = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false, Margin = new Padding(0) };
             body.Controls.Add(Cap("앱")); body.Controls.Add(appBox); body.Controls.Add(Cap("동작")); body.Controls.Add(opBox); body.Controls.Add(args);
             List<NowApps.Op> ops = new();
@@ -788,7 +788,7 @@ static class ActionDialog
                     var tb = new TextBox { Width = 470, BackColor = Card, ForeColor = Fg, BorderStyle = BorderStyle.FixedSingle, PlaceholderText = I18n.T(p.Hint), Text = same ? cur[p.Key]?.ToString() ?? "" : "" };
                     boxes[p.Key] = tb; args.Controls.Add(tb);
                 }
-                if (op.Admin) args.Controls.Add(Cap("관리자 권한이 필요합니다. DeckNow 가 일반 권한이면 누를 때 PC 에 확인 창이 뜹니다."));
+                if (op.Admin) args.Controls.Add(Cap("관리자 권한이 필요합니다. TapDeck 이 일반 권한이면 누를 때 PC 에 확인 창이 뜹니다."));
                 I18n.Apply(args);
             }
             void PickApp()

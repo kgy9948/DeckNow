@@ -86,7 +86,7 @@ fun ClipsScreen() {
             when {
                 // 옛 ReNow(ReplayLite 2.0)는 녹화 방식을 모르고 그냥 무시한다 → 돌아온 설정에 값이 없거나 안 바뀜
                 mode.isNotEmpty() && r.optString("replayMode") != mode ->
-                    toast.show("PC 의 ReNow 가 옛 버전이라 녹화 방식을 바꾸지 못했습니다. ReNow 를 새 버전으로 바꿔 실행하세요", true)
+                    toast.show("PC 의 Rewynd 가 옛 버전이라 녹화 방식을 바꾸지 못했습니다. Rewynd 를 새 버전으로 바꿔 실행하세요", true)
                 path.startsWith("/api/renow") -> toast.show(r.optString("message").ifEmpty { "$label 완료" }, !r.optBoolean("ok", true))
                 else -> toast.show(if (r.optBoolean("ok", true)) "$label 완료" else r.optString("message"))
             }
@@ -95,7 +95,7 @@ fun ClipsScreen() {
     }
 
     Column(Modifier.fillMaxSize().padding(24.dp)) {
-        PageTitle("ReNow 클립", status?.optString("status") ?: (if (err != null) "ReNow 감지 안됨" else "불러오는 중…")) {
+        PageTitle("Rewynd 클립", status?.optString("status") ?: (if (err != null) "Rewynd 감지 안됨" else "불러오는 중…")) {
             IconButton(onClick = { reload++ }) { Icon(Icons.Filled.Refresh, "새로고침") }
         }
         val st = status
@@ -104,11 +104,11 @@ fun ClipsScreen() {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.size(12.dp).background(if (buffering) Bad else TextSub, RoundedCornerShape(6.dp)))
                 Column(Modifier.weight(1f)) {
-                    Text(if (st == null) "ReNow 감지 안됨" else if (buffering) "리플레이 버퍼 녹화 중" else "버퍼 꺼짐", fontWeight = FontWeight.SemiBold)
+                    Text(if (st == null) "Rewynd 감지 안됨" else if (buffering) "리플레이 버퍼 녹화 중" else "버퍼 꺼짐", fontWeight = FontWeight.SemiBold)
                     if (st == null) Text(when {
-                        renow == null -> "PC 에서 ReNow 를 찾는 중…"
-                        renow?.optBoolean("installed") == true -> "PC 에 ReNow 가 설치되어 있지만 꺼져 있습니다"
-                        else -> "PC 에 ReNow 가 설치되어 있지 않습니다 (따로 설치하는 앱입니다)"
+                        renow == null -> "PC 에서 Rewynd 를 찾는 중…"
+                        renow?.optBoolean("installed") == true -> "PC 에 Rewynd 가 설치되어 있지만 꺼져 있습니다"
+                        else -> "PC 에 Rewynd 가 설치되어 있지 않습니다 (따로 설치하는 앱입니다)"
                     }, fontSize = 12.sp, color = TextSub)
                     if (st != null) Text("${st.optString("target")} · ${st.optString("encoder")} · ${st.optString("resolution")} · ${st.optInt("bitrateKbps") / 1000.0} Mbps · ${st.optString("audio")}", fontSize = 12.sp, color = TextSub, maxLines = 1)
                     if (st != null) LinearProgressIndicator(
@@ -118,7 +118,7 @@ fun ClipsScreen() {
                 }
                 val rn = renow
                 if (st == null && rn?.optBoolean("installed") == true)
-                    Button(enabled = !busy, onClick = { save("/api/renow/launch", "ReNow 실행") }) { Text("PC 에서 ReNow 실행") }
+                    Button(enabled = !busy, onClick = { save("/api/renow/launch", "Rewynd 실행") }) { Text("PC 에서 Rewynd 실행") }
                 else OutlinedButton(enabled = st != null, onClick = { save("/api/replay/buffer?action=toggle", if (buffering) "버퍼 끄기" else "버퍼 켜기") }) { Text(if (buffering) "버퍼 끄기" else "버퍼 켜기") }
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 10.dp)) {
@@ -140,7 +140,7 @@ fun ClipsScreen() {
                 FilterChip(!cut, { if (cut) save("replayMode:keep", "버퍼 유지") }, enabled = supported && !busy, label = { Text("버퍼 유지 (OBS)") })
                 Spacer(Modifier.width(6.dp))
                 FilterChip(cut, { if (!cut) save("replayMode:cut", "저장 후 새로 시작") }, enabled = supported && !busy, label = { Text("저장 후 새로 시작 (NVIDIA·ReLive)") })
-                Text(if (!supported) "  PC 의 ReNow 가 옛 버전이라 바꿀 수 없습니다 (ReNow 업데이트 필요)" else if (cut) "  저장한 구간은 잘라 내고 그 뒤부터 다시 모읍니다" else "  저장해도 버퍼가 그대로 (연달아 저장하면 겹칠 수 있음)", fontSize = 11.sp, color = TextSub, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Text(if (!supported) "  PC 의 Rewynd 가 옛 버전이라 바꿀 수 없습니다 (Rewynd 업데이트 필요)" else if (cut) "  저장한 구간은 잘라 내고 그 뒤부터 다시 모읍니다" else "  저장해도 버퍼가 그대로 (연달아 저장하면 겹칠 수 있음)", fontSize = 11.sp, color = TextSub, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
             st?.optJSONObject("autoClip")?.takeIf { it.optBoolean("enabled") }?.let { a ->
                 Text("자동 클립 켜짐 · 오늘 ${a.optInt("clipsToday")}개" + (a.optString("lastEvent").takeIf { it.isNotBlank() }?.let { " · 최근 이벤트 $it" } ?: ""), fontSize = 12.sp, color = TextSub, modifier = Modifier.padding(top = 8.dp))

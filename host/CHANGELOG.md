@@ -1,4 +1,24 @@
-# DeckNow 변경 내역
+# TapDeck 변경 내역
+
+## 1.8.0 (2026-12-25) — 새 이름 TapDeck · New name: TapDeck
+- **이름이 TapDeck 으로 바뀌었습니다** (옛 이름 DeckNow). 설정과 기록은 그대로 이어집니다. 페어링, 덱 버튼, 사운드, 받은 파일 폴더, 자동 시작, 잠금 화면부터 켜기도 그대로입니다. PC 와 폰 가운데 한쪽만 업데이트해도 연결됩니다.
+- **새 아이콘 · 시작 화면 · 색**: 아이콘과 시작 애니메이션을 새로 그리고, 심플 테마의 강조 색을 맞췄습니다 (Windows · Android · Wear OS). 다른 테마를 쓰고 있었다면 그 테마는 그대로입니다.
+- **이름이 바뀐 다른 앱도 그대로 조작합니다**: Rewynd(옛 ReNow), DropIn(옛 DNCNow) 등 새 이름의 앱과 아직 옛 이름인 앱을 모두 찾습니다. 만들어 둔 덱 버튼은 고칠 필요가 없습니다.
+- 가상 마이크의 이름도 TapDeck 으로 바꿉니다. 같은 장치라서 Discord 나 OBS 에서 다시 고르지 않아도 됩니다.
+- **업데이트한 뒤 다시 켜기**: 업데이트가 끝나면 앱을 다시 열지 고를 수 있습니다. Android 는 다시 여는 것이 막혀 있으면 알림으로 알려 줍니다.
+- **명령줄**: `TapDeck.exe status` 로 상태를, `TapDeck.exe profile list` 로 덱 프리셋을 봅니다. `--json` 을 붙이면 다른 프로그램이 읽기 좋은 한 줄로 답합니다.
+- 지금 쓰는 포트를 이 PC 의 다른 NAMU.LABS 앱에게 알려 줍니다.
+- Windows 방화벽이 새 이름의 앱을 처음 보고 허용할지 한 번 물을 수 있습니다. 폰이 PC 를 찾지 못하면 연결 페이지의 [Windows 방화벽에서 허용] 을 눌러 주세요.
+
+---
+- **DeckNow is now called TapDeck.** Settings and history carry over: pairing, deck buttons, sounds, the received-files folder, start-up and starting at the lock screen. It still connects if only the PC or only the phone is updated.
+- **New icon, start animation and colours** for the Simple themes on Windows, Android and Wear OS. If you picked another theme, it stays.
+- **Our other renamed apps keep working**: TapDeck finds apps under their new names, such as Rewynd (ReNow) and DropIn (DNCNow), and ones that still have the old name. Your deck buttons need no change.
+- The virtual microphone is renamed to TapDeck too. It is the same device, so there is no need to pick it again in Discord or OBS.
+- **Reopen after updating**: choose whether the app opens again when an update is finished. Android shows a notification when reopening is blocked.
+- **Command line**: `TapDeck.exe status` shows the state and `TapDeck.exe profile list` the deck profiles; add `--json` for a one-line answer that other programs can read.
+- It tells other NAMU.LABS apps on this PC which port it uses.
+- Windows Firewall may ask once whether to allow the app under its new name. If your phone cannot find the PC, press [Allow in Windows Firewall] on the connection page.
 
 ## 1.7.0 (2026-12-23) — 모든 Now 앱 연동
 - **새로 들어온 앱**: DNCNow · EditNow · StackNow · PinbNow · RhythmNow · ShootNow · HarborNow

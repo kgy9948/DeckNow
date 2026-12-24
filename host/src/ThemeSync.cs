@@ -14,7 +14,7 @@ namespace PcLink
     /// </summary>
     static class ThemeSync
     {
-        public const string Me = "DeckNow";
+        public const string Me = "TapDeck";
         public sealed class State { public bool On; public string Theme = ""; public bool Follow; public string From = ""; }
 
         public static string FilePath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DeckNow-ReNow", "theme-sync" + Program.Profile + ".json");

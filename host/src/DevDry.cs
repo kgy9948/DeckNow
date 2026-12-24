@@ -32,7 +32,7 @@ public static class DevDry
     public static bool Playing = true;
     static int _track;
     static readonly string[] Tracks = { "Midnight Drive", "Coffee Break", "Pixel Rain" };
-    public static object NowPlaying() => new { active = true, title = Tracks[_track % Tracks.Length], artist = "DeckNow Radio", album = "Test", app = "Spotify", playing = Playing, positionSec = 42, durationSec = 180, art = false, artRev = 0 };
+    public static object NowPlaying() => new { active = true, title = Tracks[_track % Tracks.Length], artist = "TapDeck Radio", album = "Test", app = "Spotify", playing = Playing, positionSec = 42, durationSec = 180, art = false, artRev = 0 };
     public static void Media(string action)
     {
         if (action is "playpause" or "play" or "pause") Playing = !Playing;

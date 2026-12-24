@@ -51,17 +51,17 @@ public sealed class LabWarnForm : ThemedForm
     public static (string title, string[] change, string[] risk, string[] undo) For(string key) => key switch
     {
         Labs.KeepAwake => ("PC 잠자기 막기 (시스템)",
-            new[] { "Windows 전원 요청 'DeckNow' (시스템 필요 · 화면도 켜 두기를 고르면 화면 필요)", "전원 계획 값은 바꾸지 않습니다 (powercfg /requests 에 보임)" },
+            new[] { "Windows 전원 요청 'TapDeck' (시스템 필요 · 화면도 켜 두기를 고르면 화면 필요)", "전원 계획 값은 바꾸지 않습니다 (powercfg /requests 에 보임)" },
             new[] { "폰 · 태블릿을 쓰는 동안에는 PC 가 잠들지 않아 전기를 더 씁니다 (노트북 배터리)", "앱이 연결된 채 두면 마지막 사용 뒤 2분까지 깨어 있습니다" },
-            new[] { "여기서 끄거나 DeckNow 를 끝내면 Windows 가 바로 원래대로 합니다", "설정 › 실험실 › 모두 되돌리기" }),
+            new[] { "여기서 끄거나 TapDeck 을 끝내면 Windows 가 바로 원래대로 합니다", "설정 › 실험실 › 모두 되돌리기" }),
         Labs.WifiPower => ("Wi-Fi 어댑터 절전 끄기 (시스템)",
             new[] { "지금 쓰는 전원 계획 › 무선 어댑터 설정 › 절전 모드 (전원 연결 · 배터리 둘 다) → 최대 성능", "바꾸기 전 값은 설정 폴더의 labs-restore.json 에 적어 둡니다" },
             new[] { "노트북 배터리가 조금 더 빨리 닳습니다", "회사 · 학교 PC 는 정책 때문에 바뀌지 않을 수 있습니다" },
-            new[] { "여기서 끄거나 DeckNow 를 끝내면 적어 둔 값으로 정확히 되돌립니다 (다음에 켜면 다시 적용)", "DeckNow 가 강제로 끝났으면 다음 시작 때 · 제거할 때 되돌립니다", "그사이 직접 바꾼 값은 건드리지 않습니다" }),
+            new[] { "여기서 끄거나 TapDeck 을 끝내면 적어 둔 값으로 정확히 되돌립니다 (다음에 켜면 다시 적용)", "TapDeck 이 강제로 끝났으면 다음 시작 때 · 제거할 때 되돌립니다", "그사이 직접 바꾼 값은 건드리지 않습니다" }),
         Labs.WlanStream => ("Wi-Fi 스트리밍 모드 (시스템)",
             new[] { "연결된 Wi-Fi 어댑터의 백그라운드 검색 끄기 · 미디어 스트리밍 모드 켜기 (Windows WLAN API)", "화면을 보거나 조작하는 동안만 · 저장되는 설정은 없습니다" },
             new[] { "그동안 Windows 가 더 좋은 Wi-Fi 를 찾아 옮겨 가지 않고, Wi-Fi 목록이 늦게 새로 고쳐집니다", "일부 Wi-Fi 드라이버는 무시합니다 (유선 연결이면 효과 없음)" },
-            new[] { "화면 보기를 멈추거나 · 여기서 끄거나 · DeckNow 를 끝내면 Windows 가 바로 원래대로 합니다", "설정 › 실험실 › 모두 되돌리기" }),
+            new[] { "화면 보기를 멈추거나 · 여기서 끄거나 · TapDeck 을 끝내면 Windows 가 바로 원래대로 합니다", "설정 › 실험실 › 모두 되돌리기" }),
         _ => throw new ArgumentException(key)
     };
 

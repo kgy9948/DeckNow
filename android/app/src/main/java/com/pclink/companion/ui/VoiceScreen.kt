@@ -37,13 +37,13 @@ fun VoicePanel(modifier: Modifier = Modifier) {
     suspend fun reload() { try { st = PcClient.getJson("/api/voice"); err = null } catch (e: Exception) { err = e.message } }
     LaunchedEffect(Unit) { while (true) { reload(); delay(if (installing) 1000 else 700) } }
     fun send(o: JSONObject) = scope.launch {
-        try { st = PcClient.post("/api/voice", o) } catch (e: Exception) { toast.show("DeckNow 마이크: ${e.message}", true) }
+        try { st = PcClient.post("/api/voice", o) } catch (e: Exception) { toast.show("TapDeck 마이크: ${e.message}", true) }
     }
 
     val s = st
     Column(modifier) {
         if (s == null) {
-            Text(err?.let { if (it.contains("404")) "PC 의 DeckNow 를 최신 버전으로 업데이트하세요 (DeckNow 마이크는 1.0.3 부터)." else "PC 에 연결하지 못했습니다 · $it" } ?: "불러오는 중…", color = TextSub, fontSize = 13.sp)
+            Text(err?.let { if (it.contains("404")) "PC 의 TapDeck 을 최신 버전으로 업데이트하세요 (TapDeck 마이크는 1.0.3 부터)." else "PC 에 연결하지 못했습니다 · $it" } ?: "불러오는 중…", color = TextSub, fontSize = 13.sp)
             return@Column
         }
         val cable = s.optJSONObject("cable") ?: JSONObject()
@@ -55,10 +55,10 @@ fun VoicePanel(modifier: Modifier = Modifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(if (installed) Icons.Filled.CheckCircle else Icons.Filled.Info, null, tint = if (installed) Good else Warn, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(8.dp))
-            Text(busy ?: if (installed) (if (cable.optBoolean("renamed")) "가상 케이블 'DeckNow' 설치됨" else "VB-CABLE 설치됨 · 이름이 아직 CABLE Output") else "PC 에 가상 케이블이 없습니다",
+            Text(busy ?: if (installed) (if (cable.optBoolean("renamed")) "가상 케이블 'TapDeck' 설치됨" else "VB-CABLE 설치됨 · 이름이 아직 CABLE Output") else "PC 에 가상 케이블이 없습니다",
                 fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
         }
-        Text("VB-CABLE (VB-Audio 의 무료 기부형 드라이버 · vb-cable.com) 을 PC 에 설치해 'DeckNow' 라는 마이크를 만듭니다.", fontSize = 12.sp, color = TextSub)
+        Text("VB-CABLE (VB-Audio 의 무료 기부형 드라이버 · vb-cable.com) 을 PC 에 설치해 'TapDeck' 이라는 마이크를 만듭니다.", fontSize = 12.sp, color = TextSub)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
             if (!installed) Button(enabled = !installing && busy == null, onClick = {
                 installing = true
@@ -71,9 +71,9 @@ fun VoicePanel(modifier: Modifier = Modifier) {
             }) { Icon(Icons.Filled.Download, null); Spacer(Modifier.width(6.dp)); Text("PC 에 설치 (VB-CABLE)") }
             else OutlinedButton(onClick = {
                 scope.launch { try { PcClient.post("/api/voice/cable/rename?restore=${cable.optBoolean("renamed")}"); reload() } catch (e: Exception) { toast.show("이름 바꾸기: ${e.message}", true) } }
-            }) { Text(if (cable.optBoolean("renamed")) "원래 이름으로" else "이름을 DeckNow 로") }
+            }) { Text(if (cable.optBoolean("renamed")) "원래 이름으로" else "이름을 TapDeck 으로") }
         }
-        if (installing || busy != null) Text("PC 화면에 관리자 확인 → VB-Audio 설치 창이 뜹니다. 'Install Driver' 를 누르면 DeckNow 가 알아서 이어서 설정합니다.", fontSize = 12.sp, color = Accent, modifier = Modifier.padding(top = 4.dp))
+        if (installing || busy != null) Text("PC 화면에 관리자 확인 → VB-Audio 설치 창이 뜹니다. 'Install Driver' 를 누르면 TapDeck 이 알아서 이어서 설정합니다.", fontSize = 12.sp, color = Accent, modifier = Modifier.padding(top = 4.dp))
         s.optString("error").takeIf { it.isNotEmpty() && it != "null" }?.let { Text(it, fontSize = 12.sp, color = Bad) }
 
         HorizontalDivider(Modifier.padding(vertical = 12.dp), color = BorderC)
@@ -93,9 +93,9 @@ fun VoicePanel(modifier: Modifier = Modifier) {
             }
         }
         Text(when (mode) {
-            "mic" -> "고른 마이크 + 사운드보드(+음성 변조)가 PC 의 'DeckNow' 마이크로 들어갑니다. Discord › 설정 › 음성 및 비디오 › 입력 장치에서 'DeckNow' 를 고르세요."
-            "speaker" -> "PC 의 Windows 기본 재생 장치를 DeckNow 케이블로 바꿔, PC 의 모든 소리를 이 기기에서 듣습니다 (PC 스피커는 조용해짐). 모드를 바꾸거나 PC 의 DeckNow 를 끄면 원래 장치로 돌아갑니다."
-            else -> if (installed) "DeckNow 마이크를 쓰지 않습니다." else "먼저 위에서 가상 케이블을 설치하세요."
+            "mic" -> "고른 마이크 + 사운드보드(+음성 변조)가 PC 의 'TapDeck' 마이크로 들어갑니다. Discord › 설정 › 음성 및 비디오 › 입력 장치에서 'TapDeck' 을 고르세요."
+            "speaker" -> "PC 의 Windows 기본 재생 장치를 TapDeck 케이블로 바꿔, PC 의 모든 소리를 이 기기에서 듣습니다 (PC 스피커는 조용해짐). 모드를 바꾸거나 PC 의 TapDeck 을 끄면 원래 장치로 돌아갑니다."
+            else -> if (installed) "TapDeck 마이크를 쓰지 않습니다." else "먼저 위에서 가상 케이블을 설치하세요."
         }, fontSize = 12.sp, color = TextSub, modifier = Modifier.padding(top = 6.dp))
         if (mode == "speaker") Row(verticalAlignment = Alignment.CenterVertically) {
             Text(if (PcAudio.on) "이 기기에서 PC 소리 재생 중" else "이 기기에서 듣고 있지 않음", fontSize = 13.sp, modifier = Modifier.weight(1f), color = if (PcAudio.on) Good else Warn)
@@ -104,7 +104,7 @@ fun VoicePanel(modifier: Modifier = Modifier) {
         s.optJSONObject("defaults")?.let { d ->
             Text("Windows 기본 · 재생: ${d.optString("playback")} · 녹음: ${d.optString("recording")}", fontSize = 12.sp, color = TextSub, modifier = Modifier.padding(top = 4.dp))
         }
-        if (mode == "mic") ToggleRow("Windows 기본 녹음 장치를 DeckNow 로", "마이크를 고를 수 없는 앱(브라우저 · 일부 게임)도 DeckNow 를 쓰게 합니다. 끄면 원래 마이크로 되돌립니다.", s.optBoolean("defaultRecording")) {
+        if (mode == "mic") ToggleRow("Windows 기본 녹음 장치를 TapDeck 으로", "마이크를 고를 수 없는 앱(브라우저 · 일부 게임)도 TapDeck 을 쓰게 합니다. 끄면 원래 마이크로 되돌립니다.", s.optBoolean("defaultRecording")) {
             send(JSONObject().put("defaultRecording", it))
         }
         val warns = s.optJSONArray("warnings")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList()
@@ -164,7 +164,7 @@ fun VoicePanel(modifier: Modifier = Modifier) {
         HorizontalDivider(Modifier.padding(vertical = 12.dp), color = BorderC)
 
         // ── 사운드보드 ──
-        ToggleRow("사운드보드를 DeckNow 마이크로 보내기", "믹서 › 사운드보드와 덱의 '소리 재생' 버튼", s.optBoolean("boardToCable", true)) { send(JSONObject().put("boardToCable", it)) }
+        ToggleRow("사운드보드를 TapDeck 마이크로 보내기", "믹서 › 사운드보드와 덱의 '소리 재생' 버튼", s.optBoolean("boardToCable", true)) { send(JSONObject().put("boardToCable", it)) }
         LevelSlider("사운드보드 음량", s.optInt("boardVolume", 100), 200) { send(JSONObject().put("boardVolume", it)) }
 
         HorizontalDivider(Modifier.padding(vertical = 12.dp), color = BorderC)
@@ -226,7 +226,7 @@ private fun JSONArray?.objs(): List<JSONObject> = if (this == null) emptyList() 
 @Composable
 fun VoiceDialog(onClose: () -> Unit) {
     Dialog(onClose, DialogProperties(usePlatformDefaultWidth = false)) {
-        SectionCard("DeckNow 마이크", Modifier.fillMaxWidth(0.92f).fillMaxHeight(0.9f), trailing = {
+        SectionCard("TapDeck 마이크", Modifier.fillMaxWidth(0.92f).fillMaxHeight(0.9f), trailing = {
             IconButton(onClick = onClose) { Icon(Icons.Filled.Close, "닫기") }
         }) {
             VoicePanel(Modifier.verticalScroll(rememberScrollState()))

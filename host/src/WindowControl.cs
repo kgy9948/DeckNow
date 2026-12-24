@@ -67,7 +67,7 @@ public static class WindowControl
         if (h == IntPtr.Zero) throw new InvalidOperationException($"'{exe}' 창이 없습니다");
         if (op == "front") { Focus(h); return; }
         // 관리자 권한으로 켠 앱의 창은 일반 권한 DeckNow 가 조작할 수 없음
-        if (!PostMessage(h, WM_SYSCOMMAND, (IntPtr)(op == "close" ? SC_CLOSE : SC_MINIMIZE), IntPtr.Zero)) throw new InvalidOperationException($"'{exe}' 이(가) 관리자 권한으로 켜져 있어 조작할 수 없습니다. DeckNow 도 관리자 권한으로 켜세요");
+        if (!PostMessage(h, WM_SYSCOMMAND, (IntPtr)(op == "close" ? SC_CLOSE : SC_MINIMIZE), IntPtr.Zero)) throw new InvalidOperationException($"'{exe}' 이(가) 관리자 권한으로 켜져 있어 조작할 수 없습니다. TapDeck 도 관리자 권한으로 켜세요");
     }
 
     static string Norm(string s)

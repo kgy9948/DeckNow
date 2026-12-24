@@ -66,6 +66,8 @@ public sealed class HostConfig
     public string GitHubRepo { get; set; } = "";
     /// <summary>시작할 때 GitHub 에서 새 버전 확인 (하루 한 번)</summary>
     public bool AutoUpdateCheck { get; set; } = true;
+    /// <summary>업데이트한 뒤 다시 켜기</summary>
+    [System.Text.Json.Serialization.JsonPropertyName("update.relaunch")] public bool Relaunch { get; set; } = true;
     /// <summary>앱을 켤 때 부팅 애니메이션 보기</summary>
     public bool BootAnim { get; set; } = true;
     /// <summary>폰 · 태블릿이 페어링(연결)하려고 할 때 PC 에 알림 (PIN 함께 표시)</summary>
@@ -325,14 +327,14 @@ public static class ConnectAlerts
         var a = Program.Auth;
         if (DateTime.Now > a.PinExpires) a.NewPin();
         Log.Write($"연결 시도: {n} ({ip})");
-        Program.Notify($"📱 {n} 이(가) 연결하려고 합니다", $"PIN {a.Pin[..3]} {a.Pin[3..]} 을(를) 앱에 입력하세요 · 눌러서 DeckNow 창 열기", OpenWindow);
+        Program.Notify($"📱 {n} 이(가) 연결하려고 합니다", $"PIN {a.Pin[..3]} {a.Pin[3..]} 을(를) 앱에 입력하세요 · 눌러서 TapDeck 창 열기", OpenWindow);
     }
 
     public static void PinWrong(string device)
     {
         if (!Program.Cfg.NotifyPairing) return;
         lock (Gate) { if (DateTime.Now - _lastWrong < TimeSpan.FromSeconds(4)) return; _lastWrong = DateTime.Now; }
-        Program.Notify($"📱 {Clean(device)}: PIN 이 맞지 않습니다", "PC 의 DeckNow 창에 보이는 PIN 을 확인하세요 · 눌러서 열기", OpenWindow);
+        Program.Notify($"📱 {Clean(device)}: PIN 이 맞지 않습니다", "PC 의 TapDeck 창에 보이는 PIN 을 확인하세요 · 눌러서 열기", OpenWindow);
     }
 
     public static void Paired(string device)

@@ -13,7 +13,7 @@ namespace PcLink;
 /// </summary>
 public static class Upnp
 {
-    public const string Desc = "DeckNow";
+    public const string Desc = "TapDeck";
     /// <summary>매핑 기한 (초) — DeckNow 가 갑자기 꺼져도 이만큼 지나면 공유기가 스스로 닫는다</summary>
     public const int LeaseSeconds = 3600;
     public static readonly TimeSpan RefreshEvery = TimeSpan.FromMinutes(20);
