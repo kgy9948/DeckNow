@@ -1,5 +1,11 @@
 # TapDeck 변경 내역
 
+## 1.9.1 (2026-12-25) — 업데이트 고침 · Update fix
+- 앱 안에서 업데이트하면 지금 쓰는 TapDeck 이 그 자리에서 바뀝니다. 모든 사용자용으로 폴더를 직접 골라 설치했을 때 사용자 폴더에 하나 더 깔리고 쓰던 것은 옛 버전으로 남던 문제를 고쳤습니다 (PC).
+
+---
+- Updating from inside the app now replaces the TapDeck you use. If it was installed for all users in a folder of your choice, a second copy went into your user folder and the one in use stayed old (PC).
+
 ## 1.9.0 (2026-12-25) — 진짜 상태가 보이는 덱 · A deck that shows what is really on
 - **버튼이 실제 상태를 보여 줍니다**: 마이크 · PC 소리 · 앱 소리 · 앱이 켜져 있는지 · Rewynd 와 OBS 녹화/방송 · 스마트 조명 같은 웹 주소의 답 · PC 의 파일을 보고 모양이 바뀝니다. PC 에서 직접 마이크를 꺼도 버튼이 따라가고, 켜기/끄기 버튼은 늘 맞는 쪽을 실행합니다. 하는 중이면 고리가 돌고 문제가 있으면 빨간 표시가 붙습니다.
 - **덱 서랍**: 모니터 · 리모컨 · 믹서 같은 다른 화면의 가장자리에서 덱을 꺼내 쓰고 접어 넣습니다. 손잡이를 꾹 눌러 끌면 자리가 바뀌고, 설정 › 메뉴에서 끌 수 있습니다.
