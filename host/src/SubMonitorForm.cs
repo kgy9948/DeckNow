@@ -913,7 +913,7 @@ public sealed partial class SubMonitorForm : Form
         var c = DeckEditor.ParseColor(on ? ((string)b["onColor"] ?? (string)b["color"]) : (string)b["color"], Card2);
         if (down) c = Theme.Darken(c, 0.25f);
         PaintTile(g, r, radius, c, on);
-        var fg = DeckEditor.ParseColor((string)b["textColor"], Color.White);
+        var fg = DeckEditor.ParseColor((string)b["textColor"], b["color"] == null && !on ? Th.Text : Color.White);
         bool hideLabel = (bool?)b["hideLabel"] == true;
         float iconArea = hideLabel ? 0.62f : 0.46f;
         string img = (string)b["image"];

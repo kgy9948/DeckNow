@@ -63,8 +63,10 @@ public static class Program
         if (args.Length > 0 && args[0] == "--send")
         {
             int sent = Extras.SendToTablet(args.Skip(1));
-            I18n.Box($"{sent}개 파일을 폰/태블릿으로 보낼 준비가 됐습니다.\n폰/태블릿 TapDeck 앱의 '파일' 탭에서 받으세요.", "TapDeck");
-            return 0;
+            int folders = args.Skip(1).Count(Directory.Exists), missed = args.Length - 1 - folders - sent;
+            string more = (folders > 0 ? "\n폴더는 보낼 수 없습니다. 압축한 뒤 보내세요." : "") + (missed > 0 ? "\n" + string.Format(I18n.T("{0}개는 복사하지 못했습니다 (다른 프로그램이 쓰는 중이거나 저장 공간이 모자람)."), missed) : "");
+            I18n.Box((sent > 0 ? $"{sent}개 파일을 폰/태블릿으로 보낼 준비가 됐습니다.\n폰/태블릿 TapDeck 앱의 '파일' 탭에서 받으세요." : "보낸 파일이 없습니다.") + more, "TapDeck");
+            return sent > 0 ? 0 : 1;
         }
         if (Commands.Handle(args) is >= 0 and int code) return code;   // 명령줄 (status · profile list)
         // 다시 시작: 이전 프로세스가 완전히 끝날 때까지 (포트 · 단일 실행 잠금이 풀리도록) 기다린다
@@ -201,7 +203,8 @@ public static class Program
         if (!BootAgent.IsAgent) Upnp.Stop();   // 공유기에 연 포트 닫기 (다음 시작 때 다시 엶)
         Resources.Stop();
 
-        FlowRuns.StopAll();
+        FlowRuns.StopAll(); FlowRuns.WaitAll(1500);   // 누르고 있던 키를 뗄 때까지
+        try { Cfg.Save(); } catch { }   // 기기의 마지막 연결 시각
         Commands.Stop();
         Discovery.Stop();
         _web.StopAsync().Wait(2000);
@@ -239,12 +242,16 @@ public static class Program
         {
             var path = ctx.Request.Path.Value ?? "";
             // 실험실 ClaNotiNow: 이 PC 안(127.0.0.1)의 Claude Code 후크 · statusline 은 토큰 없이 받는다
-            if (path is not ("/api/hello" or "/api/pair" or "/api/pair/hello" or "/") && !ClaNotiNowLab.IsLocalHook(ctx))
+            bool open = path is "/api/hello" or "/api/pair" or "/api/pair/hello" or "/", hook = !open && ClaNotiNowLab.IsLocalHook(ctx);
+            // 페어링 없이 받는 주소는 웹 페이지가 부를 수 없게 (PC 에서 연 아무 사이트나 127.0.0.1 로 보낼 수 있음)
+            if ((path is "/api/pair" or "/api/pair/hello" || hook) && LiveCalls.FromWebPage(ctx) || hook && !LiveCalls.LoopbackHost(ctx)) { ctx.Response.StatusCode = 403; return; }
+            if (!open && !hook)
             {
                 var dev = Auth.Check(TokenOf(ctx));
                 if (dev == null) { ctx.Response.StatusCode = 401; await ctx.Response.WriteAsJsonAsync(new { error = "페어링이 필요합니다" }); return; }
                 ctx.Items["device"] = dev;
                 LastActivity = DateTime.UtcNow;
+                if (BootAgent.Blocks(path)) { ctx.Response.StatusCode = 403; await ctx.Response.WriteAsJsonAsync(new { error = "로그인하기 전에는 쓸 수 없는 기능입니다" }); return; }
                 // PC 에서 꺼 둔 기능은 막는다
                 if (Features.Blocked(path, ctx.Request.Method) is { } off)
                 {
@@ -253,16 +260,21 @@ public static class Program
                     return;
                 }
             }
+            if (ctx.Items["device"] is PairedDevice live) LiveCalls.Add(ctx, live.Id);
             try { await next(); }
-            catch (Exception ex) when (!ctx.Response.HasStarted)
+            catch (Exception ex) when (!ctx.Response.HasStarted && !ctx.RequestAborted.IsCancellationRequested)
             {
-                ctx.Response.StatusCode = ex is UnauthorizedAccessException ? 403 : ex is ArgumentException or JsonException or FormatException or InvalidOperationException ? 400 : 500;
+                ctx.Response.StatusCode = ex is BadHttpRequestException bh ? bh.StatusCode : ex is UnauthorizedAccessException ? 403 : ex is ArgumentException or JsonException or FormatException or InvalidOperationException ? 400 : 500;
                 await ctx.Response.WriteAsJsonAsync(new { error = ex.Message });
             }
+            finally { LiveCalls.Remove(ctx); }
         });
 
         app.MapGet("/", () => Results.Text($"TapDeck Host {Version} - 폰/태블릿의 TapDeck 앱으로 연결하세요.", "text/plain; charset=utf-8"));
-        app.MapGet("/api/hello", () => Results.Json(new { app = "PcLinkHost", version = Version, id = Cfg.HostId, name = Cfg.HostName, port = Cfg.Port, addrs = NetAddrs.ForApp() }));
+        // 페어링 전에도 답하므로 어댑터 이름은 빼고, 인터넷에서 물으면 PC 이름 · 안쪽 주소도 알려 주지 않는다 (페어링한 앱은 id 로 알아봄)
+        app.MapGet("/api/hello", (HttpContext c) => UpnpMapper.IsPublicClient(c.Connection.RemoteIpAddress)
+            ? Results.Json(new { app = "PcLinkHost", version = Version, id = Cfg.HostId, name = "PC", port = Cfg.Port, addrs = Array.Empty<object>() })
+            : Results.Json(new { app = "PcLinkHost", version = Version, id = Cfg.HostId, name = Cfg.HostName, port = Cfg.Port, addrs = NetAddrs.ForApp().Select(a => new { a.ip, a.kind }) }));
         ClaNotiNowLab.Map(app);   // 실험실: Claude Code 작업 완료 · 질문 · 사용량 알림 (ClaNotiNowLab.cs)
 
         // 앱에서 이 PC 를 골라 PIN 입력 창을 열었음 → PC 에 알림 (PIN 과 함께). 응답에는 아무 정보도 담지 않는다
@@ -302,18 +314,27 @@ public static class Program
 
         // ── 스트림 덱 ──
         // 여러 덱(프리셋): ?profile=이름 (없으면 기본 PC 공용 덱), ?device=기기 이름 (PC 창에 표시), ?create=1 (없으면 기본 덱을 복사해 만듦)
-        static Deck DeckOf(HttpContext c) => DeckStore.Get(c.Request.Query["profile"], c.Request.Query["create"] == "1");
+        static Deck DeckOf(HttpContext c)
+        {
+            string p = c.Request.Query["profile"]; bool make = c.Request.Query["create"] == "1";
+            if (make || DeckStore.Exists(DeckStore.Safe(p))) return DeckStore.Get(p, make);
+            c.Response.Headers["X-Shared"] = "1";   // 그 프리셋이 지워짐: 약속한 대로 PC 공용 덱을 쓴다
+            return Deck;
+        }
         app.MapGet("/api/deck", async (HttpContext c) =>
         {
             var d = DeckOf(c);
             DeckStore.Touch(c.Request.Query["device"], d.Profile, c.Connection.RemoteIpAddress?.ToString());
+            c.Response.Headers["X-Rev"] = d.Rev.ToString();   // 이 내용의 번호 (다음에 저장할 때 base 로)
             return Results.Text(await d.LiveJson(), "application/json; charset=utf-8");
         });
         app.MapPut("/api/deck", async (HttpContext c) =>
         {
             using var r = new StreamReader(c.Request.Body, Encoding.UTF8);
-            DeckOf(c).Replace(await r.ReadToEndAsync(), (string)c.Request.Query["device"] ?? (c.Items["device"] as PairedDevice)?.Name);
-            return Results.Json(new { ok = true });
+            var d = DeckOf(c);
+            // base: 이 기기가 고치기 시작한 덱의 번호. 그 뒤 다른 곳에서 고친 것은 합친다 (예전 앱은 보내지 않음 = 그대로 바꿈)
+            int merged = d.Replace(await r.ReadToEndAsync(), (string)c.Request.Query["device"] ?? (c.Items["device"] as PairedDevice)?.Name, int.TryParse(c.Request.Query["base"], out int b0) ? b0 : null);
+            return Results.Json(new { ok = true, rev = d.Rev, merged });
         });
         app.MapPost("/api/deck/run/{id}", async (HttpContext c, string id, string part, int? value, double? fx, double? fy) =>
         {
@@ -419,8 +440,9 @@ public static class Program
         app.Map("/ws/input", async (HttpContext c) =>
         {
             if (!c.WebSockets.IsWebSocketRequest) { c.Response.StatusCode = 400; return; }
-            using var ws = await c.WebSockets.AcceptWebSocketAsync();
-            Interlocked.Increment(ref InputClients);
+            // 폰이 말없이 사라지면(Wi-Fi 끊김 · 꺼짐) 몇 초 안에 알아차리고, 누르고 있던 키를 뗀다
+            using var ws = await c.WebSockets.AcceptWebSocketAsync(new WebSocketAcceptContext { KeepAliveInterval = TimeSpan.FromSeconds(3), KeepAliveTimeout = TimeSpan.FromSeconds(6) });
+            Interlocked.Increment(ref InputClients); var held = new HeldInput();
             var buf = new byte[16 * 1024];
             try
             {
@@ -428,16 +450,16 @@ public static class Program
                 {
                     var ms = new MemoryStream();
                     WebSocketReceiveResult r;
-                    do { r = await ws.ReceiveAsync(buf, c.RequestAborted); ms.Write(buf, 0, r.Count); } while (!r.EndOfMessage);
+                    do { r = await ws.ReceiveAsync(buf, c.RequestAborted); ms.Write(buf, 0, r.Count); if (ms.Length > 1 << 20) throw new WebSocketException("too long"); } while (!r.EndOfMessage);
                     if (r.MessageType == WebSocketMessageType.Close) break;
                     if (!Features.On("input")) { await ws.CloseAsync(WebSocketCloseStatus.PolicyViolation, "input disabled", CancellationToken.None); break; }
-                    try { HandleInput(JsonNode.Parse(Encoding.UTF8.GetString(ms.ToArray()))); }
+                    try { HandleInput(held, JsonNode.Parse(Encoding.UTF8.GetString(ms.ToArray()))); }
                     catch (Exception ex) { Log.Write("입력 처리 오류: " + ex.Message); }
                 }
             }
             catch (WebSocketException) { }
             catch (OperationCanceledException) { }
-            finally { Interlocked.Decrement(ref InputClients); }
+            finally { Interlocked.Decrement(ref InputClients); held.Release(); }
         });
         app.MapPost("/api/input/text", async (HttpContext c) => { var n = await JsonNode.ParseAsync(c.Request.Body); Input.Text((string)n?["text"] ?? ""); return Results.Json(new { ok = true }); });
         app.MapPost("/api/input/keys", async (HttpContext c) => { var n = await JsonNode.ParseAsync(c.Request.Body); Input.Combo((string)n?["keys"] ?? ""); return Results.Json(new { ok = true }); });
@@ -487,9 +509,14 @@ public static class Program
 
         // ── 클립보드 · 파일 ──
         app.MapGet("/api/clipboard/seq", () => Results.Json(new { seq = Extras.ClipSeq }));
-        app.MapGet("/api/clipboard", () => Results.Json(Extras.ClipboardGet()));
+        app.MapGet("/api/clipboard", (string image) => Results.Json(Extras.ClipboardGet(image == "1")));
         app.MapPost("/api/clipboard", async (HttpContext c) => Results.Json(new { ok = true, seq = Extras.ClipboardSet(await JsonNode.ParseAsync(c.Request.Body)) }));
-        app.MapPost("/api/files/upload", async (HttpContext c, string name, string folder) => Results.Json(await Extras.Receive(c.Request.Body, name, folder)));
+        app.MapPost("/api/files/upload", async (HttpContext c, string name, string folder) =>
+        {
+            // 파일은 크기 제한 없이 (다른 요청은 16 MB 까지)
+            if (c.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } lim) lim.MaxRequestBodySize = null;
+            return Results.Json(await Extras.Receive(c.Request.Body, name, folder, c.Request.ContentLength));
+        });
         app.MapGet("/api/files", (string box) => Results.Json(new { inbox = Extras.Inbox, outbox = Extras.Outbox, items = Extras.ListFiles(box ?? "outbox") }));
         app.MapGet("/api/files/get", (string box, string name) => Results.File(Extras.FilePath(box ?? "outbox", name), "application/octet-stream", Path.GetFileName(name), enableRangeProcessing: true));
         app.MapPost("/api/files/delete", (string box, string name) => { Extras.Delete(box ?? "outbox", name); return Results.Json(new { ok = true }); });
@@ -602,7 +629,7 @@ public static class Program
     /// 입력 메시지: {t:"m",dx,dy} 상대 이동 · {t:"a",x,y,mon} 절대(0..1) · {t:"b",b:"left|right|middle",a:"click|down|up|double"}
     /// {t:"s",dy,dx} 스크롤(120=한 칸) · {t:"k",keys:"ctrl+c"} · {t:"kd"/"ku",key} · {t:"txt",text}
     /// </summary>
-    static void HandleInput(JsonNode n)
+    static void HandleInput(HeldInput held, JsonNode n)
     {
         if (n == null) return;
         switch ((string)n["t"])
@@ -613,14 +640,14 @@ public static class Program
                         : n["mon"] != null ? ScreenStream.MonitorRect((int)n["mon"]) : (System.Drawing.Rectangle?)null;
                 Input.MoveTo((double?)n["x"] ?? 0, (double?)n["y"] ?? 0, mon);
                 break;
-            case "b": Input.Button((string)n["b"] ?? "left", (string)n["a"] ?? "click"); break;
+            case "b": held.Button((string)n["b"] ?? "left", (string)n["a"] ?? "click"); break;
             case "s":
                 if (n["dy"] != null) Input.Scroll((int)(double)n["dy"]);
                 if (n["dx"] != null) Input.Scroll((int)(double)n["dx"], true);
                 break;
             case "k": Input.Combo((string)n["keys"]); break;
-            case "kd": Input.KeyDown(Input.Vk((string)n["key"])); break;
-            case "ku": Input.KeyUp(Input.Vk((string)n["key"])); break;
+            case "kd": held.Key(Input.Known((string)n["key"]), true); break;
+            case "ku": held.Key(Input.Known((string)n["key"]), false); break;
             case "txt": Input.Text((string)n["text"] ?? ""); break;
         }
     }

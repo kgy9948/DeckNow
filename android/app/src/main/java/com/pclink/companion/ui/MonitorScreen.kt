@@ -451,6 +451,7 @@ fun KeyBar(input: InputChannel, modifier: Modifier = Modifier) {
     val sticky = remember { mutableStateMapOf<String, Boolean>() }
     var typing by remember { mutableStateOf(false) }
     DisposableEffect(Unit) { onDispose { sticky.filterValues { it }.keys.forEach { input.keyUp(it) } } }
+    LaunchedEffect(input.lost) { sticky.clear() }   // 연결이 끊기면 PC 가 키를 모두 뗀다
     Row(modifier.fillMaxWidth().background(Surface1).horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         listOf("ctrl" to "Ctrl", "shift" to "Shift", "alt" to "Alt").forEach { (k, l) ->
@@ -494,8 +495,8 @@ fun MonitorScreen(openTab: (String) -> Unit = {}) {
     var stat by remember { mutableStateOf("연결 중…") }
     var reconnect by remember { mutableIntStateOf(0) }
     val zoom = remember { ZoomState() }
-    val input = remember { InputChannel() }
-    DisposableEffect(Unit) { input.open(); onDispose { input.close(); UiPrefs.immersive = false } }
+    val input = com.pclink.companion.net.rememberInput()
+    DisposableEffect(Unit) { onDispose { UiPrefs.immersive = false } }
     val scope = rememberCoroutineScope()
     var showVirtual by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
@@ -738,9 +739,8 @@ fun BoxScope.FloatingMonitor(onExpand: () -> Unit) {
             idx = monitors.indexOfFirst { it.optString("name") == m.lastName }.takeIf { it >= 0 } ?: monitors.indexOfFirst { it.optBoolean("primary") }.coerceAtLeast(0)
         } catch (_: Exception) {}
     }
-    val input = remember { InputChannel() }
+    val input = com.pclink.companion.net.rememberInput(false)
     var control by remember { mutableStateOf(false) }
-    DisposableEffect(Unit) { onDispose { input.close() } }
     BoxWithConstraints(Modifier.matchParentSize()) {
         val density = LocalDensity.current
         val W = with(density) { maxWidth.toPx() }; val H = with(density) { maxHeight.toPx() }

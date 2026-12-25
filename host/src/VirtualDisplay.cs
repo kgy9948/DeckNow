@@ -423,17 +423,22 @@ public static class VirtualDisplay
     {
         // 1) 드라이버 패키지 (고정 버전 + 해시 확인)
         string inf = Path.Combine(PkgDir, "MttVDD.inf");
-        if (!File.Exists(inf))
         {
-            byte[] zip;
-            using (var http = new HttpClient { Timeout = TimeSpan.FromMinutes(2) })
-            {
-                http.DefaultRequestHeaders.UserAgent.ParseAdd("TapDeck/" + Program.Version);
-                zip = http.GetByteArrayAsync(ZipUrl).GetAwaiter().GetResult();
-            }
-            string hash = Convert.ToHexString(SHA256.HashData(zip)).ToLowerInvariant();
-            if (hash != ZipSha256) throw new InvalidOperationException("내려받은 드라이버 파일이 예상과 다릅니다 (SHA-256 불일치). 설치를 중단했습니다.");
-            Directory.CreateDirectory(PkgDir);
+            // 이미 있는 파일은 믿지 않는다 (ProgramData 에는 이 PC 의 누구나 미리 넣어 둘 수 있음): zip 의 해시를 확인하고, 관리자만 쓸 수 있는 폴더에 늘 새로 푼다
+            static string HashOf(byte[] b) => Convert.ToHexString(SHA256.HashData(b)).ToLowerInvariant();
+            string keep = Path.Combine(PkgDir, "pack.zip"); byte[] zip = null;
+            try { if (File.Exists(keep)) zip = File.ReadAllBytes(keep); } catch { }
+            if (zip == null || HashOf(zip) != ZipSha256)
+                using (var http = new HttpClient { Timeout = TimeSpan.FromMinutes(2) })
+                {
+                    http.DefaultRequestHeaders.UserAgent.ParseAdd("TapDeck/" + Program.Version);
+                    zip = http.GetByteArrayAsync(ZipUrl).GetAwaiter().GetResult();
+                }
+            if (HashOf(zip) != ZipSha256) throw new InvalidOperationException("내려받은 드라이버 파일이 예상과 다릅니다 (SHA-256 불일치). 설치를 중단했습니다.");
+            if (Directory.Exists(PkgDir)) Directory.Delete(PkgDir, true);
+            string home = Path.GetDirectoryName(Path.GetDirectoryName(PkgDir));   // ProgramData\PCLink
+            foreach (var d in new[] { home, Path.GetDirectoryName(PkgDir), PkgDir }) BootAgent.SecureDir(d);
+            File.WriteAllBytes(keep, zip);
             using var za = new ZipArchive(new MemoryStream(zip));
             foreach (var e in za.Entries)
             {

@@ -179,19 +179,25 @@ object Conn {
                 lastVia = v
                 return r
             } catch (e: ApiError) { lastVia = v; throw e }
-            catch (e: Exception) { last = e }
+            // 버튼 누르기(POST)는 PC 에 닿지 않은 것이 확실할 때만 다른 길로 다시 보낸다. 답만 못 받은 것이면 두 번 눌린다
+            catch (e: Exception) { last = e; if (method != "GET" && !neverSent(e)) break }
         }
         throw (last as? IOException) ?: IOException(last?.message ?: t("연결 안 됨", "Not connected"), last)
     }
 
+    private class NotSent(message: String?, cause: Throwable? = null) : IOException(message, cause)
+    private fun neverSent(e: Throwable): Boolean = e is NotSent || e is java.net.ConnectException || e is java.net.NoRouteToHostException || e is java.net.UnknownHostException ||
+        (e is SocketTimeoutException && e.message?.startsWith("failed to connect", true) == true)
+
     private suspend fun direct(method: String, path: String, body: String?): String = withContext(Dispatchers.IO) {
-        val p = pc ?: throw IOException(t("페어링한 PC 가 없습니다", "No paired PC"))
+        val p = pc ?: throw NotSent(t("페어링한 PC 가 없습니다", "No paired PC"))
         fun build(addr: String) = Request.Builder().url("http://$addr:${p.port}$path").header("Authorization", "Bearer ${p.token}").apply {
             if (method == "POST") post((body ?: "").toRequestBody(JSON.toMediaType()))
         }.build()
         try { exec(build(p.address)) }
         catch (e: ApiError) { throw e }
         catch (e: IOException) {
+            if (method != "GET" && !neverSent(e)) throw e
             // 주소가 바뀌었을 수 있음 (LAN ↔ VPN): 다른 주소 중 같은 PC 가 답하는 곳으로
             val alt = p.alts.firstOrNull { a -> runCatching { hello(a, p.port).id == p.id }.getOrDefault(false) } ?: throw e
             save(p.copy(address = alt, alts = (p.alts - alt) + p.address))
@@ -205,14 +211,14 @@ object Conn {
         val node = phoneNode?.takeIf { System.currentTimeMillis() - it.second < 30_000 }?.first ?: run {
             val cap = withTimeout(5000) { Wearable.getCapabilityClient(app).getCapability(RelayWire.PHONE_CAPABILITY, com.google.android.gms.wearable.CapabilityClient.FILTER_REACHABLE).await() }
             val n = cap.nodes.firstOrNull { it.isNearby } ?: cap.nodes.firstOrNull()
-                ?: throw IOException(t("폰의 TapDeck 앱이 연결되어 있지 않습니다", "TapDeck on your phone is not reachable"))
+                ?: throw NotSent(t("폰의 TapDeck 앱이 연결되어 있지 않습니다", "TapDeck on your phone is not reachable"))
             phoneNode = n.id to System.currentTimeMillis(); n.id
         }
         val bytes = try {
             withTimeout(15_000) { Wearable.getMessageClient(app).sendRequest(node, RelayWire.PATH, RelayWire.request(method, path, body)).await() }
         } catch (e: Exception) { phoneNode = null; throw IOException(t("폰 응답 없음", "Phone did not answer") + ": " + (e.message ?: e.javaClass.simpleName), e) }
         val (code, text) = RelayWire.response(bytes)
-        if (code == 0) throw IOException(text.ifBlank { t("폰이 PC 에 연결되어 있지 않습니다", "Your phone is not connected to a PC") })
+        if (code == 0) text.ifBlank { t("폰이 PC 에 연결되어 있지 않습니다", "Your phone is not connected to a PC") }.let { throw if (runCatching { JSONObject(String(bytes)).optString("k") == "nopc" }.getOrDefault(false)) NotSent(it) else IOException(it) }
         if (code !in 200..299) throw ApiError(code, runCatching { JSONObject(text).optString("error", text) }.getOrDefault(text))
         return text
     }

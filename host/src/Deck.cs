@@ -32,10 +32,20 @@ public sealed class Deck
     public Deck(HostConfig cfg, ReplayProxy replay, string profile = "", string initialJson = null)
     {
         _cfg = cfg; _replay = replay; Profile = profile ?? ""; FilePath = DeckStore.PathOf(Profile);
-        if (initialJson != null && !File.Exists(FilePath)) { Directory.CreateDirectory(Path.GetDirectoryName(FilePath)); File.WriteAllText(FilePath, initialJson); }
-        try { if (File.Exists(FilePath)) _doc = JsonNode.Parse(File.ReadAllText(FilePath).TrimStart('﻿')); }
-        catch (Exception ex) { Log.Write("덱 설정 읽기 실패: " + ex.Message); try { File.Copy(FilePath, FilePath + ".bad", true); } catch { } }
-        if (_doc?["pages"] is not JsonArray) { _doc = JsonNode.Parse(DefaultDeck); Save(); }
+        if (initialJson != null && !File.Exists(FilePath)) { Directory.CreateDirectory(Path.GetDirectoryName(FilePath)); SafeFile.Write(FilePath, initialJson); }
+        var (doc, from) = SafeFile.Read(FilePath, s => DeckCheck.Clean(JsonNode.Parse(s))); _doc = doc;
+        if (from is not (SafeFile.From.Ok or SafeFile.From.None))
+        {
+            // 덱 파일이 깨짐: 바로 앞에 저장한 것 → 편집 기록의 마지막 덱 → (둘 다 없으면) 기본 덱
+            if (_doc == null) try { _doc = History.Next() is { } h ? DeckCheck.Clean(History.Deck(h.Id)) : null; } catch { }
+            Log.Write($"덱 '{DeckStore.Label(Profile)}' 파일을 읽지 못함 ({from}) → {(_doc != null ? "남겨 둔 덱을 씀" : "기본 덱을 씀")}");
+            if (from != SafeFile.From.Locked)
+            {
+                HostConfig.Repaired ??= _doc != null ? "덱 파일이 깨져 있어 따로 남겨 둔 덱을 썼습니다. 마지막에 고친 것이 빠졌는지 확인해 주세요." : "덱 파일을 읽을 수 없어 기본 덱으로 시작합니다. 읽지 못한 파일은 설정 폴더에 남겨 두었습니다.";
+                _doc ??= JsonNode.Parse(DefaultDeck); Save();
+            }
+        }
+        if (_doc == null) { _doc = JsonNode.Parse(DefaultDeck); if (from != SafeFile.From.Locked) Save(); }
     }
 
     public string Json { get { lock (_lock) return _doc.ToJsonString(new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }); } }
@@ -43,18 +53,29 @@ public sealed class Deck
     /// <summary>편집 기록 (되돌리기 · 비교)</summary>
     public DeckHistory History => new(DeckStore.HistoryDir(Profile));
 
-    public void Replace(string json, string by = "PC")
+    /// <summary>
+    /// 덱 바꾸기. baseRev = 고치기 시작한 덱의 번호, from = 그 덱: 그 뒤에 다른 곳(PC 편집 창 · 다른 기기)에서 고친 것이 있으면 덮지 않고 합친다.
+    /// 돌려주는 값: 다른 곳에서 고친 것 가운데 합쳐 넣은 개수. 켜기/끄기의 지금 상태는 늘 PC 의 것
+    /// </summary>
+    public int Replace(string json, string by = "PC", int? baseRev = null, JsonNode from = null)
     {
-        var n = JsonNode.Parse(json);
-        if (n?["pages"] is not JsonArray pages || pages.Count == 0) throw new ArgumentException("pages 배열이 필요합니다 (페이지 1개 이상)");
-        foreach (var p in pages)
-            if (p?["buttons"] is not null and not JsonArray) throw new ArgumentException("buttons 는 배열이어야 합니다");
+        JsonNode n = DeckCheck.Clean(JsonNode.Parse(json)); int taken = 0;
         lock (_lock)
         {
+            from ??= baseRev is int r ? _past.FirstOrDefault(p => p.last >= r).doc : null;
+            if (from != null) (n, taken) = DeckCheck.Merge(from, n, _doc);
+            n = DeckDiff.KeepStates(n, _doc);
             try { History.Edited(_doc, n, by); } catch (Exception ex) { Log.Write("덱 기록 실패: " + ex.Message); }   // 기록을 못 남겨도 저장은 한다
-            _doc = n; Save();
+            Swap(n);
         }
+        return taken;
     }
+
+    /// <summary>편집으로 바뀌기 전의 덱들과 그 덱의 마지막 번호 (최근 12개): 늦게 저장하는 쪽이 무엇에서 시작했는지 알려고</summary>
+    readonly List<(int last, JsonNode doc)> _past = new();
+    /// <summary>편집할 때마다 1씩 (버튼을 눌러 켜짐/꺼짐만 바뀐 것은 세지 않음)</summary>
+    public int Edits { get; private set; }
+    void Swap(JsonNode n) { _past.Add((Rev, _doc)); if (_past.Count > 12) _past.RemoveAt(0); _doc = n; Edits++; Save(); }
 
     /// <summary>한 번에 되돌리기 (redo = 다시 하기). 돌려주는 값: 되돌린 편집 이름, 없으면 null</summary>
     public string Undo(bool redo = false)
@@ -62,7 +83,7 @@ public sealed class Deck
         lock (_lock)
         {
             if (History.Step(_doc, redo) is not { } r) return null;
-            _doc = r.deck; Save(); return r.text;
+            Swap(r.deck); return r.text;
         }
     }
 
@@ -91,9 +112,9 @@ public sealed class Deck
     public string Key(string id) => Profile + "|" + id;
 
     /// <summary>바뀔 때마다 1씩 (태블릿이 가볍게 확인)</summary>
-    public int Rev { get; private set; } = 1;
+    public int Rev { get; private set; } = (int)(DateTime.UtcNow - new DateTime(2026, 1, 1)).TotalSeconds;   // 다시 켜도 전에 알려 준 번호와 겹치지 않게
 
-    void Save() { lock (_lock) { Rev++; File.WriteAllText(FilePath, _doc.ToJsonString(new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping })); } }
+    void Save() { lock (_lock) { Rev++; SafeFile.Write(FilePath, _doc.ToJsonString(new JsonSerializerOptions { WriteIndented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping })); } }
 
     /// <summary>
     /// 버튼 실행. part: main(기본) · long(길게) · left/right/press(다이얼).
@@ -143,9 +164,17 @@ public sealed class Deck
     /// <summary>버튼을 눌러 실행: 흐름이면 뒤에서 이어지고 다시 누르면 멈춘다 (key = 어느 버튼인지)</summary>
     public async Task<string> Press(string key, JsonNode action)
     {
-        try { return FlowRun.IsFlow(action) ? await FlowRuns.Press(key, action, (a, ct) => Run(a, 0, ct)) : await Run(action); }
+        try
+        {
+            if (FlowRun.IsFlow(action)) return await FlowRuns.Press(key, action, (a, ct) => Run(a, 0, ct));
+            if ((string)action?["type"] != "macro" || key == null) return await Run(action);
+            // 같은 매크로를 빠르게 두 번 누르면 글자가 섞이지 않게 차례로
+            var one = _turns.GetOrAdd(key, _ => new SemaphoreSlim(1, 1));
+            await one.WaitAsync(); try { return await Run(action); } finally { one.Release(); }
+        }
         finally { StateWatch.Forget(); }
     }
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<string, SemaphoreSlim> _turns = new();
 
     /// <summary>슬라이더 값(0~100) → 동작</summary>
     static JsonNode SliderAction(JsonNode b, int v)
@@ -227,7 +256,7 @@ public sealed class Deck
         lock (_lock)
             foreach (var page in _doc["pages"].AsArray())
                 foreach (var b in page["buttons"]?.AsArray() ?? new JsonArray())
-                    if ((string)b["id"] == id) return b.DeepClone();
+                    if ((string)b?["id"] == id) return b.DeepClone();
         return null;
     }
 
@@ -236,18 +265,20 @@ public sealed class Deck
         if (action == null) throw new ArgumentException("동작이 없습니다");
         if (depth > 4) throw new InvalidOperationException("매크로가 너무 깊게 중첩되었습니다");
         string type = (string)action["type"] ?? "";
+        // 로그인 전 잠금 화면에서는 SYSTEM 으로 돌고 있다: 키 · 소리 · 전원만, 프로그램은 켜지 않는다
+        if (BootAgent.IsAgent && type is ("launch" or "launch_multi" or "url" or "command" or "now" or "open_folder" or "http" or "window")) throw new UnauthorizedAccessException("로그인하기 전에는 프로그램을 켜거나 명령을 실행할 수 없습니다. 로그인한 뒤 다시 누르세요");
         if (depth == 0 && type != "command" && FlowRun.IsFlow(action)) return await FlowRuns.Press(null, action, (a, ct) => Run(a, 0, ct));
+        if (type == "hotkey") Input.Parse((string)action["keys"]); else if (type == "key") Input.Known((string)action["key"]);
         if (type is not ("macro" or "page" or "delay") && DevDry.Skip("action " + action.ToJsonString())) { DevDry.Acted(action); return "dry: " + type; }
         switch (type)
         {
             case "hotkey": Input.Combo((string)action["keys"]); return "단축키 " + action["keys"];
             case "text": Input.Text((string)action["text"] ?? ""); return "글자 입력";
-            case "key": { var vk = Input.Vk((string)action["key"]); if ((string)action["state"] == "down") Input.KeyDown(vk); else if ((string)action["state"] == "up") Input.KeyUp(vk); else Input.KeyPress(vk); return "키"; }
+            case "key": { var vk = Input.Known((string)action["key"]); if ((string)action["state"] == "down") Input.KeyDown(vk); else if ((string)action["state"] == "up") Input.KeyUp(vk); else Input.KeyPress(vk); return "키"; }
             case "launch":
             {
-                string path = Environment.ExpandEnvironmentVariables((string)action["path"] ?? "");
-                Process.Start(new ProcessStartInfo(path, (string)action["args"] ?? "") { UseShellExecute = true, WorkingDirectory = (string)action["cwd"] ?? "" });
-                return "실행: " + ((string)action["name"] ?? Path.GetFileName(path));
+                var psi = LaunchInfo(action); Open(psi);
+                return "실행: " + ((string)action["name"] ?? Path.GetFileName(psi.FileName));
             }
             case "launch_multi":
             {
@@ -257,8 +288,8 @@ public sealed class Deck
                 var jobs = apps.Select(app => Task.Run(() =>
                 {
                     string p = Environment.ExpandEnvironmentVariables(((string)app["path"]).Trim());
-                    try { Process.Start(new ProcessStartInfo(p, (string)app["args"] ?? "") { UseShellExecute = true, WorkingDirectory = (string)app["cwd"] ?? "" }); return (name: (string)app["name"] ?? Path.GetFileName(p), err: (string)null); }
-                    catch (Exception ex) { return (name: (string)app["name"] ?? Path.GetFileName(p), err: ex is System.ComponentModel.Win32Exception w ? new System.ComponentModel.Win32Exception(w.NativeErrorCode).Message : ex.Message); }
+                    try { Open(LaunchInfo(app)); return (name: (string)app["name"] ?? Path.GetFileName(p), err: (string)null); }
+                    catch (Exception ex) { return (name: (string)app["name"] ?? Path.GetFileName(p), err: ex.Message); }
                 })).ToArray();
                 var res = await Task.WhenAll(jobs);
                 var bad = res.Where(r => r.err != null).ToList();
@@ -268,7 +299,7 @@ public sealed class Deck
             }
             case "url":
             {
-                string url = (string)action["url"] ?? "";
+                string url = WebAddress((string)action["url"]);
                 if (!Uri.TryCreate(url, UriKind.Absolute, out var u) || (u.Scheme != "http" && u.Scheme != "https" && u.Scheme != "steam" && u.Scheme != "discord" && u.Scheme != "spotify"))
                     throw new ArgumentException("열 수 없는 주소: " + url);
                 Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
@@ -293,7 +324,8 @@ public sealed class Deck
                     "toggle" => "/api/buffer?action=toggle",
                     "record" => "/api/record?action=toggle",            // 녹화 시작/정지 (ReNow 1.1.8+)
                     "record_pause" => "/api/record?action=pausetoggle", // 녹화 일시정지/다시 시작
-                    _ => "/api/save"
+                    "save" => "/api/save",
+                    _ => throw new ArgumentException("알 수 없는 리플레이 동작: " + op)
                 };
                 var (code, body) = await _replay.Call("POST", path);
                 if (code == 404 && op.StartsWith("record")) throw new InvalidOperationException("Rewynd 를 1.1.8 이상으로 업데이트하면 녹화를 쓸 수 있습니다");
@@ -301,11 +333,23 @@ public sealed class Deck
                 return op switch { "toggle" => "리플레이 버퍼 전환", "record" => "녹화 시작/정지", "record_pause" => "녹화 일시정지/다시 시작", _ => "리플레이 저장" };
             }
             case "page": return "페이지";   // 페이지 이동은 태블릿에서 처리
-            case "delay": await Task.Delay(Math.Clamp((int?)action["ms"] ?? 100, 0, 10000)); return "대기";
+            case "delay": await Task.Delay(Math.Clamp((int?)action["ms"] ?? 100, 0, 3_600_000), stop); return "대기";
             case "macro":
             {
-                int n = 0;
-                foreach (var step in action["steps"]?.AsArray() ?? new JsonArray()) { await Run(step, depth + 1); n++; }
+                int n = 0; var held = new HashSet<string>();
+                try
+                {
+                    foreach (var step in action["steps"]?.AsArray() ?? new JsonArray())
+                    {
+                        if (step == null) continue;
+                        string k = (string)step["type"] == "key" ? step["key"]?.ToString() : null, st = k == null ? null : (string)step["state"];
+                        if (st == "down") held.Add(k);
+                        await Run(step, depth + 1, stop); n++;
+                        if (st == "up") held.Remove(k);
+                    }
+                }
+                // 중간 단계에서 멈췄으면 누르고 있던 키를 떼어 준다
+                catch { foreach (var k in held) try { await Run(new JsonObject { ["type"] = "key", ["key"] = k, ["state"] = "up" }, depth + 1); } catch { } throw; }
                 return $"매크로 {n}단계";
             }
             case "sound": return "소리: " + Audio.Play((string)action["file"], (int?)action["volume"] ?? 100, (string)action["device"]);
@@ -366,7 +410,7 @@ public sealed class Deck
             case "command":
             {
                 if (!_cfg.AllowCommands) throw new UnauthorizedAccessException("PC에서 '명령 실행' 동작이 꺼져 있습니다 (TapDeck 창 → 설정)");
-                var cp = Process.Start(new ProcessStartInfo("cmd.exe", "/c " + (string)action["cmd"]) { CreateNoWindow = true, UseShellExecute = false });
+                var cp = Process.Start(new ProcessStartInfo("cmd.exe", "/s /c \"" + (string)action["cmd"] + "\"") { CreateNoWindow = true, UseShellExecute = false });
                 if (action["wait"]?.ToString() is not ("true" or "True")) return "명령 실행";
                 // 끝날 때까지: 멈추면 띄운 명령도 끝내고, 0 이 아닌 코드면 실패로
                 using (cp)
@@ -378,6 +422,33 @@ public sealed class Deck
             case "piece": return await DeckPiece.Click(action["piece"], (double?)action["fx"] ?? 0.5, (double?)action["fy"] ?? 0.5);
             default: throw new ArgumentException("알 수 없는 동작: " + type);
         }
+    }
+
+    /// <summary>프로그램 실행 준비. 탐색기의 '경로로 복사' 처럼 따옴표가 붙은 경로도 받고, 작업 폴더를 비우면 그 프로그램의 폴더에서 켠다 (탐색기에서 두 번 누른 것과 같게)</summary>
+    public static ProcessStartInfo LaunchInfo(JsonNode a)
+    {
+        string path = Environment.ExpandEnvironmentVariables((string)a["path"] ?? "").Trim(), args = ((string)a["args"] ?? "").Trim(), cwd = Environment.ExpandEnvironmentVariables((string)a["cwd"] ?? "").Trim().Trim('"');
+        if (path.StartsWith('"')) { int q = path.IndexOf('"', 1); if (q > 0) { args = (path[(q + 1)..].Trim() + " " + args).Trim(); path = path[1..q]; } else path = path.Trim('"'); }
+        path = path.Trim();
+        if (path.Length == 0) throw new ArgumentException("실행할 프로그램 경로가 비어 있습니다. 편집에서 적어 주세요");
+        if (cwd.Length > 0 && !Directory.Exists(cwd)) throw new DirectoryNotFoundException("작업 폴더가 없습니다: " + cwd);
+        if (cwd.Length == 0) try { if (Path.IsPathFullyQualified(path) && File.Exists(path)) cwd = Path.GetDirectoryName(path); } catch { }
+        if (cwd.Length == 0) cwd = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);   // TapDeck 폴더를 붙잡고 있지 않게
+        return new ProcessStartInfo(path, args) { UseShellExecute = true, WorkingDirectory = cwd };
+    }
+
+    /// <summary>켜기. 못 켜면 .NET 의 긴 영어 문장 대신 무엇을 왜 못 켰는지만</summary>
+    static void Open(ProcessStartInfo psi)
+    {
+        try { Process.Start(psi)?.Dispose(); }
+        catch (System.ComponentModel.Win32Exception w) { string n = Path.GetFileName(psi.FileName); throw new InvalidOperationException($"'{(n.Length > 0 ? n : psi.FileName)}' 을(를) 켜지 못했습니다: {new System.ComponentModel.Win32Exception(w.NativeErrorCode).Message}"); }
+    }
+
+    /// <summary>"youtube.com" 처럼 앞을 빼고 적은 주소</summary>
+    public static string WebAddress(string s)
+    {
+        s = (s ?? "").Trim().Trim('"');
+        return System.Text.RegularExpressions.Regex.IsMatch(s, @"^(localhost|[\w\-]+(\.[\w\-]+)+)(:\d{1,5})?([/?#]|$)") ? "https://" + s : s;
     }
 
     static readonly HttpClient Http = new(new SocketsHttpHandler { RequestHeaderEncodingSelector = (_, _) => System.Text.Encoding.UTF8 }) { Timeout = TimeSpan.FromSeconds(10) };   // 헤더 값에 한글이 있어도 보냄
@@ -476,8 +547,11 @@ public static class DeckStore
     public static string Safe(string name)
     {
         var bad = Path.GetInvalidFileNameChars();
-        string s = new string((name ?? "").Where(c => !bad.Contains(c)).ToArray()).Trim().TrimEnd('.');
-        return s.Length > 40 ? s[..40] : s;
+        string s = new string((name ?? "").Where(c => !bad.Contains(c)).ToArray()).Trim();
+        if (s.Length > 40) s = s[..(char.IsHighSurrogate(s[39]) ? 39 : 40)];
+        s = s.TrimEnd('.', ' ');
+        // Windows 가 장치 이름으로 쓰는 말(CON · NUL · COM1 …)로는 파일을 만들 수 없음
+        return System.Text.RegularExpressions.Regex.IsMatch(s, @"^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$", System.Text.RegularExpressions.RegexOptions.IgnoreCase) ? "_" + s : s;
     }
     public static string Label(string profile) => string.IsNullOrEmpty(profile) ? "PC 공용 (기본)" : profile;
     public static bool Exists(string profile) => string.IsNullOrEmpty(profile) || File.Exists(PathOf(profile));
@@ -514,7 +588,8 @@ public static class DeckStore
         name = Safe(name);
         if (name.Length == 0) throw new ArgumentException("기본 덱은 지울 수 없습니다");
         _decks.TryRemove(name, out _);
-        try { File.Delete(PathOf(name)); } catch { }
+        File.Delete(PathOf(name)); try { File.Delete(PathOf(name) + ".bak"); } catch { }   // 지우지 못했으면 지웠다고 하지 않는다
+        if (Program.Cfg.SubMonitor?.DeckProfile?.Equals(name, StringComparison.OrdinalIgnoreCase) == true) { Program.Cfg.SubMonitor.DeckProfile = ""; Program.Cfg.Save(); }
         new DeckHistory(HistoryDir(name)).Remove();
         Log.Write("덱 프리셋 지움: " + name); Changed?.Invoke();
     }
@@ -522,9 +597,12 @@ public static class DeckStore
     {
         name = Safe(name); to = Safe(to);
         if (name.Length == 0 || to.Length == 0) throw new ArgumentException("기본 덱은 이름을 바꿀 수 없습니다");
-        if (Exists(to)) throw new ArgumentException("이미 있는 이름입니다: " + to);
+        bool same = name.Equals(to, StringComparison.OrdinalIgnoreCase);   // 대소문자만 바꿈
+        if (!same && Exists(to)) throw new ArgumentException("이미 있는 이름입니다: " + to);
         _decks.TryRemove(name, out _);
-        File.Move(PathOf(name), PathOf(to)); DeckHistory.Move(HistoryDir(name), HistoryDir(to));
+        File.Move(PathOf(name), PathOf(to)); try { if (File.Exists(PathOf(name) + ".bak")) File.Move(PathOf(name) + ".bak", PathOf(to) + ".bak", true); } catch { }
+        if (!same) DeckHistory.Move(HistoryDir(name), HistoryDir(to));
+        if (Program.Cfg.SubMonitor?.DeckProfile?.Equals(name, StringComparison.OrdinalIgnoreCase) == true) { Program.Cfg.SubMonitor.DeckProfile = to; Program.Cfg.Save(); }
         Changed?.Invoke();
     }
     /// <summary>태블릿이 덱을 읽을 때 기록 (PC 창의 '연결된 덱 기기')</summary>
@@ -565,6 +643,7 @@ public sealed class ReplayProxy
     {
         var candidates = new List<string>();
         if (!string.IsNullOrEmpty(_cfg.ReplayLiteApiFile)) candidates.Add(_cfg.ReplayLiteApiFile);
+        else if (Program.DevLocal) return (0, null, null);   // 시험하는 동안 쓰고 있는 Rewynd 를 건드리지 않게
         string ad = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
         // 실행 중인 것만 쓴다 (pid 확인). 새 이름 ReNow 먼저, --profile 로 실행한 것 · 옛 이름 ReplayLite 도 (가장 최근 것부터)
         foreach (var brand in new[] { "Rewynd", "ReNow", "ReplayLite" })

@@ -98,7 +98,7 @@ fun IconPickerDialog(selected: String?, onDismiss: () -> Unit, onPick: (String) 
 @Composable
 fun ActionEditor(st: ActionState, pages: List<JSONObject>, types: Map<String, String> = ActionTypes, onTest: (JSONObject) -> Unit) {
     var err by remember { mutableStateOf<String?>(null) }
-    Choice(if (st.type in PcOnlyTypes) types + (st.type to PcOnlyTypes.getValue(st.type)) else types, st.type) { st.type = it; err = null }
+    Choice(if (st.type in PcOnlyTypes) types + (st.type to PcOnlyTypes.getValue(st.type)) else types, st.type) { st.pick(it); err = null }
     Spacer(Modifier.height(8.dp))
     @Composable fun Field(k: String, l: String, hint: String = "", single: Boolean = true) =
         OutlinedTextField(st.fields[k] ?: "", { st.fields[k] = it }, label = { Text(l) }, placeholder = { Text(hint) }, singleLine = single, modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp))
@@ -143,7 +143,7 @@ fun ActionEditor(st: ActionState, pages: List<JSONObject>, types: Map<String, St
         "volume" -> {
             Choice(linkedMapOf("delta" to "올리기/내리기", "level" to "값으로", "mute" to "음소거 전환"), st.fields["mode"] ?: "delta") { st.fields["mode"] = it }
             Spacer(Modifier.height(6.dp))
-            when (st.fields["mode"] ?: "delta") { "delta" -> Field("delta", "변화량 (예: 5, -5)"); "level" -> Field("level", "볼륨 (0~100)") }
+            when (st.fields["mode"] ?: "delta") { "delta" -> Field("delta", "변화량 (예: 5, -5)"); "level" -> Field("level", "볼륨 (0~100)"); else -> MuteChoice(st) }
         }
         "power" -> Choice(linkedMapOf("lock" to "잠금", "display_off" to "화면 끄기", "sleep" to "절전", "hibernate" to "최대 절전", "restart" to "다시 시작", "shutdown" to "끄기", "cancel" to "끄기 취소"), st.fields["action"] ?: "lock") { st.fields["action"] = it }
         "now" -> NowActionFields(st)
@@ -156,7 +156,7 @@ fun ActionEditor(st: ActionState, pages: List<JSONObject>, types: Map<String, St
             Field("app", "앱 (exe)", "spotify.exe · discord.exe · chrome.exe")
             Choice(linkedMapOf("delta" to "올리기/내리기", "level" to "값으로", "mute" to "음소거 전환"), st.fields["mode"] ?: "delta") { st.fields["mode"] = it }
             Spacer(Modifier.height(6.dp))
-            when (st.fields["mode"] ?: "delta") { "delta" -> Field("delta", "변화량 (예: 5, -5)"); "level" -> Field("level", "볼륨 (0~100)") }
+            when (st.fields["mode"] ?: "delta") { "delta" -> Field("delta", "변화량 (예: 5, -5)"); "level" -> Field("level", "볼륨 (0~100)"); else -> MuteChoice(st) }
         }
         "mic" -> { Choice(linkedMapOf("toggle" to "켜기/끄기 전환", "off" to "켜기", "on" to "끄기"), st.fields["mute"]?.ifEmpty { null } ?: "toggle") { st.fields["mute"] = it; st.fields.remove("level") } }
         "obs" -> {
@@ -169,7 +169,7 @@ fun ActionEditor(st: ActionState, pages: List<JSONObject>, types: Map<String, St
             Field("channel", "채널 (앱별: app:discord 처럼)", "desktop · mic · app:이름")
             Choice(linkedMapOf("mute" to "음소거 전환", "delta" to "올리기/내리기", "level" to "값으로"), st.fields["mode"] ?: "mute") { st.fields["mode"] = it }
             Spacer(Modifier.height(6.dp))
-            when (st.fields["mode"] ?: "mute") { "delta" -> Field("delta", "변화량 % (예: 10, -10)"); "level" -> Field("level", "녹음 음량 (0~200 %)") }
+            when (st.fields["mode"] ?: "mute") { "delta" -> Field("delta", "변화량 % (예: 10, -10)"); "level" -> Field("level", "녹음 음량 (0~200 %)"); else -> MuteChoice(st) }
             Text("Rewynd 의 녹음 믹서(녹화에 들어가는 소리)를 바꿉니다. 바로 적용됩니다.", color = TextSub, fontSize = 11.sp)
         }
         "command" -> { Field("cmd", "명령 (cmd /c)")
@@ -182,6 +182,10 @@ fun ActionEditor(st: ActionState, pages: List<JSONObject>, types: Map<String, St
         err?.let { Text(it, color = Bad, fontSize = 12.sp) }
     }
 }
+
+/** 음소거: 전환 · 끄기 · 켜기 */
+@Composable
+private fun MuteChoice(st: ActionState) = Choice(linkedMapOf("toggle" to "켜기/끄기 전환", "on" to "소리 끄기", "off" to "소리 켜기"), st.fields["mute"]?.ifEmpty { null } ?: "toggle") { st.fields["mute"] = it }
 
 @Composable
 private fun OptionalAction(title: String, enabled: Boolean, onEnabled: (Boolean) -> Unit, st: ActionState, pages: List<JSONObject>, onTest: (JSONObject) -> Unit) {
@@ -311,6 +315,16 @@ fun ButtonEditor(
         return out
     }
 
+    // 뒤로 · 바깥 누르기 · 취소로 고치던 것을 말없이 잃지 않게
+    fun sig(): String = listOf(preview().toString(), action, left, right, press, longAction, offAction, doubleAction, tripleAction, deepAction).joinToString("|") { (it as? ActionState)?.sig() ?: it.toString() } +
+        listOf(useLong, useOff, usePress, useDouble, useTriple, useDeep, folderPage, slTarget, slApp, slChannel, slVertical, onLabel, onIcon, onColor, pieceClick)
+    val first = remember { sig() }
+    var asking by remember { mutableStateOf(false) }
+    fun leave() { if (sig() == first) onDismiss() else asking = true }
+    if (asking) AlertDialog(onDismissRequest = { asking = false }, title = { Text("고친 것을 저장할까요?") }, text = { Text("이 버튼에서 바꾼 내용이 아직 저장되지 않았습니다.") },
+        confirmButton = { Button(onClick = { asking = false; build()?.let(onSave) }) { Text("저장") } },
+        dismissButton = { Row { TextButton(onClick = { asking = false; onDismiss() }) { Text("버리기", color = Bad) }; TextButton(onClick = { asking = false }) { Text("계속 고치기") } } })
+
     // 탭 + 내용 + 아래 단추
     val body: @Composable (Modifier) -> Unit = { m ->
         Column(m) {
@@ -430,14 +444,14 @@ fun ButtonEditor(
                     TextButton(onClick = { build()?.let(onDuplicate) }) { Icon(Icons.Filled.ContentCopy, null); Text(" 복제") }
                 }
                 err?.let { Text(it, color = Bad, fontSize = 12.sp, modifier = Modifier.weight(1f).padding(horizontal = 8.dp)) } ?: Spacer(Modifier.weight(1f))
-                TextButton(onClick = onDismiss) { Text("취소") }
+                TextButton(onClick = ::leave) { Text("취소") }
                 Spacer(Modifier.width(6.dp))
                 Button(onClick = { build()?.let(onSave) }) { Text("저장") }
             }
         }
     }
 
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    Dialog(onDismissRequest = ::leave, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Surface(shape = RoundedCornerShape(22.dp), color = Surface1, modifier = Modifier.fillMaxWidth(if (isNarrow()) 0.97f else 0.88f).fillMaxHeight(0.92f)) {
             DeckLivePoller(listOf(preview()))
             val narrow = isNarrow()
@@ -620,7 +634,7 @@ fun PageSettingsDialog(d: JSONObject, page: JSONObject, onDismiss: () -> Unit, o
         confirmButton = { Button(onClick = { confirmDelete = false; onDelete() }, colors = ButtonDefaults.buttonColors(containerColor = Bad)) { Text("삭제") } },
         dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("취소") } },
         title = { Text("'${page.optString("name")}' 삭제") },
-        text = { Text("이 페이지와 버튼 ${page.optJSONArray("buttons")?.length() ?: 0}개를 지웁니다. 되돌릴 수 없습니다.") }
+        text = { Text("이 페이지와 버튼 ${page.optJSONArray("buttons")?.length() ?: 0}개를 지웁니다.") }
     )
 }
 

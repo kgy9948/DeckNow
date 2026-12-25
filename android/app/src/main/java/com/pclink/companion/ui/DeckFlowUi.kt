@@ -165,7 +165,7 @@ fun FlowEditor(json: String, onChange: (String) -> Unit) {
     DisposableEffect(Unit) { onDispose { live?.let { t -> if (t.optString("state") in setOf("running", "paused")) @OptIn(kotlinx.coroutines.DelicateCoroutinesApi::class) kotlinx.coroutines.GlobalScope.launch { try { PcClient.post("/api/action/flow/${t.optString("id")}/stop") } catch (_: Exception) {} } } } }
     test?.takeIf { !alive }?.let { Text(it.optString("message"), color = if (it.optString("state") == "bad") Bad else Good, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp)) }
     testErr?.let { Text(it, color = Bad, fontSize = 12.sp) }
-    if (r.objects().any { isFlow(it) }) Text("누르면 PC 에서 이어서 돌아갑니다. 도는 동안 다시 누르면 멈춥니다.", color = TextSub, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+    if (runsOn(JSONObject().put("type", "macro").put("steps", r))) Text("누르면 PC 에서 이어서 돌아갑니다. 도는 동안 다시 누르면 멈춥니다.", color = TextSub, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
 
     adding?.let { arr ->
         AlertDialog(onDismissRequest = { adding = null }, confirmButton = { TextButton(onClick = { adding = null }) { Text("닫기") } }, title = { Text("단계 넣기") }, text = {
@@ -232,12 +232,18 @@ private fun StepDialog(s: JSONObject, onDismiss: () -> Unit, onSave: (JSONObject
     var err by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope(); val toast = LocalToaster.current
     fun set(k: String, v: Any?) { o = JSONObject(o.toString()).apply { if (v == null) remove(k) else put(k, v) } }
-    @Composable fun Num(k: String, l: String, def: Int) { var t by remember { mutableStateOf(o.optInt(k, def).toString()) }
-        OutlinedTextField(t, { t = it.filter(Char::isDigit).take(7); t.toIntOrNull()?.let { n -> set(k, n) } }, label = { Text(l) }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) }
+    // 비웠거나 범위를 벗어난 숫자는 조용히 다른 값이 되지 않게: 빨갛게 보이고 확인을 막는다
+    val wrong = remember { mutableStateMapOf<String, Boolean>() }
+    @Composable fun Num(k: String, l: String, def: Int, range: IntRange) { var t by remember { mutableStateOf(o.optInt(k, def).toString()) }
+        LaunchedEffect(Unit) { if (!o.has(k)) set(k, def) }
+        DisposableEffect(k) { onDispose { wrong.remove(k) } }
+        OutlinedTextField(t, { t = it.filter(Char::isDigit).take(7); val n = t.toIntOrNull(); wrong[k] = n == null || n !in range; if (n != null && n in range) set(k, n) }, isError = wrong[k] == true, label = { Text(l) }, singleLine = true,
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number), modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+        if (wrong[k] == true) androidx.compose.material3.Text("${range.first} – ${range.last}", color = Bad, fontSize = 12.sp) }
     val control = type in setOf("delay", "wait", "if", "repeat", "stop", "macro")
     AlertDialog(
         onDismissRequest = onDismiss,
-        confirmButton = { Button(onClick = {
+        confirmButton = { Button(enabled = wrong.none { it.value }, onClick = {
             if (control) {
                 val f = o.optJSONObject("from")
                 if ((type == "wait" || type == "if") && f?.optString("kind")?.startsWith("app_") == true && f.optString("app").isBlank()) err = "앱 이름을 적으세요 (예: spotify.exe)"
@@ -250,7 +256,7 @@ private fun StepDialog(s: JSONObject, onDismiss: () -> Unit, onSave: (JSONObject
         text = {
             Column(Modifier.widthIn(min = 480.dp).verticalScroll(rememberScrollState())) {
                 when (type) {
-                    "delay" -> Num("ms", "기다릴 시간 (ms, 1000 = 1초)", 500)
+                    "delay" -> Num("ms", "기다릴 시간 (ms, 1000 = 1초)", 500, 0..3_600_000)
                     "stop" -> OutlinedTextField(o.optString("text"), { set("text", it) }, label = { Text("보여 줄 말 (선택)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     "macro" -> Text("묶음 안의 단계는 목록에서 고칩니다.", color = TextSub)
                     "wait", "if", "repeat" -> {
@@ -261,9 +267,9 @@ private fun StepDialog(s: JSONObject, onDismiss: () -> Unit, onSave: (JSONObject
                             Text("이 상태일 때", color = TextSub, fontSize = 12.sp, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
                             Choice(StateWords, o.optString("is", "on")) { set("is", it) }
                         }
-                        if (type == "repeat") Num("times", if (cond) "많아도 이만큼 (1~1000)" else "횟수 (1~1000)", if (cond) 1000 else 3)
+                        if (type == "repeat") Num("times", if (cond) "많아도 이만큼 (1~1000)" else "횟수 (1~1000)", if (cond) 1000 else 3, 1..1000)
                         if (type == "wait") {
-                            Num("sec", "가장 오래 (초, 3600 까지)", 30)
+                            Num("sec", "가장 오래 (초, 3600 까지)", 30, 1..3600)
                             Text("그때까지 안 되면", color = TextSub, fontSize = 12.sp, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
                             Choice(linkedMapOf("stop" to "멈추고 알려 주기", "go" to "그냥 다음 단계로"), o.optString("fail", "stop")) { set("fail", it) }
                         }

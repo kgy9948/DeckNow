@@ -102,32 +102,45 @@ public sealed class HostConfig
 
     public static HostConfig Load()
     {
-        try
+        var (c0, from) = SafeFile.Read(FilePath, s => JsonSerializer.Deserialize<HostConfig>(s, Opt) is { } x ? x.Whole() : null);
+        if (c0 != null)
         {
-            if (File.Exists(FilePath))
-            {
-                var c0 = JsonSerializer.Deserialize<HostConfig>(File.ReadAllText(FilePath).TrimStart('﻿'), Opt) ?? new HostConfig();
-                c0.Theme = PcLink.UI.Theme.Canon(c0.Theme);   // 예전 이름 (모던 → 심플)
-                return c0;
-            }
+            c0.Theme = PcLink.UI.Theme.Canon(c0.Theme);   // 예전 이름 (모던 → 심플)
+            if (from == SafeFile.From.Ok) return c0;
+            Log.Write("설정 파일을 읽지 못해 남겨 둔 사본을 씀 (" + from + ")");
+            if (from == SafeFile.From.Backup) { Repaired = "설정 파일이 깨져 있어 따로 남겨 둔 설정을 썼습니다. 페어링한 기기는 그대로입니다."; c0.Save(); }
+            return c0;
         }
-        catch (Exception ex)
+        if (from != SafeFile.From.None)
         {
-            Log.Write("설정 읽기 실패: " + ex.Message);
-            try { File.Copy(FilePath, Path.Combine(Dir, "config.bad.json"), true); } catch { }
+            Log.Write("설정 읽기 실패 (" + from + ")");
+            Repaired = "설정 파일을 읽을 수 없어 처음 설정으로 시작합니다. 폰/태블릿을 다시 페어링해 주세요. 읽지 못한 파일은 설정 폴더에 남겨 두었습니다.";
         }
         var c = new HostConfig { SetupPending = true };
-        c.Save();
+        if (from != SafeFile.From.Locked) c.Save();   // 다른 프로그램이 쥐고 있을 뿐이면 덮어쓰지 않는다
         return c;
+    }
+
+    /// <summary>설정 · 덱 파일이 깨져 되돌렸으면 창이 켜진 뒤 한 번 알려 줄 말</summary>
+    public static string Repaired;
+
+    /// <summary>파일에 null 로 적힌 칸을 기본값으로 (손으로 고친 파일)</summary>
+    HostConfig Whole()
+    {
+        Devices ??= new(); Devices.RemoveAll(d => d?.TokenHash == null); Features ??= new(); NowAppPaths ??= new(); Labs ??= new(); Stream ??= new(); Resources ??= new(); SubMonitor ??= new(); Voice ??= new();
+        if (Port is < 1 or > 65535) Port = 48101;
+        if (DiscoveryPort is < 1 or > 65535) DiscoveryPort = 48100;
+        return this;
     }
 
     public void Save()
     {
         lock (_lock)
         {
-            var tmp = FilePath + ".tmp";
-            File.WriteAllText(tmp, JsonSerializer.Serialize(this, Opt));
-            File.Move(tmp, FilePath, true);
+            string s = null;
+            // 다른 스레드가 목록을 고치는 중이면 다시 (기기 · 기능 · 앱 위치)
+            for (int i = 0; s == null; i++) try { lock (Devices) s = JsonSerializer.Serialize(this, Opt); } catch (InvalidOperationException) when (i < 20) { Thread.Sleep(5); }
+            SafeFile.Write(FilePath, s);
         }
     }
 }
@@ -139,8 +152,9 @@ public sealed class Auth
     public string Pin { get; private set; } = "";
     public DateTime PinExpires { get; private set; }
     public event Action Changed;
-    int _failures;
-    DateTime _lockedUntil;
+    int _failures, _locks;
+    DateTime _lockedUntil, _lastFail, _seenSaved = DateTime.Now;
+    readonly object _pinLock = new();
 
     public Auth(HostConfig cfg) { _cfg = cfg; NewPin(); }
 
@@ -155,20 +169,34 @@ public sealed class Auth
 
     static string Hash(string token) => Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(token)));
 
-    /// <summary>PIN 확인 후 새 토큰 발급. 실패가 반복되면 잠시 잠근다 (무차별 대입 방지)</summary>
+    /// <summary>PC 앞의 사람이 '새 PIN' 을 누름: 잠긴 것도 푼다</summary>
+    public void NewPinByUser() { lock (_pinLock) { _failures = _locks = 0; _lockedUntil = default; NewPin(); } }
+
+    /// <summary>
+    /// PIN 확인 후 새 토큰 발급. 다섯 번 틀리면 잠그고 PIN 을 바꾼다. 잠그는 시간은 1 · 2 · 4 … 30분으로 늘고, 하루 동안 틀린 적이 없거나 PC 에서 '새 PIN' 을 누르면 처음부터.
+    /// 한꺼번에 보내도 하나씩 확인한다
+    /// </summary>
     public (bool ok, string token, string error) Pair(string pin, string deviceName)
     {
-        if (DateTime.Now < _lockedUntil) return (false, null, "잠시 후 다시 시도하세요");
-        if (DateTime.Now > PinExpires) { NewPin(); return (false, null, "PIN이 만료되었습니다. PC 화면의 새 PIN을 입력하세요"); }
+        lock (_pinLock) return PairOne(pin, deviceName);
+    }
+
+    (bool ok, string token, string error) PairOne(string pin, string deviceName)
+    {
+        var now = DateTime.Now;
+        if (now < _lockedUntil) return (false, null, $"PIN 이 여러 번 틀려 잠시 막았습니다. {Math.Max(1, (int)Math.Ceiling((_lockedUntil - now).TotalMinutes))}분 뒤에 하거나 PC 의 TapDeck 창에서 '새 PIN' 을 누르세요");
+        if (now > PinExpires) { NewPin(); return (false, null, "PIN이 만료되었습니다. PC 화면의 새 PIN을 입력하세요"); }
         if (!CryptographicOperations.FixedTimeEquals(System.Text.Encoding.UTF8.GetBytes(pin ?? ""), System.Text.Encoding.UTF8.GetBytes(Pin)))
         {
-            if (++_failures >= 5) { _failures = 0; _lockedUntil = DateTime.Now.AddMinutes(1); NewPin(); }
+            if (now - _lastFail > TimeSpan.FromDays(1)) _failures = _locks = 0;
+            _lastFail = now;
+            if (++_failures >= 5) { _failures = 0; _lockedUntil = now.AddMinutes(Math.Min(30, 1 << Math.Min(_locks++, 5))); NewPin(); Log.Write("PIN 이 다섯 번 틀려 페어링을 잠시 막음"); }
             ConnectAlerts.PinWrong(deviceName);
             return (false, null, "PIN이 맞지 않습니다");
         }
-        _failures = 0;
+        _failures = _locks = 0;
         var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).TrimEnd('=').Replace('+', '-').Replace('/', '_');
-        var dev = new PairedDevice { Id = Guid.NewGuid().ToString("N")[..10], Name = string.IsNullOrWhiteSpace(deviceName) ? "기기" : deviceName.Trim(), TokenHash = Hash(token), Paired = DateTime.Now, LastSeen = DateTime.Now };
+        var dev = new PairedDevice { Id = Guid.NewGuid().ToString("N")[..10], Name = ConnectAlerts.Clean(deviceName), TokenHash = Hash(token), Paired = DateTime.Now, LastSeen = DateTime.Now };
         lock (_cfg.Devices) _cfg.Devices.Add(dev);
         _cfg.Save();
         NewPin();   // PIN 은 한 번만 사용
@@ -188,6 +216,8 @@ public sealed class Auth
             {
                 if (DateTime.Now - d.LastSeen > ConnectAlerts.ReconnectGap) ConnectAlerts.Reconnected(d.Name);
                 d.LastSeen = DateTime.Now;
+                // '마지막 연결' 이 다시 켠 뒤에도 맞게 가끔 저장
+                if (DateTime.Now - _seenSaved > TimeSpan.FromMinutes(30)) { _seenSaved = DateTime.Now; Task.Run(() => { try { _cfg.Save(); } catch { } }); }
             }
             return d;
         }
@@ -197,6 +227,7 @@ public sealed class Auth
     {
         lock (_cfg.Devices) _cfg.Devices.RemoveAll(d => d.Id == id);
         _cfg.Save();
+        LiveCalls.Drop(id);   // 지금 붙어 있는 리모컨 · 화면 · 소리도 바로 끊는다
         Changed?.Invoke();
     }
 }
@@ -302,7 +333,7 @@ public static class ConnectAlerts
     static DateTime _lastIntent = DateTime.MinValue, _lastWrong = DateTime.MinValue;
     static string _lastName = "";
 
-    static string Clean(string name)
+    internal static string Clean(string name)
     {
         name = (name ?? "").Trim();
         if (name.Length == 0) return "기기";

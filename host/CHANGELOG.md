@@ -1,5 +1,33 @@
 # TapDeck 변경 내역
 
+## 1.9.2 (2026-12-25) — 잃어버리지 않게 · Nothing gets lost
+- **16 MB 보다 큰 파일도 PC 로 보내집니다** (폰 › 파일). 지금까지는 실패하고 반쪽 파일이 남았습니다.
+- **PC 와 폰에서 덱을 함께 고쳐도 둘 다 남습니다.** 나중에 저장한 쪽이 다른 쪽을 지우던 것을 고쳤습니다. 같은 버튼을 둘 다 고쳤으면 나중에 저장한 것이 남습니다. (PC 와 폰 모두 1.9.2 일 때)
+- **폰에서 고친 덱을 잃지 않습니다.** 고치는 동안 PC 연결이 끊기면 폰이 지켜 두었다가 이어질 때 저장합니다. 버튼 편집을 뒤로 가기로 닫으면 저장할지 묻습니다.
+- 폰에서 덱을 고치다 '페이지 추가' 를 누르면 앱이 꺼지던 것을 고쳤습니다.
+- **PC 의 덱 편집**: 저장하지 않고 TapDeck 을 끄거나 업데이트하면 먼저 묻고, Windows 를 끌 때는 저장하고, 강제로 꺼졌으면 다음에 이어서 고칩니다. 버튼이 많은 덱을 굴려서 볼 수 있고, 배율 150 % 에서 글자가 잘리지 않습니다.
+- **설정 · 덱 파일이 깨져도** 따로 둔 사본으로 켜집니다. 페어링과 덱이 처음 상태로 돌아가던 것을 고쳤습니다.
+- **키가 눌린 채 남지 않습니다**: 리모컨이나 모니터 화면을 쓰다 연결이 끊기면 PC 가 누르고 있던 키와 마우스 단추를 뗍니다. 중간에 실패한 매크로도 같습니다.
+- **버튼이 적힌 대로 동작합니다**: 모르는 키가 든 단축키는 일부만 누르지 않고 알려 줍니다. 숫자판 키(num0~num9)를 쓸 수 있습니다. 매크로의 10초 넘는 기다리기가 그대로 지켜지고, 2초 넘게 기다리는 매크로는 다시 누르면 멈춥니다. 답이 늦은 버튼을 두 번 누르던 것, 음소거 '끄기/켜기' 를 폰에서 고치면 '전환' 으로 바뀌던 것을 고쳤습니다.
+- **프로그램 실행**: 따옴표가 붙은 경로를 그대로 붙여 넣어도 되고, 그 프로그램의 폴더에서 켭니다. 따옴표로 시작하고 끝나는 명령도 실행됩니다. 주소는 https:// 없이 적어도 됩니다.
+- PC 소리를 듣는 중에 출력 장치를 바꿔도 소리가 이어집니다.
+- **보안**: 연결 해제한 기기는 쓰는 중이어도 바로 끊깁니다. PIN 을 여러 번 틀리면 막는 시간이 점점 길어집니다. PC 에서 연 웹 페이지는 TapDeck 에 말을 걸 수 없습니다. 잠금 화면에서 쓰기를 켜면 로그인 전에는 키 · 소리 · 전원 버튼만 됩니다. 매크로 녹화는 PC 에도 알리고 5분 뒤 스스로 멈춥니다. SQLite 를 새 버전으로 바꿨습니다.
+- 프로그램 실행 화면처럼 영어로 바뀌지 않던 글 약 100곳을 옮겼습니다.
+
+---
+- **Files over 16 MB now reach the PC** (phone › Files). They used to fail and leave half a file behind.
+- **Editing the deck on the PC and the phone at the same time keeps both.** The side that saved last used to erase the other. If both change the same button, the later save stays. (Needs 1.9.2 on both.)
+- **Deck changes on the phone are not lost.** If the PC goes away while you edit, the phone keeps them and saves when it is back. Leaving the button editor with Back asks whether to save.
+- Fixed: pressing 'Add page' while editing the deck on the phone closed the app.
+- **Deck editor on the PC**: closing or updating TapDeck with unsaved changes asks first, shutting down Windows saves them, and after a forced close you can continue. Decks with many buttons can be scrolled, and texts are no longer cut at 150 % scaling.
+- **A damaged settings or deck file** no longer resets your pairing and deck: a spare copy is used.
+- **No keys stay pressed**: if the connection breaks while you use Remote or Monitor, the PC lets go of held keys and mouse buttons. The same goes for macros that fail halfway.
+- **Buttons do what they say**: a shortcut with an unknown key tells you instead of pressing only part of it, and number pad keys (num0 to num9) work. Waits over 10 seconds in macros are kept, and a macro that waits more than 2 seconds stops when pressed again. Fixed: a button with a late answer was pressed twice, and editing 'mute' or 'unmute' on the phone turned it into 'toggle'.
+- **Starting programs**: paths pasted with quotes work, and programs start in their own folder. Commands that begin and end with quotes run. Addresses work without https://.
+- PC sound on the phone goes on when you switch the output device.
+- **Security**: a disconnected device is cut off at once, even in use. Wrong PINs block pairing for longer each time. Web pages opened on the PC cannot talk to TapDeck. With lock-screen control on, only key, sound and power buttons work before you sign in. Macro recording is shown on the PC and stops by itself after 5 minutes. SQLite was updated.
+- About 100 texts that stayed Korean in English, such as the program picker, are translated.
+
 ## 1.9.1 (2026-12-25) — 업데이트 고침 · Update fix
 - 앱 안에서 업데이트하면 지금 쓰는 TapDeck 이 그 자리에서 바뀝니다. 모든 사용자용으로 폴더를 직접 골라 설치했을 때 사용자 폴더에 하나 더 깔리고 쓰던 것은 옛 버전으로 남던 문제를 고쳤습니다 (PC).
 

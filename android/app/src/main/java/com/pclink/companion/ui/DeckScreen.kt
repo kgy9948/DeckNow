@@ -80,7 +80,6 @@ fun DeckScreen() {
     var showDeckSettings by remember { mutableStateOf(false) }
     var showPageSettings by remember { mutableStateOf(false) }
     var running by remember { mutableStateOf<String?>(null) }
-    var knownRev by remember { mutableIntStateOf(-1) }
     var hit by remember { mutableStateOf<DeckRules.Hit?>(null) }   // 지금 맞는 상황 규칙
     var pinned by remember { mutableStateOf(false) }
     var showHistory by remember { mutableStateOf(false) }
@@ -93,15 +92,15 @@ fun DeckScreen() {
     suspend fun load() {
         try {
             deck = DeckSource.load()
-            knownRev = DeckSource.rev()
             version++
+            if (DeckSource.fellBack) { DeckSource.fellBack = false; toast.show("고른 프리셋이 PC 에서 지워져 PC 공용 덱을 씁니다", true) }
         } catch (e: Exception) { toast.show("덱을 불러오지 못했습니다: ${e.message}", true) }
     }
-    fun save() = scope.launch {
-        val d = deck ?: return@launch
-        try { DeckSource.saveDeck(d); knownRev = DeckSource.rev() }
-        catch (e: Exception) { toast.show("저장 실패: ${e.message}", true) }
-    }
+    fun save() { deck?.let { DeckSource.queue(it) } }
+    // 다른 곳에서 고친 것과 합쳐졌으면 합친 덱을 다시 읽음 · PC 가 받지 않았으면 까닭을 보임
+    val merged0 = remember { DeckSaver.merged }
+    LaunchedEffect(DeckSaver.merged) { if (DeckSaver.merged > merged0) { load(); toast.show("PC 나 다른 기기에서 고친 것과 합쳤습니다") } }
+    LaunchedEffect(DeckSaver.refused) { DeckSaver.refused?.let { DeckSaver.refused = null; toast.show("저장 실패: $it", true) } }
     fun changed() { version++; save() }
 
     // 프리셋(PC 공용 · 기기 전용 · 고른 프리셋 · 이 태블릿)을 바꾸면 다시 읽기
@@ -115,8 +114,8 @@ fun DeckScreen() {
     LaunchedEffect(Unit) {
         while (true) {
             delay(ResLimit.poll(3000))
-            if (editMode || editing != null || showDeckSettings || showPageSettings || showHistory || showRules || DeckSource.isLocal) continue
-            try { if (DeckSource.rev() != knownRev) load() } catch (_: Exception) {}
+            if (editMode || editing != null || showDeckSettings || showPageSettings || showHistory || showRules || DeckSource.isLocal || DeckSaver.busy) continue
+            try { val r = DeckSource.rev(); if (r != DeckSource.known && !DeckSaver.busy && !editMode && editing == null) load() } catch (_: Exception) {}
         }
     }
 
@@ -175,7 +174,7 @@ fun DeckScreen() {
                     b.put("state", r.optBoolean("state")); version++
                     if (DeckSource.isLocal) save()
                     // 내 토글 때문에 오른 rev면 다시 읽지 않음 (다시 읽으면 누르던 제스처가 끊김)
-                    if (r.optInt("revFrom", -1) == knownRev) knownRev = r.optInt("rev", knownRev)
+                    if (r.optInt("revFrom", -1) == DeckSource.known) DeckSource.known = r.optInt("rev", DeckSource.known)
                 }
                 if (!quiet) { toast.show(r.optString("message", "실행")); LabSpeech.say(ctx, r.optString("message")) }
             } catch (e: Exception) { toast.show(e.message ?: "실패", true) }
@@ -203,6 +202,7 @@ fun DeckScreen() {
     }
     fun undo(redo: Boolean) = scope.launch {
         try {
+            if (DeckSaver.busy) { toast.show("아직 PC 에 저장하는 중입니다. 잠시 뒤 다시 누르세요", true); return@launch }
             val t = DeckSource.undo(redo)
             if (t == null) toast.show(if (redo) "다시 할 것이 없습니다" else "되돌릴 것이 없습니다")
             else { load(); toast.show(tr(if (redo) "다시 함" else "되돌림") + if (t.isNotEmpty()) ": " + tr(t) else "") }
@@ -242,7 +242,7 @@ fun DeckScreen() {
         }
     }
     @Composable fun EditToggle() =
-        Button(onClick = { if (editMode) save(); editMode = !editMode }) {
+        Button(onClick = { editMode = !editMode }) {   // 고칠 때마다 이미 저장했다
             Icon(if (editMode) Icons.Filled.Check else Icons.Filled.Edit, null); Spacer(Modifier.width(6.dp)); Text(if (editMode) "완료" else "편집")
         }
     val below = editMode && androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 1100
@@ -277,6 +277,10 @@ fun DeckScreen() {
             }
             if (!doneFirst) EditToggle()
         }
+        if (DeckSaver.waiting) Row(Modifier.padding(bottom = 10.dp).background(Warn.copy(alpha = 0.18f), RoundedCornerShape(10.dp)).padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.CloudOff, null, tint = Warn, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
+            Text("고친 덱을 아직 PC 에 저장하지 못했습니다. 연결되면 저장합니다", fontSize = 13.sp, color = TextMain)
+        }
         if (d == null || cur == null) { Text("불러오는 중…", color = TextSub); return@Column }
 
         // 페이지 탭 (숨김 페이지에서는 '뒤로')
@@ -292,7 +296,9 @@ fun DeckScreen() {
         } else if (!big) {
             val tabs = if (editMode) pages else pages.filter { !it.optBoolean("hidden") }
             val sel = tabs.indexOfFirst { it === cur }.coerceAtLeast(0)
-            ScrollableTabRow(selectedTabIndex = sel, containerColor = Color.Transparent, edgePadding = 0.dp, modifier = Modifier.padding(bottom = 12.dp)) {
+            ScrollableTabRow(selectedTabIndex = sel, containerColor = Color.Transparent, edgePadding = 0.dp, modifier = Modifier.padding(bottom = 12.dp),
+                // 페이지를 넣은 바로 그 순간에는 새 탭의 자리가 아직 없다 (기본 밑줄은 여기서 앱을 튕기게 함)
+                indicator = { at -> at.getOrNull(sel)?.let { with(TabRowDefaults) { TabRowDefaults.SecondaryIndicator(Modifier.tabIndicatorOffset(it)) } } }) {
                 tabs.forEach { p ->
                     Tab(selected = p === cur, onClick = { pageId = p.optString("id"); backStack.clear() }, text = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -383,15 +389,17 @@ fun DeckScreen() {
 
     editing?.let { (idx, b) ->
         val bs = cur?.optJSONArray("buttons") ?: JSONArray()
+        // 편집하는 사이 덱을 다시 읽었어도(다른 곳에서 고침) 자리 번호가 아니라 id 로 그 버튼을 찾는다
+        fun at(): Int = bs.objects().indexOfFirst { it.optString("id") == b.optString("id") }.let { if (idx < 0) -1 else if (it >= 0) it else -2 }
         ButtonEditor(
             pages = pages, currentPageId = cur?.optString("id") ?: "", b0 = b, isNew = idx < 0,
             onDismiss = { editing = null },
-            onDelete = { val list = bs.objects().toMutableList(); if (idx in list.indices) list.removeAt(idx); cur?.put("buttons", JSONArray(list)); editing = null; changed() },
+            onDelete = { val list = bs.objects().toMutableList(); val i = at(); if (i in list.indices) list.removeAt(i); cur?.put("buttons", JSONArray(list)); editing = null; changed() },
             onDuplicate = { nb ->
                 val list = bs.objects().toMutableList(); val c = JSONObject(nb.toString()).put("id", newId()); c.remove("state")
-                list.add(if (idx < 0) list.size else idx + 1, c); cur?.put("buttons", JSONArray(list)); editing = null; changed()
+                val i = at(); list.add(if (i < 0) list.size else i + 1, c); cur?.put("buttons", JSONArray(list)); editing = null; changed()
             },
-            onSave = { nb -> if (idx < 0) bs.put(nb) else bs.put(idx, nb); if (cur?.has("buttons") != true) cur?.put("buttons", bs); editing = null; changed() },
+            onSave = { nb -> val i = at(); if (i < 0) bs.put(nb) else bs.put(i, nb); if (cur?.has("buttons") != true) cur?.put("buttons", bs); editing = null; changed() },
             onCreatePage = { name ->
                 val np = JSONObject().put("id", newId("p")).put("name", name).put("hidden", true)
                     .put("buttons", JSONArray().put(JSONObject().put("id", newId()).put("label", "뒤로").put("icon", "back").put("color", "#5B5B66").put("action", JSONObject().put("type", "page"))))
@@ -406,7 +414,7 @@ fun DeckScreen() {
     if (showRules && d != null) DeckRulesDialog(d) { showRules = false; changed() }
     if (showPresets) DeckPresetDialog(deck, onDismiss = { showPresets = false })
     if (showDeckSettings && d != null) DeckSettingsDialog(d, onDismiss = { showDeckSettings = false }, onChange = { version++ }, onSave = { showDeckSettings = false; changed() },
-        onExport = { exportLauncher.launch("decknow-deck.json") }, onImport = { showDeckSettings = false; importLauncher.launch(arrayOf("application/json", "text/*", "*/*")) })
+        onExport = { exportLauncher.launch("TapDeck-deck.json") }, onImport = { showDeckSettings = false; importLauncher.launch(arrayOf("application/json", "text/*", "*/*")) })
     if (showPageSettings && cur != null && d != null) PageSettingsDialog(d, cur,
         onDismiss = { showPageSettings = false; changed() },
         onDelete = {
@@ -650,7 +658,7 @@ fun DeckTile(b: JSONObject, deckLabelSize: Int, radius: Dp, running: Boolean, ed
     val img = DeckImages.get(b.str("image"))
     val iconKey = (if (on) b.str("onIcon") else null) ?: b.str("icon") ?: "bolt"
     val label = (if (on) b.str("onLabel") else null) ?: b.optString("label")
-    val textColor = parseColor(b.str("textColor"), Color.White)
+    val textColor = parseColor(b.str("textColor"), if (b.str(if (on) "onColor" else "color") == null && b.str("color") == null) TextMain else Color.White)
     val ls = b.optInt("labelSize", 0).takeIf { it > 0 } ?: deckLabelSize
     val hideLabel = b.optBoolean("hideLabel") || label.isEmpty()
     Box(

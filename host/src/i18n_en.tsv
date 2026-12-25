@@ -2156,7 +2156,7 @@ ts — 변환 없이 즉시 저장	ts — saves instantly without conversion
 지금 소리를 내는 앱이 없습니다.	No apps are playing sound right now.
 지금 쓰는 인코더: {0}	Current encoder: {0}
 지금 쓰는 인코더: {0} · 보고 있던 화면은 곧 다시 연결됩니다	Current encoder: {0} · the screen you were viewing reconnects shortly
-지금 앞 창 넣기 (3초 뒤)	Add the window in front now (in 3 s)
+지금 앞 창 넣기 (3초 뒤)	Add window in front (3 s)
 지금: {0} · 화면 최대 {1} / {2}fps / {3}Mbps · 확인 간격 ×{4}{5}	Now: {0} · screen max {1} / {2}fps / {3}Mbps · check interval ×{4}{5}
 지금: {0}{1}	Now: {0}{1}
 지금: {0}{1} · 상한 {2}px / {3}fps / {4}Mbps · 화면 {5}개 · 우선순위 {6}{7}	Now: {0}{1} · limit {2}px / {3}fps / {4}Mbps · {5} screens · priority {6}{7}
@@ -3728,3 +3728,117 @@ PC 의 앞 창, 시간, 기기에 맞는 페이지로 바뀌고, 왜 바뀌었�
 이 기기에는 기울기 센서가 없어 동작하지 않습니다.	This device has no tilt sensor, so it does not work.
 누르는 세기 · 길이로 나누기	Split by press time or pressure
 버튼 하나를 짧게 · 길게 · 더 길게 세 가지로 씁니다. 손을 뗄 때 정해지고, 밀어내면 취소됩니다. 세기를 알려 주는 화면이면 세기로도 나눌 수 있습니다.	Uses one button for a short, long and longer press. It is decided when you let go; slide away to cancel. Screens that report pressure can use that instead.
+실행할 프로그램이 없습니다	No program to start
+{0}개 실행: {1}	Started {0}: {1}
+{0}개 실행: 	Start {0}: 
+알 수 없는 리플레이 동작: {0}	Unknown replay action: {0}
+Rewynd 를 1.1.8 이상으로 업데이트하면 녹화를 쓸 수 있습니다	Update Rewynd to 1.1.8 or later to record
+실행할 프로그램 경로가 비어 있습니다. 편집에서 적어 주세요	The program path is empty. Enter it in the editor
+작업 폴더가 없습니다: {0}	The start-in folder does not exist: {0}
+로그인하기 전에는 프로그램을 켜거나 명령을 실행할 수 없습니다. 로그인한 뒤 다시 누르세요	Programs and commands cannot run before you sign in. Sign in and press again
+로그인하기 전에는 쓸 수 없는 기능입니다	Not available before you sign in
+덱 파일이 아닙니다 (pages 가 없음)	Not a deck file (no pages)
+PIN 이 여러 번 틀려 잠시 막았습니다. {0}분 뒤에 하거나 PC 의 TapDeck 창에서 '새 PIN' 을 누르세요	Too many wrong PINs, so pairing is blocked for now. Try again in {0} min or press [New PIN] in the TapDeck window on the PC
+알 수 없는 키: {0}	Unknown key: {0}
+소리 끄기	Mute
+소리 켜기	Unmute
+창 {0}	Window {0}
+여러 프로그램 한꺼번에 실행	Start several programs at once
+예: notepad.exe · C:\\Program Files\\OBS\\obs64.exe · discord:	e.g. notepad.exe · C:\\Program Files\\OBS\\obs64.exe · discord:
+예: --profile "Game 1"	e.g. --profile "Game 1"
+예: C:\\Games	e.g. C:\\Games
+예: C:\\Program Files\\obs-studio\\bin\\64bit\\obs64.exe	e.g. C:\\Program Files\\obs-studio\\bin\\64bit\\obs64.exe
+한 줄에 프로그램 하나. 버튼을 누르면 모두 한꺼번에 실행됩니다.	One program per line. Pressing the button starts them all at once.
+위 목록에서 고르거나, 한 줄에 하나씩 경로를 적으세요	Pick from the list above, or enter one path per line
+위 목록에서 고르거나 한 줄에 하나씩 경로	Pick from the list above, or one path per line
+프로그램 목록 (한 줄에 하나)	Programs (one per line)
+버튼을 누르면 모두 한꺼번에 실행됩니다. 인수는 '경로 | 인수' 처럼 | 뒤에 적으세요.	Pressing the button starts them all at once. Put arguments after a bar: 'path | arguments'.
+설치된 프로그램에서 고르기	Pick an installed program
+직접 경로 입력	Enter a path
+설치된 프로그램을 불러오는 중…	Loading installed programs…
+검색 (예: obs, 디스코드, 계산기)	Search (e.g. obs, discord, calculator)
+예: obs, 디스코드, 계산기	e.g. obs, discord, calculator
+선택한 프로그램 넣기 ↓	Add selected programs ↓
+Ctrl · Shift 로 여러 개를 고른 뒤 '넣기' (두 번 눌러도 들어갑니다). 경로 뒤에 | 를 붙여 인수를 줄 수 있습니다.	Select several with Ctrl or Shift, then add them (double-click works too). Put arguments after a bar | behind the path.
+고르면 아래 '프로그램 경로'에 들어갑니다. 스토어 앱은 인수를 받지 않습니다.	Your pick goes into 'Program path' below. Store apps take no arguments.
+누를 때마다 목록에 넣고 빼집니다. 인수는 아래 목록에서 '경로 | 인수' 로.	Tap to add or remove. For arguments use 'path | arguments' in the list below.
+목록을 불러오지 못했습니다. '직접 경로 입력'을 쓰세요.	Could not load the list. Use 'Enter a path'.
+PC 의 프로그램 목록을 못 불러왔습니다 (TapDeck PC 1.0.10 이상 필요). '직접 경로 입력'을 쓰세요.	Could not load the PC's programs (needs TapDeck for PC 1.0.10 or later). Use 'Enter a path'.
+{0}개 · {1}	{0} · {1}
+프로그램 찾아 추가…	Browse and add…
+추가할 프로그램	Programs to add
+실행할 프로그램	Program to start
+프로그램 (*.exe;*.lnk;*.bat;*.cmd)|*.exe;*.lnk;*.bat;*.cmd|모든 파일 (*.*)|*.*	Programs (*.exe;*.lnk;*.bat;*.cmd)|*.exe;*.lnk;*.bat;*.cmd|All files (*.*)|*.*
+문법 예시	Examples
+# 으로 시작하는 줄은 메모 (실행하지 않음)	Lines starting with # are notes (not started)
+Windows 에 있는 프로그램 이름	Name of a program in Windows
+전체 경로 (따옴표 없이)	Full path (without quotes)
+환경 변수	Environment variable
+배치 파일 / 바로 가기	Batch file / shortcut
+배치 파일 · 바로 가기	Batch file · shortcut
+앱 주소	App address
+스토어 앱 (목록에서 고르면 자동)	Store app (filled in when you pick it from the list)
+인수 칸 예시	Example for the arguments box
+작업 폴더 칸 예시	Example for the start-in folder box
+인수는 '경로 | 인수' 처럼 | 뒤에. 경로에 띄어쓰기가 있어도 따옴표는 필요 없습니다.	Arguments go after a bar: 'path | arguments'. Paths with spaces need no quotes.
+실행할 프로그램을 한 줄에 하나씩 적으세요	Enter the programs to start, one per line
+  (스토어 앱)	  (Store app)
+기다릴 시간 (ms, 1000 = 1초)	Time to wait (ms, 1000 = 1 second)
+고친 것을 저장할까요?	Save your changes?
+클립보드를 다른 프로그램이 쓰고 있어 기다리다 그만두었습니다. 다시 해 보세요	Another program is holding the clipboard, so waiting was given up. Please try again
+PC 의 저장 공간이 모자랍니다	The PC is out of storage space
+작업이 없습니다	No such task
+{0} 가 없습니다. {1} 앱을 새 버전으로 다시 설치하세요	{0} is missing. Install the {1} app again in its newest version
+설정 파일이 깨져 있어 따로 남겨 둔 설정을 썼습니다. 페어링한 기기는 그대로입니다.	The settings file was damaged, so the spare copy was used. Your paired devices are still there.
+설정 파일을 읽을 수 없어 처음 설정으로 시작합니다. 폰/태블릿을 다시 페어링해 주세요. 읽지 못한 파일은 설정 폴더에 남겨 두었습니다.	The settings file could not be read, so TapDeck starts with default settings. Please pair your phone or tablet again. The unreadable file was kept in the settings folder.
+덱 파일이 깨져 있어 따로 남겨 둔 덱을 썼습니다. 마지막에 고친 것이 빠졌는지 확인해 주세요.	The deck file was damaged, so the spare copy was used. Please check whether your last change is missing.
+덱 파일을 읽을 수 없어 기본 덱으로 시작합니다. 읽지 못한 파일은 설정 폴더에 남겨 두었습니다.	The deck file could not be read, so TapDeck starts with the default deck. The unreadable file was kept in the settings folder.
+지우지 못했습니다: {0}	Could not delete: {0}
+내보내지 못함	Not exported
+덱 파일이 아니거나 깨져 있습니다	Not a deck file, or it is damaged
+저장됨	Saved
+그 사이 폰/태블릿에서 고친 것 {0}개도 합침	also merged {0} changes made on the phone or tablet
+폰/태블릿에서도 덱을 고쳤습니다. 저장하면 합칩니다	The deck was also edited on a phone or tablet. Saving merges both
+폰/태블릿에서 고친 덱을 다시 읽었습니다	Reloaded the deck edited on the phone or tablet
+지난번에 저장하지 못하고 꺼진 덱 편집이 있습니다. 이어서 고칠까요?\n\n아니요를 누르면 버립니다.	Last time TapDeck closed before your deck changes were saved. Continue with them?\n\nNo discards them.
+이어서 고치는 중 (저장을 눌러야 적용)	Continuing your edit (press Save to apply)
+이어서 열지 못했습니다: {0}	Could not continue: {0}
+숫자로 적으세요	enter a number
+칸을 채우세요: 	Please fill in: 
+변화량, 값, 음소거 가운데 하나를 적으세요	Enter a change, a value or mute
+매크로 녹화 중	Recording a macro
+PC 에서 누르는 키를 모두 기록합니다. 비밀번호는 치지 마세요 · 이 알림을 누르면 멈추고 지웁니다	Every key you press on the PC is recorded. Do not type passwords · click here to stop and discard
+기기를 고르고 오른쪽 클릭이나 Delete → 연결 해제	Select a device, then right-click or press Delete to disconnect it
+{0} 의 연결을 해제할까요? 지금 쓰고 있으면 바로 끊기고, 다시 쓰려면 PIN 을 입력해야 합니다.	Disconnect {0}? It is cut off at once if in use, and needs the PIN to connect again.
+폰/태블릿의 {0} 앱에서 이 PC 를 고르고 아래 PIN 을 입력하세요	Choose this PC in the {0} app on your phone or tablet and enter the PIN below
+이 CPU 는 코어 종류가 하나라 바뀌지 않습니다 ({0})	This CPU has one kind of core, so this changes nothing ({0})
+모든 코어가 같은 종류 ({0}개)	All cores are the same kind ({0})
+Windows 가 켜지면 로그인 전 잠금 화면부터 폰/태블릿으로 조작 (작업 스케줄러 · SYSTEM)	Control the PC from the lock screen, before signing in (Task Scheduler · SYSTEM)
+부팅 직후 잠금 화면에서도 덱 · 키 입력이 되도록 TapDeck 을 로그인 전에 실행합니다. 로그인하면 내 TapDeck 이 이어받습니다. 등록 · 해제할 때 관리자 확인(UAC)이 한 번 뜹니다. 페어링한 기기는 로그인 전 화면도 조작할 수 있으니 믿는 기기만 페어링하세요. 로그인하기 전에는 키 · 소리 · 전원 버튼만 되고 프로그램은 켜지 않습니다.	Runs TapDeck before you sign in, so keys from the deck work on the lock screen right after start-up. Your own TapDeck takes over when you sign in. Turning this on or off asks for administrator permission once. Paired devices can control the lock screen, so pair only devices you trust. Before you sign in only key, sound and power buttons work; programs are not started.
+등록됨: 다음 부팅부터 잠금 화면에서도 조작됩니다.	On: works on the lock screen from the next start.
+해제됨	Off
+잠금 화면 (부팅 직후)	Lock screen (after start-up)
+작업을 등록하지 못했습니다 (host.log 확인)	Could not register the task (see host.log)
+작업을 등록하지 못했습니다	Could not register the task
+관리자 권한 확인(UAC)을 취소했습니다	Administrator permission was cancelled
+포트 {0} 를 다른 프로그램({1}, PID {2})이 쓰고 있습니다.\n그 프로그램을 끄고 TapDeck 을 시작할까요?	Port {0} is used by another program ({1}, PID {2}).\nClose it and start TapDeck?
+포트 {0} 를 쓰는 {1} (PID {2}) 를 끄지 못했습니다.\n관리자 권한으로 실행 중일 수 있습니다. 트레이 아이콘에서 직접 끈 뒤 다시 실행하세요.	Could not close {1} (PID {2}), which uses port {0}.\nIt may run as administrator. Close it from its tray icon and start TapDeck again.
+폴더는 보낼 수 없습니다. 압축한 뒤 보내세요.	Folders cannot be sent. Zip them first.
+{0}개는 복사하지 못했습니다 (다른 프로그램이 쓰는 중이거나 저장 공간이 모자람).	{0} could not be copied (in use by another program, or not enough space).
+보낸 파일이 없습니다.	No files were sent.
+폰/태블릿이 {0}분 동안 쓰지 않아 가상 모니터 {1}개를 껐습니다.	Turned off {1} virtual monitors because no phone or tablet used them for {0} min.
+열린 포트: {0}	Open port: {0}
+내 목소리는 위에서 고른 장치로만 들립니다. Windows 기본 재생 장치로는 보내지 않습니다 — OBS 데스크톱 오디오 · Discord 화면 공유가 그 소리를 다시 잡아 목소리가 두 번(울려) 들리기 때문입니다.	You hear yourself only on the device chosen above, not on the Windows default device: OBS desktop audio and Discord screen share would pick it up again and your voice would echo.
+⚠ 목소리 울림 원인 발견	⚠ Found what makes your voice echo
+Windows 소리 설정에서 '이 장치로 듣기'가 켜진 마이크가 있습니다. 목소리가 스피커로도 나가서 OBS 데스크톱 오디오 · Discord 화면 공유에 한 번 더 들어갑니다.	A microphone has 'Listen to this device' turned on in Windows sound settings. Your voice also plays on the speakers and gets into OBS desktop audio and Discord screen share again.
+마이크 › 속성 › 듣기 › '이 장치로 듣기' 끄기	Microphone › Properties › Listen › turn off 'Listen to this device'
+앞 창	the window in front
+버그 리포트	Bug report
+이메일	Email
+후원	Support us
+ 바꾸기 전 설정 백업: {0}	 Backup of the settings before the change: {0}
+\# 으로 시작하는 줄은 메모 (실행하지 않음)	Lines starting with # are notes (not started)
+가상 모니터 드라이버: {0}	Virtual monitor driver: {0}
+설정 실패 (코드 {0})	Setting it up failed (code {0})
+{0} · 사용량 포함	{0} · with usage
+'{0}' 을(를) 켜지 못했습니다: {1}	Could not start '{0}': {1}

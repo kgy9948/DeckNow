@@ -40,7 +40,7 @@ object WatchRelay {
     /** 시계가 쓰는 API 만 대신 보낸다 (파일 · 화면 · 입력 · 설정 변경 등은 안 됨) */
     fun allowed(method: String, path: String, body: String?): Boolean {
         val p = path.substringBefore('?')
-        if (p.contains("..")) return false
+        if (p.contains("..") || p.contains("%2e", true)) return false   // 주소를 거슬러 올라가 다른 기능을 부르지 못하게
         return when (method) {
             "GET" -> p in getOk
             "POST" -> p in postOk || p.startsWith("/api/deck/run/") || p.startsWith("/api/media/") && p.count { it == '/' } == 3 ||

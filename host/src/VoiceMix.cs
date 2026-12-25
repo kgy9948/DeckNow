@@ -67,7 +67,8 @@ public static class VoiceMix
     const string CableAdapter = "VB-Audio Virtual Cable";
     public const string CaptureName = "TapDeck";
     public const string RenderName = "TapDeck Speaker";
-    static string PkgDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "PCLink", "vbcable", CableVersion);
+    /// <summary>내 사용자 폴더에 (ProgramData 는 이 PC 의 다른 사용자도 쓸 수 있어, 미리 넣어 둔 파일이 관리자 권한으로 켜질 수 있다)</summary>
+    static string PkgDir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TapDeck", "vbcable", CableVersion);
 
     static VoiceOptions O => Program.Cfg.Voice ??= new VoiceOptions();
     static readonly object _gate = new();
@@ -503,20 +504,23 @@ public static class VoiceMix
         return "가상 케이블 'TapDeck' 준비됨 · " + msg;
     }
 
-    /// <summary>공식 zip → SHA-256 확인 → ProgramData\PCLink\vbcable\45 에 그대로 풀기. VBCABLE_Setup_x64.exe 경로</summary>
+    /// <summary>공식 zip → SHA-256 확인 → 내 사용자 폴더에 그대로 풀기. VBCABLE_Setup_x64.exe 경로</summary>
     static async Task<string> EnsurePackage()
     {
         string setup = Path.Combine(PkgDir, Environment.Is64BitOperatingSystem ? "VBCABLE_Setup_x64.exe" : "VBCABLE_Setup.exe");
-        if (File.Exists(setup)) return setup;
-        byte[] zip;
-        using (var http = new HttpClient { Timeout = TimeSpan.FromMinutes(2) })
-        {
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("TapDeck/" + Program.Version);
-            zip = await http.GetByteArrayAsync(ZipUrl);
-        }
-        string hash = Convert.ToHexString(SHA256.HashData(zip)).ToLowerInvariant();
-        if (hash != ZipSha256) throw new InvalidOperationException("내려받은 VB-CABLE 파일이 예상과 다릅니다 (SHA-256 불일치). 설치를 중단했습니다. vb-audio.com 에서 직접 받아 설치할 수도 있습니다.");
-        Directory.CreateDirectory(PkgDir);
+        // 풀어 둔 파일은 믿지 않는다: 받아 둔 zip 의 해시를 확인하고 켤 때마다 새로 푼다
+        string keep = Path.Combine(PkgDir, "pack.zip"); byte[] zip = null;
+        static string HashOf(byte[] b) => Convert.ToHexString(SHA256.HashData(b)).ToLowerInvariant();
+        try { if (File.Exists(keep)) zip = File.ReadAllBytes(keep); } catch { }
+        if (zip == null || HashOf(zip) != ZipSha256)
+            using (var http = new HttpClient { Timeout = TimeSpan.FromMinutes(2) })
+            {
+                http.DefaultRequestHeaders.UserAgent.ParseAdd("TapDeck/" + Program.Version);
+                zip = await http.GetByteArrayAsync(ZipUrl);
+            }
+        if (HashOf(zip) != ZipSha256) throw new InvalidOperationException("내려받은 VB-CABLE 파일이 예상과 다릅니다 (SHA-256 불일치). 설치를 중단했습니다. vb-audio.com 에서 직접 받아 설치할 수도 있습니다.");
+        try { if (Directory.Exists(PkgDir)) Directory.Delete(PkgDir, true); } catch { }
+        Directory.CreateDirectory(PkgDir); File.WriteAllBytes(keep, zip);
         using var za = new ZipArchive(new MemoryStream(zip));
         foreach (var e in za.Entries)
         {

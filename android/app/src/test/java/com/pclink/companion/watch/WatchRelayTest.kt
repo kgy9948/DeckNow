@@ -6,6 +6,7 @@ import org.junit.Test
 class WatchRelayTest {
     @Test fun allowsOnlyWatchApis() {
         assertTrue(WatchRelay.allowed("GET", "/api/info", null))
+        assertFalse(WatchRelay.allowed("POST", "/api/deck/run/%2e%2e/%2E%2E/power/shutdown", ""))
         assertTrue(WatchRelay.allowed("GET", "/api/deck?device=Pixel%20Watch", null))
         assertTrue(WatchRelay.allowed("POST", "/api/deck/run/b1?part=press", ""))
         assertTrue(WatchRelay.allowed("POST", "/api/media/playpause", ""))

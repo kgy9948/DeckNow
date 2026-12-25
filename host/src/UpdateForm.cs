@@ -11,6 +11,8 @@ public sealed class UpdateForm : ThemedForm
     readonly TButton _install, _close; readonly Label _note;
     /// <summary>설치를 시작한 뒤 DeckNow 를 끝내기</summary>
     public Action Quit;
+    /// <summary>설치하기 전에: 저장하지 않은 덱 편집이 있으면 물어보고, 그만두면 false</summary>
+    public Func<bool> Ready;
     UpdateCheck.Release _r;
     CancellationTokenSource _cts;
 
@@ -127,7 +129,7 @@ public sealed class UpdateForm : ThemedForm
 
     async Task Install()
     {
-        if (_r == null) return;
+        if (_r == null || Ready?.Invoke() == false) return;
         _install.Enabled = false;
         _cts = new CancellationTokenSource();
         try

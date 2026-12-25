@@ -32,6 +32,36 @@ class DeckLogicTest {
             assertEquals(JSONObject(s).toString(), ActionState(JSONObject(s)).build().first.toString())
     }
 
+    /** 1.9.2: 음소거 끄기/켜기가 '전환' 으로 바뀌지 않고, 종류를 바꿔도 앞 종류의 값이 따라오지 않는다 */
+    @Test fun editingDoesNotChangeTheAction() {
+        for (s in listOf("""{"type":"volume","mute":"on"}""", """{"type":"volume","mute":"off"}""", """{"type":"renow_mixer","channel":"mic","mute":"on"}""", """{"type":"volume","delta":-5}""", """{"type":"key","key":"a","state":"down"}""", """{"type":"replay","op":"short","seconds":30}"""))
+            assertEquals(JSONObject(s).toString(), ActionState(JSONObject(s)).build().first.toString())
+        val st = ActionState(JSONObject("""{"type":"window","op":"close","app":"chrome"}"""))
+        st.pick("replay"); assertEquals("save", st.build().first!!.getString("op"))
+        st.pick("power"); assertEquals("lock", st.build().first!!.getString("action"))
+        st.pick("window"); assertEquals("""close chrome""", st.build().first!!.let { it.getString("op") + " " + it.getString("app") })
+        val m = ActionState(JSONObject("""{"type":"launch_multi","from":"path","apps":[{"path":"C:\\a.exe","args":"-x","cwd":"C:\\w","name":"A"},{"path":"b.exe"}]}""")).build().first!!.getJSONArray("apps")
+        assertEquals("C:\\w A -x", m.getJSONObject(0).let { it.optString("cwd") + " " + it.optString("name") + " " + it.optString("args") })
+    }
+    @Test fun changesAreNoticed() { val a = ActionState(JSONObject("""{"type":"hotkey","keys":"f5"}""")); val s = a.sig(); a.fields["from"] = "path"; assertEquals(s, a.sig()); a.fields["keys"] = "f6"; assertNotEquals(s, a.sig()) }
+
+    @Test fun longMacrosRunOn() {
+        assertFalse(runsOn(JSONObject("""{"type":"macro","steps":[{"type":"delay","ms":500}]}"""))); assertTrue(runsOn(JSONObject("""{"type":"macro","steps":[{"type":"delay","ms":60000}]}""")))
+    }
+
+    @Test fun deckFileSurvivesACutWrite() {
+        val f = File(kotlin.io.path.createTempDirectory("td").toFile(), "d.json"); val good = { s: String -> JSONObject(s).getJSONArray("pages"); Unit }
+        assertNull(DeckFile.read(f, good)); DeckFile.write(f, """{"pages":[],"v":1}"""); DeckFile.write(f, """{"pages":[],"v":2}"""); assertTrue(DeckFile.read(f, good)!!.contains("2"))
+        f.writeText("{\"pages\":["); assertTrue(DeckFile.read(f, good)!!.contains("2")); f.parentFile!!.deleteRecursively()
+        val i = DeckSaver.Item("h|p", "/api/deck?x", "{}", 7); assertEquals(i, DeckSaver.Item.from(i.json()))
+    }
+    /** 답만 못 받은 요청을 다시 보내면 버튼이 두 번 눌린다 */
+    @Test fun onlyUnsentRequestsAreRepeated() {
+        val c = com.pclink.companion.net.PcClient
+        assertTrue(c.neverSent(java.net.ConnectException("x"))); assertTrue(c.neverSent(java.net.SocketTimeoutException("failed to connect to /1.2.3.4 (port 1) after 4000ms")))
+        assertFalse(c.neverSent(java.net.SocketTimeoutException("timeout"))); assertFalse(c.neverSent(java.io.IOException("unexpected end of stream")))
+    }
+
     @Test fun tapInsideAPiece() {
         assertEquals(Offset(0.5f, 0.5f), DeckLive.fit(Offset(0.5f, 0.5f), 2f)); assertEquals(0f, DeckLive.fit(Offset(0.5f, 0.25f), 2f).y, 0.001f); assertEquals(1f, DeckLive.fit(Offset(0.5f, 0.9f), 2f).y, 0.001f)
         assertEquals(0.5f, DeckLive.fit(Offset(0.5f, 0.1f), 0.5f).x, 0.001f); assertEquals(0f, DeckLive.fit(Offset(0.2f, 0.1f), 0.5f).x, 0.001f)

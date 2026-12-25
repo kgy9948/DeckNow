@@ -18,7 +18,8 @@ public static class Extras
     {
         T result = default; Exception err = null;
         var t = new Thread(() => { try { result = f(); } catch (Exception e) { err = e; } });
-        t.SetApartmentState(ApartmentState.STA); t.Start(); t.Join(5000);
+        t.IsBackground = true; t.SetApartmentState(ApartmentState.STA); t.Start();
+        if (!t.Join(5000)) throw new InvalidOperationException("클립보드를 다른 프로그램이 쓰고 있어 기다리다 그만두었습니다. 다시 해 보세요");
         if (err != null) throw new InvalidOperationException("클립보드: " + err.Message);
         return result;
     }
@@ -31,13 +32,15 @@ public static class Extras
     /// <summary>PC 클립보드의 글 (없으면 빈 문자열)</summary>
     public static string ClipboardText() => Sta(() => Clipboard.ContainsText() ? Clipboard.GetText() : "");
 
-    public static object ClipboardGet() => Sta<object>(() =>
+    /// <summary>복사한 그림은 달라고 했을 때만(image) 보낸다. 아니면 그림이 있다는 것과 크기만</summary>
+    public static object ClipboardGet(bool image = false) => Sta<object>(() =>
     {
         uint seq = GetClipboardSequenceNumber();
         if (Clipboard.ContainsText()) return new { seq, own = seq == _ownSeq, type = "text", text = Clipboard.GetText() };
         if (Clipboard.ContainsImage())
         {
             using var img = Clipboard.GetImage();
+            if (!image) return new { seq, own = seq == _ownSeq, type = "image", width = img.Width, height = img.Height };
             using var ms = new MemoryStream();
             img.Save(ms, System.Drawing.Imaging.ImageFormat.Png);
             return new { seq, own = seq == _ownSeq, type = "image", width = img.Width, height = img.Height, png = Convert.ToBase64String(ms.ToArray()) };
@@ -57,7 +60,7 @@ public static class Extras
             using var img = System.Drawing.Image.FromStream(ms);
             Clipboard.SetImage(img);
         }
-        else Clipboard.SetText((string)n?["text"] ?? "");
+        else if ((string)n?["text"] is { Length: > 0 } s) Clipboard.SetText(s); else Clipboard.Clear();
         return _ownSeq = GetClipboardSequenceNumber();
     });
 
@@ -67,7 +70,7 @@ public static class Extras
     //   PC → 태블릿 : 보낼 파일 폴더에 넣은 파일을 태블릿이 내려받음
     // ─────────────────────────────────────────────────────────────
     /// <summary>문서\TapDeck. 옛 이름의 폴더(문서\DeckNow)를 쓰고 있었으면 그대로</summary>
-    public static string Docs { get { string d = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), old = Path.Combine(d, "DeckNow"), now = Path.Combine(d, "TapDeck"); return Directory.Exists(old) && !Directory.Exists(now) ? old : now; } }
+    public static string Docs { get { if (Program.DevLocal) return Path.Combine(HostConfig.Dir, "docs"); string d = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), old = Path.Combine(d, "DeckNow"), now = Path.Combine(d, "TapDeck"); return Directory.Exists(old) && !Directory.Exists(now) ? old : now; } }
     public static string Inbox { get { var d = string.IsNullOrWhiteSpace(Program.Cfg.ReceiveDir) ? Path.Combine(Docs, "받은 파일") : Program.Cfg.ReceiveDir; Directory.CreateDirectory(d); return d; } }
     public static string Outbox { get { var d = Path.Combine(Docs, "보낼 파일"); Directory.CreateDirectory(d); return d; } }
 
@@ -75,6 +78,9 @@ public static class Extras
     {
         name = Path.GetFileName(name ?? "file");
         foreach (var c in Path.GetInvalidFileNameChars()) name = name.Replace(c, '_');
+        name = name.Trim().TrimEnd('.');
+        if (name.Length > 180) { string x = Path.GetExtension(name); if (x.Length > 20) x = ""; name = name[..(180 - x.Length)].TrimEnd() + x; }   // Windows 의 이름 길이
+        if (System.Text.RegularExpressions.Regex.IsMatch(name, @"^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)) name = "_" + name;
         return string.IsNullOrWhiteSpace(name) ? "file" : name;
     }
 
@@ -87,14 +93,22 @@ public static class Extras
     }
 
     /// <summary>본문을 그대로 파일로 저장 (큰 파일도 스트리밍)</summary>
-    public static async Task<object> Receive(Stream body, string name, string folder)
+    static readonly object _nameLock = new();
+    /// <summary>쓰다 만 파일(.part) 치우기: 앱이 켜질 때 (받는 도중에 꺼졌던 것)</summary>
+    public static void CleanParts() { try { foreach (var d in new[] { Inbox, Audio.SoundDir }) foreach (var f in Directory.GetFiles(d, "*.tapdeck.part")) File.Delete(f); } catch { } }
+
+    public static async Task<object> Receive(Stream body, string name, string folder, long? expect = null)
     {
         string dir = folder == "sounds" ? Audio.SoundDir : Inbox;
-        string path = Unique(dir, SafeName(name));
-        string tmp = path + ".part";
+        string safe = SafeName(name), path, tmp = Path.Combine(dir, Guid.NewGuid().ToString("N") + ".tapdeck.part");
         long n;
-        await using (var f = File.Create(tmp)) { await body.CopyToAsync(f); n = f.Length; }
-        File.Move(tmp, path);
+        try
+        {
+            if (expect > 0) try { if (new DriveInfo(Path.GetPathRoot(Path.GetFullPath(dir))).AvailableFreeSpace < expect) throw new IOException("PC 의 저장 공간이 모자랍니다"); } catch (ArgumentException) { }   // 네트워크 폴더는 알 수 없음
+            await using (var f = File.Create(tmp)) { await body.CopyToAsync(f); n = f.Length; }
+            lock (_nameLock) { path = Unique(dir, safe); File.Move(tmp, path); }   // 같은 이름을 한꺼번에 보내도 서로 덮지 않게
+        }
+        catch { try { File.Delete(tmp); } catch { } throw; }   // 끊기거나 자리가 모자라면 반쪽 파일을 남기지 않는다
         Log.Write($"파일 받음: {Path.GetFileName(path)} ({n / 1024} KB)");
         Program.Notify("파일을 받았습니다", Path.GetFileName(path), () => Process.Start("explorer.exe", $"/select,\"{path}\""));
         return new { ok = true, name = Path.GetFileName(path), size = n, path };
@@ -151,7 +165,7 @@ public static class Extras
     public static int SendToTablet(IEnumerable<string> files)
     {
         int n = 0;
-        foreach (var f in files.Where(File.Exists)) { File.Copy(f, Unique(Outbox, Path.GetFileName(f))); n++; }
+        foreach (var f in files.Where(File.Exists)) try { File.Copy(f, Unique(Outbox, Path.GetFileName(f))); n++; } catch (Exception ex) { Log.Write("보내기 복사 실패: " + ex.Message); }
         return n;
     }
 
@@ -283,7 +297,7 @@ public static class Extras
     {
         string src = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft", "Windows", "Notifications", "wpndatabase.db");
         if (!File.Exists(src)) throw new FileNotFoundException("Windows 알림 데이터베이스를 찾지 못했습니다");
-        string tmp = Path.Combine(Path.GetTempPath(), "decknow-wpn");
+        string tmp = Path.Combine(HostConfig.Dir, "wpn-copy");
         Directory.CreateDirectory(tmp);
         string db = Path.Combine(tmp, "wpn.db");
         foreach (var ext in new[] { "", "-wal", "-shm" })
@@ -316,7 +330,8 @@ public static class Extras
             fresh.Add(new { id, app = appName, title = texts[0], body = string.Join("\n", texts.Skip(1)), time = ms });
             _lastNotifId = Math.Max(_lastNotifId, id);
         }
-        Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        r.Close(); con.Close(); Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+        try { Directory.Delete(tmp, true); } catch { }   // 알림 내용이 임시 폴더에 남지 않게
         lock (_notifs)
         {
             // 처음 읽을 때는 최근 5개만 (오래된 알림이 쏟아지지 않게)
@@ -348,6 +363,9 @@ public static class Extras
         if (Recording) return;
         lock (_rec) _rec.Clear();
         _recClock.Restart();
+        // 녹화하는 동안 PC 에서 치는 키가 모두 남으므로 PC 에도 알리고, 폰이 사라져도 끝나게 한다
+        Program.Notify("매크로 녹화 중", "PC 에서 누르는 키를 모두 기록합니다. 비밀번호는 치지 마세요 · 이 알림을 누르면 멈추고 지웁니다", () => RecordCancel("PC 에서 멈춤"));
+        (_recStop ??= new(_ => RecordCancel("5분이 지남"))).Change(TimeSpan.FromMinutes(5), Timeout.InfiniteTimeSpan);
         var ready = new ManualResetEventSlim();
         _hookThread = new Thread(() =>
         {
@@ -371,13 +389,17 @@ public static class Extras
         Log.Write("매크로 녹화 시작");
     }
 
+    static System.Threading.Timer _recStop;
+    static void RecordCancel(string why) { if (!Recording) return; RecordStop(); lock (_rec) _rec.Clear(); Log.Write("매크로 녹화를 그만둠: " + why); }
+
     /// <summary>녹화 끝 → 덱 매크로 단계 [{type:key|text|delay}] 로 변환</summary>
     public static JsonArray RecordStop()
     {
         if (!Recording) return new JsonArray();
         UnhookWindowsHookEx(_hook); _hook = IntPtr.Zero;
         PostThreadMessageW(_hookTid, 0x12, IntPtr.Zero, IntPtr.Zero);   // WM_QUIT
-        List<(long t, uint vk, bool down)> ev; lock (_rec) ev = _rec.ToList();
+        _recStop?.Change(Timeout.Infinite, Timeout.Infinite);
+        List<(long t, uint vk, bool down)> ev; lock (_rec) { ev = _rec.ToList(); _rec.Clear(); }
         var steps = new JsonArray();
         long last = 0;
         var held = new HashSet<uint>();

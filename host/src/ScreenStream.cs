@@ -19,6 +19,10 @@ public sealed class ScreenStream
     {
         get
         {
+            // SYSTEM 으로 도는 동안(로그인 전)은 관리자만 쓸 수 있는 폴더의 것만
+            if (BootAgent.IsAgent)
+                return new[] { AppContext.BaseDirectory }.Concat((Environment.GetEnvironmentVariable("PATH") ?? "").Split(';')).Select(d => { try { return Path.GetFullPath(Path.Combine(d.Trim(), "ffmpeg.exe")); } catch { return ""; } })
+                    .FirstOrDefault(p => new[] { Environment.SpecialFolder.ProgramFiles, Environment.SpecialFolder.ProgramFilesX86, Environment.SpecialFolder.Windows }.Any(f => p.StartsWith(Environment.GetFolderPath(f) + "\\", StringComparison.OrdinalIgnoreCase)) && File.Exists(p));
             if (!string.IsNullOrEmpty(_cfg.FfmpegPath) && File.Exists(_cfg.FfmpegPath)) return _cfg.FfmpegPath;
             foreach (var dir in new[] { AppContext.BaseDirectory, Path.Combine(AppContext.BaseDirectory, "ffmpeg") }
                      .Concat((Environment.GetEnvironmentVariable("PATH") ?? "").Split(';')))

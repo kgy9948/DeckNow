@@ -43,6 +43,7 @@ public static class Features
         Program.Cfg.Features[key] = on;
         Program.Cfg.Save();
         Log.Write($"기능 {(on ? "켬" : "끔")}: {All.First(x => x.Key == key).Label}");
+        if (!on) LiveCalls.DropBlocked();
         if (key == "screen" && !on) ScreenStream.StopAll("PC 에서 화면 보기를 껐습니다");
         Changed?.Invoke();
     }

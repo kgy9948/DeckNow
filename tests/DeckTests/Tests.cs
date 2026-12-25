@@ -129,6 +129,44 @@ bool Back(JsonNode b) { var d = b; for (int i = 0; i < 20; i++) { var c = DeckDi
     try { await FlowRuns.Press("k2", J("""{"type":"command","cmd":"x","wait":true}"""), (a, c) => throw new InvalidOperationException("no")); Ok(false, "failure is told"); } catch (InvalidOperationException) { Eq(FlowRuns.LastOf("k2").S, "bad", "button shows the failure"); }
 }
 
+// ── 1.9.2: 키 이름 · 실행 준비 · 긴 매크로 ──
+{
+    string K(string s) { try { return string.Join(" ", PcLink.Input.Parse(s).Select(v => PcLink.Input.Name(v))); } catch (ArgumentException) { return "error"; } }
+    Eq(K("ctrl+shift+esc"), "ctrl shift esc", "keys"); Eq(K("ctrl+foo"), "error", "an unknown key is told, not left out"); Eq(K("ctrl++"), "ctrl plus", "plus key"); Eq(K("+"), "plus", "plus alone"); Eq(K("ctrl + num1"), "ctrl vk97", "number pad"); Eq(K(""), "error", "empty");
+    var tmp = Directory.CreateTempSubdirectory("td 한글").FullName; string exe = Path.Combine(tmp, "a b.exe"); File.WriteAllText(exe, "");
+    var i = Deck.LaunchInfo(new JsonObject { ["path"] = $"\"{exe}\"", ["args"] = "--x \"Game 1\"" }); Eq(i.FileName + "|" + i.Arguments + "|" + i.WorkingDirectory, exe + "|--x \"Game 1\"|" + tmp, "quoted path, own folder");
+    Eq(Deck.LaunchInfo(new JsonObject { ["path"] = $"\"{exe}\" -y" }).Arguments, "-y", "arguments behind a quoted path"); Eq(Deck.LaunchInfo(new JsonObject { ["path"] = "notepad.exe" }).FileName, "notepad.exe", "short name stays");
+    foreach (var bad0 in new[] { new JsonObject { ["path"] = "  " }, new JsonObject { ["path"] = exe, ["cwd"] = @"Q:\none" } }) try { Deck.LaunchInfo(bad0); Ok(false, "bad launch"); } catch (Exception ex) when (ex is ArgumentException or DirectoryNotFoundException) { good++; }
+    Directory.Delete(tmp, true);
+    Eq(Deck.WebAddress("youtube.com/watch?v=1"), "https://youtube.com/watch?v=1", "address without https"); Eq(Deck.WebAddress("steam://rungameid/730") + Deck.WebAddress("discord:") + Deck.WebAddress("http://a"), "steam://rungameid/730discord:http://a", "others stay");
+    Ok(FlowRun.IsFlow(J("""{"type":"macro","steps":[{"type":"text","text":"a"},{"type":"delay","ms":60000}]}""")), "a long wait can be stopped");
+}
+
+// ── 1.9.2: 깨진 덱 · 둘이 함께 고친 덱 · 안전한 파일 ──
+{
+    var c = DeckCheck.Clean(J("""{"columns":"6","rows":{},"rules":3,"pages":[null,5,{"id":"a","buttons":[null,{"id":"1","label":7,"action":"x"},{"id":"1","label":"dup"},{"label":"no id"}]},{"id":"a","name":null,"buttons":{}}]}"""));
+    Eq((int)c["columns"], 6, "number as text"); Ok(!c.ContainsKey("rows") && !c.ContainsKey("rules"), "wrong kinds dropped"); var pg = c["pages"].AsArray(); Eq(pg.Count, 2, "only pages"); var bs = pg[0]["buttons"].AsArray(); Eq(bs.Count, 3, "only buttons");
+    Ok(bs.Select(b => (string)b["id"]).Distinct().Count() == 3 && (string)pg[0]["id"] != (string)pg[1]["id"], "ids are single"); Eq((string)bs[0]["label"], "7", "label as text"); Ok(bs[0]["action"] == null && pg[1]["buttons"] is JsonArray, "shapes"); DeckDiff.Compare(c, A);
+    foreach (var no in new[] { "[]", "{}", """{"pages":[]}""", """{"pages":[1]}""" }) try { DeckCheck.Clean(J(no)); Ok(false, "not a deck " + no); } catch (ArgumentException) { good++; }
+    var full = J(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "rules.json")))["deck"]; string was = full.ToJsonString(); DeckCheck.Clean(full); Ok(full["rules"] is JsonArray && full["rulesOn"] != null && was.Length <= full.ToJsonString().Length, "a good deck keeps its fields");
+
+    string M(JsonNode mine, JsonNode theirs, out int n) { var (d, k) = DeckCheck.Merge(A, mine, theirs); n = k; return string.Join(" ", d["pages"].AsArray().Select(p => (string)p["id"] + ":" + string.Join(",", p["buttons"].AsArray().Select(b => (string)b["label"])))) + " c" + d["columns"]; }
+    var mine = Mut(d => { d["pages"][0]["buttons"][0]["label"] = "Mine"; d["columns"] = 7; });
+    Eq(M(mine, Mut(d => { d["pages"][0]["buttons"][1]["label"] = "Theirs"; d["pages"][0]["buttons"].AsArray().RemoveAt(3); d["gap"] = 3; }), out int n1), "m:Mine,Theirs,Three w:Five c7", "both edits stay"); Eq(n1, 3, "counted");
+    Eq(M(mine, Mut(d => { d["pages"][0]["buttons"][0]["label"] = "Theirs"; d["columns"] = 9; }), out _), "m:Mine,Two,Three,Four w:Five c7", "same button: the one saving wins");
+    Eq(M(mine, Mut(d => { d["pages"].AsArray().RemoveAt(0); }), out _), "m:Mine,Two,Three,Four w:Five c7", "a page being edited is not removed");
+    Eq(M(mine, Mut(d => { d["pages"].AsArray().RemoveAt(1); d["pages"].AsArray().Add(J("""{"id":"n","name":"N","buttons":[{"id":"9","label":"New"}]}""")); }), out _), "m:Mine,Two,Three,Four n:New c7", "their pages come along");
+    Eq(M(Mut(d => d["pages"].AsArray().RemoveAt(1)), Mut(d => d["pages"][1]["buttons"][0]["label"] = "X"), out _), "m:One,Two,Three,Four c5", "a page I removed stays removed");
+    Eq(M(A, A, out int n0) + n0, "m:One,Two,Three,Four w:Five c50", "nothing new");
+
+    string dir = Directory.CreateTempSubdirectory("tdsafe").FullName, f = Path.Combine(dir, "x.json"); Func<string, JsonNode> P = s => JsonNode.Parse(s);
+    Eq(SafeFile.Read(f, P).from, SafeFile.From.None, "no file"); SafeFile.Write(f, "{\"v\":1}"); SafeFile.Write(f, "{\"v\":2}"); Eq((int)SafeFile.Read(f, P).value["v"], 2, "last one");
+    File.WriteAllBytes(f, new byte[300]); var r = SafeFile.Read(f, P); Eq(r.from + ((int)r.value["v"]).ToString(), "Backup2", "zeroed file: the second copy"); Eq(Directory.GetFiles(dir, "*.bad-*").Length, 1, "the broken one is kept");
+    File.WriteAllText(f + ".bak", "nope"); Eq(SafeFile.Read(f, P).from, SafeFile.From.Lost, "both broken");
+    SafeFile.Write(f, "{\"v\":3}"); SafeFile.Write(f, "{\"v\":4}"); using (File.Open(f, FileMode.Open, FileAccess.Read, FileShare.None)) { r = SafeFile.Read(f, P); Eq(r.from, SafeFile.From.Locked, "held by another program"); }
+    Directory.Delete(dir, true);
+}
+
 // ── 상태: 글자 · 파일 ──
 {
     var f = J("""{"on":"\"state\": \"on\"","busy":"queued","bad":"failure"}""");

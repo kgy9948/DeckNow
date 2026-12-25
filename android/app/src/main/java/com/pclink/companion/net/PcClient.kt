@@ -333,11 +333,17 @@ object PcClient {
 
     // ── REST ──
 
-    /** 연결 자체가 안 되면(주소가 바뀐 네트워크) 다른 저장 주소로 바꿔 한 번 더 */
-    private fun call(req: Request): String {
+    /** 요청이 PC 에 닿기 전에 실패했는지. 닿은 뒤 답만 못 받은 것(시간 초과 · 끊김)을 다시 보내면 버튼이 두 번 눌린다 */
+    fun neverSent(e: IOException): Boolean = e is java.net.ConnectException || e is java.net.NoRouteToHostException || e is java.net.UnknownHostException ||
+        (e is SocketTimeoutException && e.message?.startsWith("failed to connect", true) == true)
+
+    private fun call(req: Request): String = callFull(req).first
+
+    /** 연결 자체가 안 되면(주소가 바뀐 네트워크) 다른 저장 주소로 바꿔 한 번 더. 읽기만 하는 요청은 답을 못 받았을 때도 */
+    private fun callFull(req: Request): Pair<String, okhttp3.Headers> {
         try { return call0(req) }
         catch (e: IOException) {
-            if (e is ApiException) throw e
+            if (e is ApiException || !(req.method == "GET" || neverSent(e))) throw e
             val h = host ?: throw e
             if (req.url.host != h.address || h.addresses.size < 2) throw e
             val nh = switchAddress() ?: throw e
@@ -346,14 +352,14 @@ object PcClient {
         }
     }
 
-    private fun call0(req: Request): String {
+    private fun call0(req: Request): Pair<String, okhttp3.Headers> {
         http.newCall(req).execute().use { r ->
             val text = r.body?.string() ?: ""
             if (!r.isSuccessful) {
                 val msg = try { JSONObject(text).optString("error", text) } catch (_: Exception) { text.ifBlank { "HTTP ${r.code}" } }
                 throw ApiException(r.code, msg)
             }
-            return text
+            return text to r.headers
         }
     }
 
@@ -364,6 +370,8 @@ object PcClient {
 
     suspend fun get(path: String): String = withContext(Dispatchers.IO) { call(req(path).build()) }
     suspend fun getJson(path: String): JSONObject = JSONObject(get(path))
+    /** 답과 머리글 (덱의 번호처럼) */
+    suspend fun getFull(path: String): Pair<JSONObject, okhttp3.Headers> = withContext(Dispatchers.IO) { val (t, h) = callFull(req(path).build()); JSONObject(t) to h }
     suspend fun getArray(path: String): JSONArray = JSONArray(get(path))
     suspend fun post(path: String, body: JSONObject? = null): JSONObject = withContext(Dispatchers.IO) {
         val t = call(req(path).post((body?.toString() ?: "").toRequestBody(JSON.toMediaType())).build())
@@ -422,24 +430,49 @@ object PcClient {
     }
 }
 
+/** 화면에 있는 동안만 열어 두는 입력 연결. 앱이 뒤로 가면 닫아 PC 의 누르고 있던 키가 풀리게 한다 */
+@androidx.compose.runtime.Composable
+fun rememberInput(open: Boolean = true): InputChannel {
+    val input = androidx.compose.runtime.remember { InputChannel() }
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(owner) {
+        val o = androidx.lifecycle.LifecycleEventObserver { _, e ->
+            if (e == androidx.lifecycle.Lifecycle.Event.ON_START && open) input.open() else if (e == androidx.lifecycle.Lifecycle.Event.ON_START) input.ready() else if (e == androidx.lifecycle.Lifecycle.Event.ON_STOP) input.close()
+        }
+        owner.lifecycle.addObserver(o); onDispose { owner.lifecycle.removeObserver(o); input.close() }
+    }
+    return input
+}
+
 /** 입력 WebSocket: 터치패드·키보드 이벤트를 순서대로 빠르게 보낸다 */
 class InputChannel {
-    private var ws: WebSocket? = null
+    @Volatile private var ws: WebSocket? = null
     @Volatile var connected = false
         private set
+    /** 닫은 뒤에는 새로 잇지 않는다 (화면을 나가며 보낸 '키 떼기' 가 연결을 하나 더 만들어 남지 않게) */
+    private var shut = false
+    /** 끊길 때마다 1씩: PC 는 끊기면 누르고 있던 키를 떼므로 화면의 '누른 채' 표시도 풀어야 함 */
+    val lost get() = _lost.intValue
+    private val _lost = androidx.compose.runtime.mutableIntStateOf(0)
 
     fun open() {
+        shut = false
         if (ws != null) return
         ws = PcClient.webSocket("/ws/input", object : WebSocketListener() {
-            override fun onOpen(webSocket: WebSocket, response: okhttp3.Response) { connected = true }
-            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { connected = false; ws = null }
-            override fun onFailure(webSocket: WebSocket, t: Throwable, response: okhttp3.Response?) { connected = false; ws = null }
+            // 먼저 끊긴 옛 연결의 소식이 새 연결을 지우지 않게 자기 것일 때만
+            override fun onOpen(webSocket: WebSocket, response: okhttp3.Response) { if (ws === webSocket) connected = true }
+            override fun onClosing(webSocket: WebSocket, code: Int, reason: String) { webSocket.close(1000, null); gone(webSocket) }
+            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) = gone(webSocket)
+            override fun onFailure(webSocket: WebSocket, t: Throwable, response: okhttp3.Response?) = gone(webSocket)
         })
     }
+    /** 처음 보낼 때 열리게 해 둔다 */
+    fun ready() { shut = false }
+    private fun gone(w: WebSocket) { if (ws === w) { ws = null; connected = false; _lost.intValue++ } }
 
-    fun close() { ws?.close(1000, "bye"); ws = null; connected = false }
+    fun close() { shut = true; val w = ws; ws = null; connected = false; if (w?.close(1000, "bye") == false) w.cancel() }
 
-    private fun send(o: JSONObject) { if (ws == null) open(); ws?.send(o.toString()) }
+    private fun send(o: JSONObject) { if (shut) return; if (ws == null) open(); ws?.send(o.toString()) }
     fun move(dx: Float, dy: Float) = send(JSONObject().put("t", "m").put("dx", dx.toDouble()).put("dy", dy.toDouble()))
     fun moveAbs(x: Float, y: Float, monitor: Int, win: Long = 0L) = send(JSONObject().put("t", "a").put("x", x.toDouble()).put("y", y.toDouble()).put("mon", monitor).apply { if (win != 0L) put("win", win) })
     fun button(b: String = "left", a: String = "click") = send(JSONObject().put("t", "b").put("b", b).put("a", a))

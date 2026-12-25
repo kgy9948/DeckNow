@@ -35,7 +35,7 @@ public sealed class DeckEditor : ThemedForm
     static readonly Dictionary<string, string> SliderTargets = new() { ["volume"] = "PC 볼륨", ["app"] = "앱 볼륨", ["mic"] = "마이크 볼륨", ["renow"] = "Rewynd 녹음 믹서", ["steps"] = "단계 (끈 만큼 동작 반복)" };
     /// <summary>편집 중인 프리셋 (기본 = PC 공용)</summary>
     Deck _deck = Program.Deck;
-    readonly ComboBox _profile = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 200, Margin = new Padding(3, 5, 6, 3) };
+    readonly ComboBox _profile = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = T.Dpi(200), Margin = new Padding(3, 5, 6, 3) };
     readonly Label _profileUsers = new() { AutoSize = true, Margin = new Padding(3, 9, 12, 3) };
     readonly NumericUpDown _tapMs = Num(120, 900), _longMs = Num(200, 2000), _dialDeg = Num(8, 90);
 
@@ -43,10 +43,11 @@ public sealed class DeckEditor : ThemedForm
     JsonArray Pages => _doc["pages"].AsArray();
     int _page, _sel = -1;
     bool _dirty, _loading;
+    JsonNode _base; int _seen;   // 고치기 시작한 덱과 그때의 편집 번호 (폰에서 고친 것을 알아차리고 합치려고)
 
     readonly ListBox _pages = new() { Dock = DockStyle.Fill, BackColor = Card, ForeColor = Fg, BorderStyle = BorderStyle.None, IntegralHeight = false, Font = new Font(Theme.UiFamily(), Theme.Pt(10f)) };
     readonly CheckBox _pageHidden = new() { Text = "탭에 숨김 (폴더 전용)", AutoSize = true, ForeColor = Fg };
-    readonly TextBox _pageApps = new() { Dock = DockStyle.Top, BackColor = Card, ForeColor = Fg, BorderStyle = BorderStyle.FixedSingle, PlaceholderText = "예: chrome.exe, obs64.exe" };
+    readonly TextBox _pageApps = new() { Dock = DockStyle.Top, BackColor = Card, ForeColor = Fg, BorderStyle = BorderStyle.FixedSingle, PlaceholderText = I18n.T("예: chrome.exe, obs64.exe") };
     readonly GridPanel _grid;
     readonly Panel _props = new() { Dock = DockStyle.Fill, AutoScroll = true, Padding = new Padding(10) };
     readonly NumericUpDown _cols = Num(2, 10), _rows = Num(0, 10), _labelSize = Num(8, 28), _gap = Num(0, 40), _radius = Num(0, 60);
@@ -54,7 +55,7 @@ public sealed class DeckEditor : ThemedForm
     readonly Button _bgBtn = Btn("배경색");
     readonly Label _status = new() { AutoSize = true, ForeColor = Sub, Margin = new Padding(12, 9, 3, 3) };
 
-    static NumericUpDown Num(int min, int max) => new() { Minimum = min, Maximum = max, Width = 54, BackColor = Card, ForeColor = Fg, BorderStyle = BorderStyle.FixedSingle, Margin = new Padding(3, 5, 10, 3) };
+    static NumericUpDown Num(int min, int max) => new() { Minimum = min, Maximum = max, Width = T.Dpi(54), BackColor = Card, ForeColor = Fg, BorderStyle = BorderStyle.FixedSingle, Margin = new Padding(3, 5, 10, 3) };
     static Button Btn(string t) => new() { Text = t, FlatStyle = FlatStyle.Flat, ForeColor = Fg, BackColor = T.Cur.Surface2, AutoSize = true, Margin = new Padding(3) };
     static Label Lbl(string t) => new() { Text = t, AutoSize = true, ForeColor = Sub, Margin = new Padding(3, 8, 2, 3) };
 
@@ -63,7 +64,7 @@ public sealed class DeckEditor : ThemedForm
         Text = "TapDeck · 덱 편집";
         BackColor = Bg; ForeColor = Fg; Font = new Font(Theme.UiFamily(), Theme.Pt(9.5f));
         StartPosition = FormStartPosition.CenterScreen;
-        Size = new Size(1280, 800); MinimumSize = new Size(960, 600);
+        Size = DeckTools.Fit(1280, 800); MinimumSize = DeckTools.Fit(960, 600);   // 작은 화면에서 아래 단추가 화면 밖으로 나가지 않게
         Icon = Owner?.Icon;
         _grid = new GridPanel(this) { Dock = DockStyle.Fill };
 
@@ -74,7 +75,7 @@ public sealed class DeckEditor : ThemedForm
         _profileUsers.ForeColor = Sub;
         top.Controls.AddRange(new Control[] { Lbl("프리셋"), _profile, profNew, profDel, _profileUsers });
         top.SetFlowBreak(_profileUsers, true);
-        foreach (var n in new[] { _tapMs, _longMs }) { n.Increment = 10; n.Width = 64; }
+        foreach (var n in new[] { _tapMs, _longMs }) { n.Increment = 10; n.Width = T.Dpi(64); }
         top.Controls.AddRange(new Control[] { Lbl("열"), _cols, Lbl("행 (0=스크롤)"), _rows, Lbl("글자 크기"), _labelSize, Lbl("간격"), _gap, Lbl("모서리"), _radius, _bgBtn, _auto,
             Lbl("두·세 번 간격 ms"), _tapMs, Lbl("길게 ms"), _longMs, Lbl("다이얼 한 칸 °"), _dialDeg });
         var rulesBtn = Btn("상황 덱…"); top.Controls.Add(rulesBtn);
@@ -86,7 +87,12 @@ public sealed class DeckEditor : ThemedForm
             if (_loading || _profile.SelectedIndex < 0) return;
             string name = DeckStore.Names()[_profile.SelectedIndex];
             if (name == _deck.Profile) return;
-            if (_dirty && I18n.Box(this, "저장하지 않은 변경이 있습니다. 저장할까요?", "덱 편집", MessageBoxButtons.YesNo) == DialogResult.Yes) Save();
+            if (_dirty)
+            {
+                var r = I18n.Box(this, "저장하지 않은 변경이 있습니다. 저장할까요?", "덱 편집", MessageBoxButtons.YesNoCancel);
+                if (r == DialogResult.Yes) Save();
+                if (r == DialogResult.Cancel || r == DialogResult.Yes && _dirty) { FillProfiles(); return; }
+            }
             _deck = DeckStore.Get(name); _page = 0; LoadDoc(); FillProfiles();
         };
         profNew.Click += (s, e) =>
@@ -99,23 +105,24 @@ public sealed class DeckEditor : ThemedForm
         {
             if (_deck.Profile.Length == 0) { I18n.Box(this, "PC 공용(기본) 덱은 지울 수 없습니다."); return; }
             if (I18n.Box(this, $"'{_deck.Profile}' 프리셋을 지울까요? 이 프리셋을 쓰던 기기는 PC 공용 덱을 쓰게 됩니다.", "덱 편집", MessageBoxButtons.YesNo) != DialogResult.Yes) return;
-            DeckStore.Delete(_deck.Profile); _deck = Program.Deck; _page = 0; LoadDoc(); FillProfiles();
+            try { DeckStore.Delete(_deck.Profile); } catch (Exception ex) { I18n.Box(this, "지우지 못했습니다: " + ex.Message); return; }
+            _deck = Program.Deck; _page = 0; LoadDoc(); FillProfiles();
         };
         _auto.CheckedChanged += (s, e) => { if (_loading) return; _doc["autoSwitch"] = _auto.Checked; Dirty(); };
         _bgBtn.Click += (s, e) => { var c = PickColor((string)_doc["background"]); if (c != null) { _doc["background"] = c; Dirty(); _grid.Invalidate(); } };
 
         // 왼쪽: 페이지
-        var left = new Panel { Dock = DockStyle.Left, Width = 230, Padding = new Padding(8), BackColor = Bg };
+        var left = new Panel { Dock = DockStyle.Left, Width = T.Dpi(230), Padding = new Padding(8), BackColor = Bg };
         var pageBtns = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, WrapContents = true };
         var pAdd = Btn("추가"); var pRen = Btn("이름"); var pDel = Btn("삭제"); var pUp = Btn("▲"); var pDown = Btn("▼");
         pageBtns.Controls.AddRange(new Control[] { pAdd, pRen, pDel, pUp, pDown });
-        var pageOpts = new Panel { Dock = DockStyle.Bottom, Height = 92 };
-        var appsLbl = new Label { Text = "자동 전환 프로그램 (쉼표로 구분)", Dock = DockStyle.Top, ForeColor = Sub, Height = 22 };
-        var appsFg = new Button { Text = "지금 앞 창 넣기 (3초 뒤)", Dock = DockStyle.Top, FlatStyle = FlatStyle.Flat, ForeColor = Fg, BackColor = T.Cur.Surface2, Height = 28 };
+        var pageOpts = new Panel { Dock = DockStyle.Bottom, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink };
+        var appsLbl = new Label { Text = "자동 전환 프로그램 (쉼표로 구분)", Dock = DockStyle.Top, ForeColor = Sub, AutoSize = true, MaximumSize = new Size(T.Dpi(214), 0), Padding = new Padding(0, 3, 0, 3) };
+        var appsFg = new Button { Text = "지금 앞 창 넣기 (3초 뒤)", Dock = DockStyle.Top, FlatStyle = FlatStyle.Flat, ForeColor = Fg, BackColor = T.Cur.Surface2, AutoSize = true, MaximumSize = new Size(T.Dpi(214), 0), Padding = new Padding(0, 2, 0, 2) };
         _pageHidden.Dock = DockStyle.Top;
         pageOpts.Controls.Add(appsFg); pageOpts.Controls.Add(_pageApps); pageOpts.Controls.Add(appsLbl); pageOpts.Controls.Add(_pageHidden);
         left.Controls.Add(_pages); left.Controls.Add(pageOpts); left.Controls.Add(pageBtns);
-        left.Controls.Add(new Label { Text = "페이지", Dock = DockStyle.Top, ForeColor = Sub, Height = 22 });
+        left.Controls.Add(new Label { Text = "페이지", Dock = DockStyle.Top, ForeColor = Sub, AutoSize = true, Padding = new Padding(0, 0, 0, 4) });
         _pages.SelectedIndexChanged += (s, e) => { if (_loading || _pages.SelectedIndex < 0) return; _page = _pages.SelectedIndex; _sel = -1; LoadPage(); };
         pAdd.Click += (s, e) => { Pages.Add(new JsonObject { ["id"] = "p" + DateTime.Now.Ticks, ["name"] = "페이지 " + (Pages.Count + 1), ["buttons"] = new JsonArray() }); _page = Pages.Count - 1; Dirty(); Reload(); };
         pRen.Click += (s, e) => { var n = Ask("페이지 이름", (string)Pages[_page]["name"]); if (n != null) { Pages[_page]["name"] = n; Dirty(); Reload(); } };
@@ -148,15 +155,16 @@ public sealed class DeckEditor : ThemedForm
         };
 
         // 오른쪽: 속성
-        var right = new Panel { Dock = DockStyle.Right, Width = 360, BackColor = Card };
+        var right = new Panel { Dock = DockStyle.Right, Width = T.Dpi(360), BackColor = Card };
         right.Controls.Add(_props);
 
+        foreach (var c in new Control[] { _props, _pages }) HostWindow.DarkBars(c);
         // 아래: 저장 등
         var bottom = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, Padding = new Padding(8, 6, 8, 6), BackColor = Card };
         var bAdd = Btn("버튼 추가"); var bEmpty = Btn("빈 칸 추가"); var bDup = Btn("복제"); var bDel = Btn("삭제"); var bTest = Btn("시험 실행");
         var save = Btn("저장"); save.BackColor = Accent;
         var undo = Btn("↶ 되돌리기"); var redo = Btn("↷ 다시 하기"); var hist = Btn("기록 · 비교…"); var revert = Btn("저장한 대로"); var exp = Btn("내보내기…"); var imp = Btn("가져오기…");
-        bottom.Controls.AddRange(new Control[] { bAdd, bEmpty, bDup, bDel, bTest, new Label { Width = 24 }, save, undo, redo, hist, revert, exp, imp, _status });
+        bottom.Controls.AddRange(new Control[] { bAdd, bEmpty, bDup, bDel, bTest, new Label { Width = T.Dpi(24) }, save, undo, redo, hist, revert, exp, imp, _status });
         bAdd.Click += (s, e) => AddButton(new JsonObject { ["id"] = NewId(), ["label"] = "새 버튼", ["icon"] = "bolt", ["color"] = "#6E56CF", ["action"] = new JsonObject { ["type"] = "hotkey", ["keys"] = "ctrl+c" } });
         bEmpty.Click += (s, e) => AddButton(new JsonObject { ["id"] = NewId(), ["kind"] = "empty", ["label"] = "" });
         bDup.Click += (s, e) => { var b = SelButton; if (b == null) return; var c = b.DeepClone().AsObject(); c["id"] = NewId(); c.Remove("state"); Buttons.Insert(_sel + 1, c); _sel++; Dirty(); LoadPage(); };
@@ -172,8 +180,11 @@ public sealed class DeckEditor : ThemedForm
         revert.Click += (s, e) => { if (!_dirty || I18n.Box(this, "저장하지 않은 변경을 버릴까요?", "덱 편집", MessageBoxButtons.YesNo) == DialogResult.Yes) { LoadDoc(); } };
         exp.Click += (s, e) =>
         {
-            using var d = new SaveFileDialog { Filter = "덱 파일 (*.json)|*.json", FileName = "pclink-deck.json" };
-            if (d.ShowDialog(this) == DialogResult.OK) { File.WriteAllText(d.FileName, Pretty(_doc)); _status.Text = "내보냄: " + Path.GetFileName(d.FileName); }
+            string name = _deck.Profile.Length > 0 ? "TapDeck-" + _deck.Profile : "TapDeck-deck";
+            using var d = new SaveFileDialog { Filter = "덱 파일 (*.json)|*.json", FileName = name + ".json" };
+            if (d.ShowDialog(this) != DialogResult.OK) return;
+            try { File.WriteAllText(d.FileName, Pretty(_doc)); _status.Text = I18n.T("내보냄: ") + Path.GetFileName(d.FileName); }
+            catch (Exception ex) { _status.Text = "내보내지 못함"; I18n.Box(this, "내보내기 실패: " + ex.Message); }
         };
         imp.Click += (s, e) =>
         {
@@ -181,9 +192,8 @@ public sealed class DeckEditor : ThemedForm
             if (d.ShowDialog(this) != DialogResult.OK) return;
             try
             {
-                var n = JsonNode.Parse(File.ReadAllText(d.FileName).TrimStart('\uFEFF'))?.AsObject();
-                if (n?["pages"] is not JsonArray { Count: > 0 }) throw new InvalidDataException("pages 가 없는 파일입니다");
-                _doc = n; _page = 0; _sel = -1; Dirty(); Reload(); _status.Text = "가져옴 (저장을 눌러야 적용)";
+                JsonNode n0; try { n0 = JsonNode.Parse(File.ReadAllText(d.FileName).TrimStart('\uFEFF')); } catch (JsonException) { throw new InvalidDataException("덱 파일이 아니거나 깨져 있습니다"); }
+                _doc = DeckCheck.Clean(n0); _page = 0; _sel = -1; Dirty(); Reload(); _status.Text = "가져옴 (저장을 눌러야 적용)";
             }
             catch (Exception ex) { I18n.Box(this, "가져오기 실패: " + ex.Message); }
         };
@@ -192,17 +202,26 @@ public sealed class DeckEditor : ThemedForm
         KeyPreview = true;
         KeyDown += (s, e) => { if (e.Control && e.KeyCode == Keys.S) { Save(); e.Handled = true; }
             else if (e.Control && e.KeyCode is Keys.Z or Keys.Y && e.Control && ActiveControl is not TextBoxBase) { Undo(e.KeyCode == Keys.Y || e.Shift); e.Handled = true; } };
+        var (draft, _) = SafeFile.Read(DraftPath, s => JsonNode.Parse(s) as JsonObject is { } o && o["deck"]?["pages"] is JsonArray ? o : null);
         LoadDoc();
+        if (draft != null) Shown += (s, e) => { if (DevShots.Dir == null) BeginInvoke(() => OfferDraft(draft)); };
+        _watch.Tick += (s, e) => WatchDeck(); _watch.Start(); Disposed += (s, e) => _watch.Dispose();
     }
+
+    public bool Unsaved => _dirty;
+    /// <summary>Windows 가 끝나는 중처럼 물을 수 없을 때: 그대로 저장 (원치 않으면 되돌리기로 돌아감)</summary>
+    public void SaveQuietly() { if (_dirty) try { SaveDoc(); _dirty = false; } catch (Exception ex) { Log.Write("덱 저장 실패: " + ex.Message); } }
 
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
-        if (_dirty)
+        if (e.CloseReason != CloseReason.UserClosing) SaveQuietly();
+        else if (_dirty)
         {
             var r = I18n.Box(this, "변경 내용을 저장할까요?", "덱 편집", MessageBoxButtons.YesNoCancel);
             if (r == DialogResult.Cancel) { e.Cancel = true; return; }
-            if (r == DialogResult.Yes) Save();
+            if (r == DialogResult.Yes) { Save(); if (_dirty) { e.Cancel = true; return; } }   // 저장하지 못했으면 닫지 않는다
         }
+        DropDraft();
         base.OnFormClosing(e);
     }
 
@@ -221,7 +240,7 @@ public sealed class DeckEditor : ThemedForm
 
     void LoadDoc()
     {
-        _doc = JsonNode.Parse(_deck.Json).AsObject();
+        _seen = _deck.Edits; _doc = JsonNode.Parse(_deck.Json).AsObject(); _base = _doc.DeepClone(); DropDraft();
         _dirty = false; _page = Math.Min(_page, Pages.Count - 1); _sel = -1;
         _last = _doc.ToJsonString(); _undo.Clear(); _redo.Clear();
         Reload(); _status.Text = "";
@@ -287,7 +306,7 @@ public sealed class DeckEditor : ThemedForm
         var n = Pages[_page]; Pages.RemoveAt(_page); Pages.Insert(j, n); _page = j; Dirty(); Reload();
     }
 
-    void AddButton(JsonObject b) { Buttons.Insert(_sel >= 0 ? _sel + 1 : Buttons.Count, b); _sel = _sel >= 0 ? _sel + 1 : Buttons.Count - 1; Dirty(); LoadPage(); }
+    void AddButton(JsonObject b) { Buttons.Insert(_sel >= 0 ? _sel + 1 : Buttons.Count, b); _sel = _sel >= 0 ? _sel + 1 : Buttons.Count - 1; Dirty(); LoadPage(); _grid.ShowCell(_sel); }
 
     internal void MoveButton(int from, int to)
     {
@@ -303,7 +322,7 @@ public sealed class DeckEditor : ThemedForm
     readonly List<string> _undo = new(), _redo = new(); string _last = ""; DateTime _lastAt;
     internal void Dirty()
     {
-        _dirty = true; _status.Text = "저장 안 됨";
+        _dirty = true; _status.Text = "저장 안 됨"; _draftAt = DateTime.UtcNow;
         string now = _doc.ToJsonString(); if (now == _last) return;
         if ((DateTime.UtcNow - _lastAt).TotalMilliseconds > 900 || _undo.Count == 0) { _undo.Add(_last); if (_undo.Count > 60) _undo.RemoveAt(0); }   // 이어서 치는 글자는 한 번으로
         _redo.Clear(); _last = now; _lastAt = DateTime.UtcNow;
@@ -314,7 +333,7 @@ public sealed class DeckEditor : ThemedForm
         if (from.Count > 0)
         {
             to.Add(_last); _last = from[^1]; from.RemoveAt(from.Count - 1); _lastAt = default;
-            _doc = JsonNode.Parse(_last).AsObject(); _dirty = !JsonNode.DeepEquals(_doc, JsonNode.Parse(_deck.Json)); _page = Math.Clamp(_page, 0, Pages.Count - 1); _sel = -1; Reload();
+            _draftAt = DateTime.UtcNow; _doc = JsonNode.Parse(_last).AsObject(); _dirty = !JsonNode.DeepEquals(_doc, JsonNode.Parse(_deck.Json)); _page = Math.Clamp(_page, 0, Pages.Count - 1); _sel = -1; Reload();
             _status.Text = redo ? "다시 함" : "되돌림"; return;
         }
         if (_dirty) return;
@@ -323,15 +342,47 @@ public sealed class DeckEditor : ThemedForm
         LoadDoc(); _status.Text = I18n.T(redo ? "다시 함" : "되돌림") + ": " + I18n.T(t);
     }
 
+    int SaveDoc() => _deck.Replace(_doc.ToJsonString(), from: _base);
     void Save()
     {
-        try { _deck.Replace(_doc.ToJsonString()); _dirty = false; _undo.Clear(); _redo.Clear(); _last = _doc.ToJsonString(); _status.Text = "저장됨 · " + DateTime.Now.ToString("HH:mm:ss"); }
+        try
+        {
+            int merged = SaveDoc(), page = _page, sel = _sel;
+            LoadDoc(); _page = Math.Min(page, Pages.Count - 1); _sel = Math.Min(sel, Buttons.Count - 1); Reload();
+            _status.Text = I18n.T("저장됨") + " · " + DateTime.Now.ToString("HH:mm:ss") + (merged > 0 ? " · " + string.Format(I18n.T("그 사이 폰/태블릿에서 고친 것 {0}개도 합침"), merged) : "");
+        }
         catch (Exception ex) { I18n.Box(this, "저장 실패: " + ex.Message); }
+    }
+
+    /// <summary>폰에서 덱을 고쳤으면: 고치던 것이 없으면 새 덱을 보여 주고, 있으면 알려만 준다 (저장할 때 합침)</summary>
+    void WatchDeck()
+    {
+        SaveDraft();
+        if (_deck.Edits == _seen || !Visible) return;
+        if (_dirty || OwnedForms.Length > 0) { _seen = _deck.Edits; _status.Text = "폰/태블릿에서도 덱을 고쳤습니다. 저장하면 합칩니다"; return; }
+        int page = _page, sel = _sel; LoadDoc(); _page = Math.Min(page, Pages.Count - 1); _sel = Math.Min(sel, Buttons.Count - 1); Reload(); _status.Text = "폰/태블릿에서 고친 덱을 다시 읽었습니다";
+    }
+
+    // 저장하기 전의 덱도 1초 안에 파일로: 강제 종료 · 정전 뒤 다시 열면 이어서 고칠 수 있게
+    readonly System.Windows.Forms.Timer _watch = new() { Interval = 1000 };
+    DateTime? _draftAt;
+    static string DraftPath => Path.Combine(HostConfig.Dir, "deck-draft.json");
+    void SaveDraft()
+    {
+        if (!_dirty || _draftAt == null) return; _draftAt = null;
+        try { SafeFile.Write(DraftPath, new JsonObject { ["profile"] = _deck.Profile, ["deck"] = _doc.DeepClone(), ["base"] = _base.DeepClone() }.ToJsonString()); } catch (Exception ex) { Log.Write("편집 중인 덱 보관 실패: " + ex.Message); }
+    }
+    static void DropDraft() { try { File.Delete(DraftPath); File.Delete(DraftPath + ".bak"); } catch { } }
+    void OfferDraft(JsonObject d)
+    {
+        if (I18n.Box(this, "지난번에 저장하지 못하고 꺼진 덱 편집이 있습니다. 이어서 고칠까요?\n\n아니요를 누르면 버립니다.", "덱 편집", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) { DropDraft(); return; }
+        try { _deck = DeckStore.Get((string)d["profile"]); LoadDoc(); FillProfiles(); _doc = DeckCheck.Clean(d["deck"].DeepClone()); _base = d["base"]?.DeepClone() ?? _base; _page = 0; Dirty(); Reload(); _status.Text = "이어서 고치는 중 (저장을 눌러야 적용)"; }
+        catch (Exception ex) { I18n.Box(this, "이어서 열지 못했습니다: " + ex.Message); }
     }
 
     string Ask(string title, string value)
     {
-        using var f = new ThemedForm { ShowMinMax = false, Text = title, Size = new Size(380, 190), StartPosition = FormStartPosition.CenterParent, MinimizeBox = false, MaximizeBox = false, BackColor = Bg, ForeColor = Fg };
+        using var f = new ThemedForm { ShowMinMax = false, Text = title, Size = new Size(T.Dpi(380), T.Dpi(190)), StartPosition = FormStartPosition.CenterParent, MinimizeBox = false, MaximizeBox = false, BackColor = Bg, ForeColor = Fg };
         var t = new TextBox { Text = value ?? "", Dock = DockStyle.Top, BackColor = Card, ForeColor = Fg };
         var ok = new Button { Text = "확인", DialogResult = DialogResult.OK, Dock = DockStyle.Bottom, FlatStyle = FlatStyle.Flat };
         f.Controls.Add(t); f.Controls.Add(ok); f.AcceptButton = ok; f.Padding = new Padding(10);
@@ -357,7 +408,7 @@ public sealed class DeckEditor : ThemedForm
         _props.SuspendLayout();
         foreach (Control c in _props.Controls.Cast<Control>().ToList()) c.Dispose();
         var b = SelButton;
-        var flow = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, Dock = DockStyle.Top, Width = 320 };
+        var flow = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoSize = true, Dock = DockStyle.Top, Width = T.Dpi(320) };
         _props.Controls.Add(flow);
         if (b == null)
         {
@@ -366,7 +417,7 @@ public sealed class DeckEditor : ThemedForm
         }
         string kind = (string)b["kind"] ?? "button";
 
-        void Row(string label, Control c) { flow.Controls.Add(new Label { Text = label, AutoSize = true, ForeColor = Sub, Margin = new Padding(0, 8, 0, 2) }); c.Width = 310; flow.Controls.Add(c); }
+        void Row(string label, Control c) { flow.Controls.Add(new Label { Text = label, AutoSize = true, ForeColor = Sub, Margin = new Padding(0, 8, 0, 2) }); c.Width = T.Dpi(310); flow.Controls.Add(c); }
         TextBox Text(string key, string label)
         {
             var t = new TextBox { Text = (string)b[key] ?? "", BackColor = Bg, ForeColor = Fg, BorderStyle = BorderStyle.FixedSingle };
@@ -376,8 +427,8 @@ public sealed class DeckEditor : ThemedForm
         void ColorRow(string key, string label, string def)
         {
             var p = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
-            var sw = new Button { Width = 40, Height = 26, FlatStyle = FlatStyle.Flat, BackColor = ParseColor((string)b[key] ?? def, Accent) };
-            var hex = new TextBox { Text = (string)b[key] ?? "", Width = 90, BackColor = Bg, ForeColor = Fg, BorderStyle = BorderStyle.FixedSingle, PlaceholderText = def };
+            var sw = new Button { Width = T.Dpi(40), Height = T.Dpi(26), FlatStyle = FlatStyle.Flat, BackColor = ParseColor((string)b[key] ?? def, Accent) };
+            var hex = new TextBox { Text = (string)b[key] ?? "", Width = T.Dpi(90), BackColor = Bg, ForeColor = Fg, BorderStyle = BorderStyle.FixedSingle, PlaceholderText = def };
             var clr = new Button { Text = "기본", FlatStyle = FlatStyle.Flat, AutoSize = true, ForeColor = Fg };
             sw.Click += (s, e) => { var c = PickColor((string)b[key] ?? def); if (c != null) hex.Text = c; };
             hex.TextChanged += (s, e) => { if (hex.Text.Length == 0) b.Remove(key); else b[key] = hex.Text; sw.BackColor = ParseColor(hex.Text, ParseColor(def, Accent)); Dirty(); _grid.Invalidate(); };
@@ -392,12 +443,13 @@ public sealed class DeckEditor : ThemedForm
             foreach (var kv in list) c.Items.Add(own ? kv.Value : I18n.T(kv.Value));   // own = 사용자가 지은 이름
             c.SelectedIndex = Math.Max(0, list.FindIndex(kv => kv.Key == cur));
             c.SelectedIndexChanged += (s, e) => set(list[c.SelectedIndex].Key);
+            c.MouseWheel += (s, e) => { if (!c.DroppedDown) ((HandledMouseEventArgs)e).Handled = true; };   // 속성을 굴리다 값이 바뀌지 않게
             Row(label, c); return c;
         }
         void ActionRow(string key, string label, bool optional)
         {
             var p = new FlowLayoutPanel { AutoSize = true, WrapContents = false, Margin = Padding.Empty };
-            var sum = new Label { Text = Summary(b[key]), AutoSize = false, Width = 180, Height = 26, ForeColor = Fg, TextAlign = ContentAlignment.MiddleLeft };
+            var sum = new Label { Text = Summary(b[key]), AutoSize = false, Width = T.Dpi(180), Height = T.Dpi(26), ForeColor = Fg, TextAlign = ContentAlignment.MiddleLeft };
             var ed = new Button { Text = "편집…", FlatStyle = FlatStyle.Flat, AutoSize = true, ForeColor = Fg };
             ed.Click += (s, e) => { var r = ActionDialog.Edit(this, b[key]?.AsObject()); if (r != null) { b[key] = r; Dirty(); sum.Text = Summary(r); } };
             p.Controls.Add(sum); p.Controls.Add(ed);
@@ -435,6 +487,7 @@ public sealed class DeckEditor : ThemedForm
         ColorRow("textColor", "글자 색", "#FFFFFF");
         var ls = new NumericUpDown { Minimum = 0, Maximum = 32, Value = Math.Clamp((int?)b["labelSize"] ?? 0, 0, 32), BackColor = Bg, ForeColor = Fg };
         ls.ValueChanged += (s, e) => { if (ls.Value == 0) b.Remove("labelSize"); else b["labelSize"] = (int)ls.Value; Dirty(); _grid.Invalidate(); };
+        ls.MouseWheel += (s, e) => ((HandledMouseEventArgs)e).Handled = true;
         Row("글자 크기 (0 = 덱 기본)", ls);
 
         void OnLook()
@@ -449,7 +502,7 @@ public sealed class DeckEditor : ThemedForm
             st.CheckedChanged += (s, e) => { if (st.Checked) b["stateFrom"] = DeckTools.Suggest(b["action"]); else b.Remove("stateFrom"); Dirty(); BeginInvoke(LoadProps); };
             flow.Controls.Add(st);
             if (b["stateFrom"] is JsonObject from) { flow.Controls.Add(new DeckTools.StateBox(from, DeckTools.StateKinds, 310, Dirty)); if (kind == "button") OnLook(); }
-            else flow.Controls.Add(new Label { Text = "마이크, 녹화, 조명, 빌드처럼 지금 상태를 보고 모양이 바뀝니다.", AutoSize = true, ForeColor = Sub, MaximumSize = new Size(310, 0) });
+            else flow.Controls.Add(new Label { Text = "마이크, 녹화, 조명, 빌드처럼 지금 상태를 보고 모양이 바뀝니다.", AutoSize = true, ForeColor = Sub, MaximumSize = new Size(T.Dpi(310), 0) });
         }
         if (kind == "button")
         {
@@ -528,7 +581,7 @@ public sealed class DeckEditor : ThemedForm
             if (b["deepAction"] != null) ActionRow("deepAction", "더 길게 누를 때 동작 (폰 실험실)", true);
             ActionRow("doubleAction", "두 번 누를 때 동작 (선택)", true);
             ActionRow("tripleAction", "세 번 누를 때 동작 (선택)", true);
-            flow.Controls.Add(new Label { Text = "두·세 번 간격은 위 막대에서 정합니다 (폰/태블릿에서 인식).", AutoSize = true, ForeColor = Sub, MaximumSize = new Size(310, 0) });
+            flow.Controls.Add(new Label { Text = "두·세 번 간격은 위 막대에서 정합니다 (폰/태블릿에서 인식).", AutoSize = true, ForeColor = Sub, MaximumSize = new Size(T.Dpi(310), 0) });
         }
         _props.ResumeLayout();
     }
@@ -548,19 +601,20 @@ public sealed class DeckEditor : ThemedForm
             "http" => ((string)a["method"] ?? "GET").ToUpperInvariant() + " " + Trunc((string)a["url"]),
             "window" => "창 " + ((string)a["op"] ?? "focus") + (string.IsNullOrEmpty((string)a["app"]) ? "" : ": " + a["app"]),
             "media" => "미디어 " + a["action"],
-            "volume" => a["level"] != null ? "볼륨 " + a["level"] : a["mute"] != null ? "음소거 전환" : "볼륨 " + ((int?)a["delta"] > 0 ? "+" : "") + a["delta"],
+            "volume" => a["level"] != null ? "볼륨 " + a["level"] : a["mute"] != null ? Mute(a) : "볼륨 " + ((int?)a["delta"] > 0 ? "+" : "") + a["delta"],
             "power" => "전원 " + a["action"],
             "replay" => "리플레이 " + a["op"],
             "now" => Trunc(NowApps.Summary(a)),
             "macro" => (FlowRun.IsFlow(a) ? "흐름 " : "매크로 ") + $"{(a["steps"] as JsonArray)?.Count ?? 0}단계",
             "mic" => a["level"] != null ? "마이크 볼륨 " + a["level"] : (string)a["mute"] switch { "on" => "마이크 끄기", "off" => "마이크 켜기", _ => "마이크 켜기/끄기" },
-            "app_volume" => $"{a["app"]} " + (a["level"] != null ? "볼륨 " + a["level"] : a["mute"] != null ? "음소거 전환" : "볼륨 " + ((int?)a["delta"] > 0 ? "+" : "") + a["delta"]),
+            "app_volume" => $"{a["app"]} " + (a["level"] != null ? "볼륨 " + a["level"] : a["mute"] != null ? Mute(a) : "볼륨 " + ((int?)a["delta"] > 0 ? "+" : "") + a["delta"]),
             "obs" => $"OBS {a["action"]} {a["scene"]}".Trim(),
             "piece" => "화면 조각 누르기",
             "command" => "명령: " + Trunc((string)a["cmd"]),
             "page" => "페이지 이동",
             _ => t
         };
+        static string Mute(JsonNode a) => (string)a["mute"] switch { "on" => "소리 끄기", "off" => "소리 켜기", _ => "음소거 전환" };
         static string Trunc(string s) => s == null ? "" : s.Length > 22 ? s[..22] + "…" : s;
     }
 
@@ -592,13 +646,13 @@ public sealed class DeckEditor : ThemedForm
         readonly DeckEditor _ed;
         int _down = -1, _hover = -1; Point _downAt; bool _drag;
         readonly Dictionary<string, Image> _imgCache = new();
-        public GridPanel(DeckEditor ed) { _ed = ed; DoubleBuffered = true; BackColor = T.Cur.Dark ? Theme.Darken(T.Cur.Window, 0.3f) : T.Cur.Surface2; }
+        public GridPanel(DeckEditor ed) { _ed = ed; DoubleBuffered = true; BackColor = T.Cur.Dark ? Theme.Darken(T.Cur.Window, 0.3f) : T.Cur.Surface2; Controls.Add(_bar); _bar.ValueChanged += (s, e) => { if (!_laying) { _top = _bar.Value; Invalidate(); } }; HostWindow.DarkBars(_bar); }
 
         (int cols, float cell, float gap, float ox, float oy) Metrics()
         {
             int cols = Math.Clamp((int?)_ed.Doc["columns"] ?? 5, 2, 10);
             float gap = (int?)_ed.Doc["gap"] ?? 12;
-            float cell = Math.Min((Width - 40 - gap * (cols - 1)) / cols, 150f);
+            float cell = Math.Min((Width - 40 - SystemInformation.VerticalScrollBarWidth - gap * (cols - 1)) / cols, T.Dpi(150));
             int rows = (int?)_ed.Doc["rows"] ?? 0;
             if (rows > 0) cell = Math.Min(cell, (Height - 40 - gap * (rows - 1)) / rows);
             return (cols, Math.Max(cell, 30), gap, 20, 20);
@@ -607,13 +661,28 @@ public sealed class DeckEditor : ThemedForm
         RectangleF CellRect(int i)
         {
             var (cols, cell, gap, ox, oy) = Metrics();
-            return new RectangleF(ox + (i % cols) * (cell + gap), oy + (i / cols) * (cell + gap), cell, cell);
+            return new RectangleF(ox + (i % cols) * (cell + gap), oy - _top + (i / cols) * (cell + gap), cell, cell);
         }
+
+        // 버튼이 화면보다 많으면 굴림 막대 · 휠로 (행 0 = 스크롤 인 덱)
+        readonly VScrollBar _bar = new() { Dock = DockStyle.Right, Visible = false }; int _top; bool _laying;
+        internal void Lay()
+        {
+            if (_laying || Height < 60) return; _laying = true;
+            var (cols, cell, gap, _, oy) = Metrics(); int rows = (_ed.Buttons.Count + cols - 1) / cols, all = (int)(oy * 2 + rows * (cell + gap)), max = Math.Max(0, all - Height);
+            _bar.Visible = max > 0; if (max > 0) { _bar.LargeChange = Height; _bar.SmallChange = Math.Max(1, (int)((cell + gap) / 2)); _bar.Maximum = all; }
+            _top = Math.Clamp(_top, 0, max); if (_bar.Visible) _bar.Value = Math.Min(_top, Math.Max(0, _bar.Maximum - _bar.LargeChange + 1));
+            _laying = false;
+        }
+        void ScrollTo(int y) { _top = y; Lay(); Invalidate(); }
+        protected override void OnMouseWheel(MouseEventArgs e) { base.OnMouseWheel(e); if (_bar.Visible) ScrollTo(_top - e.Delta * _bar.SmallChange / 60); }
+        internal void ShowCell(int i) { if (i < 0 || !IsHandleCreated) return; Lay(); var r = CellRect(i); if (r.Top < 8) ScrollTo(_top + (int)r.Top - 20); else if (r.Bottom > Height - 8) ScrollTo(_top + (int)(r.Bottom - Height) + 20); }
+        protected override void OnInvalidated(InvalidateEventArgs e) { base.OnInvalidated(e); if (IsHandleCreated) Lay(); }
 
         int HitTest(Point p, bool nearest = false)
         {
             var (cols, cell, gap, ox, oy) = Metrics();
-            int c = (int)Math.Floor((p.X - ox) / (cell + gap)), r = (int)Math.Floor((p.Y - oy) / (cell + gap));
+            int c = (int)Math.Floor((p.X - ox) / (cell + gap)), r = (int)Math.Floor((p.Y - oy + _top) / (cell + gap));
             if (c < 0 || c >= cols || r < 0) return nearest ? 0 : -1;
             int i = r * cols + c;
             if (nearest) return Math.Min(i, _ed.Buttons.Count - 1);
@@ -634,6 +703,7 @@ public sealed class DeckEditor : ThemedForm
         {
             base.OnMouseMove(e);
             if (_down >= 0 && e.Button == MouseButtons.Left && !_drag && (Math.Abs(e.X - _downAt.X) > 6 || Math.Abs(e.Y - _downAt.Y) > 6)) _drag = true;
+            if (_drag && _bar.Visible && (e.Y < 30 || e.Y > Height - 30)) { int t0 = _top; ScrollTo(_top + (e.Y < 30 ? -12 : 12)); _downAt.Y -= _top - t0; }   // 끝에 대면 굴림
             int h = _drag ? HitTest(e.Location, true) : HitTest(e.Location);
             if (h != _hover || _drag) { _hover = h; Invalidate(); }
             Cursor = _drag ? Cursors.SizeAll : h >= 0 ? Cursors.Hand : Cursors.Default;
@@ -706,7 +776,7 @@ public sealed class DeckEditor : ThemedForm
                     string ic = (on ? (string)b["onIcon"] : null) ?? (string)b["icon"] ?? "";
                     if (b["piece"] is JsonObject pc) ic = I18n.T("화면 조각") + "\n" + pc["app"];
                     using var f0 = new Font(Theme.UiFamily(), Math.Max(7, r.Width / 11f));
-                    TextRenderer.DrawText(g, I18n.T(ic), f0, Rectangle.Round(new RectangleF(r.X, r.Y + r.Height * 0.22f, r.Width, r.Height * 0.3f)), Color.FromArgb(150, 255, 255, 255), TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+                    TextRenderer.DrawText(g, I18n.T(ic), f0, Rectangle.Round(new RectangleF(r.X, r.Y + r.Height * 0.22f, r.Width, r.Height * 0.3f)), b["color"] == null && !on ? Sub : Color.FromArgb(150, 255, 255, 255), TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
                 }
                 if ((bool?)b["hideLabel"] != true)
                 {
@@ -717,7 +787,7 @@ public sealed class DeckEditor : ThemedForm
                     float size = Math.Clamp(((int?)b["labelSize"] ?? deckLabel) * r.Width / 150f, 6, 30);
                     using var f = (Theme.FontOverride.Length > 0 ? new Font(Theme.FontOverride, size, FontStyle.Bold) : new Font("Segoe UI Semibold", size));
                     TextRenderer.DrawText(g, I18n.T(label), f, Rectangle.Round(new RectangleF(r.X + 4, r.Y + r.Height * 0.6f, r.Width - 8, r.Height * 0.36f)),
-                        ParseColor((string)b["textColor"], Color.White), TextFormatFlags.HorizontalCenter | TextFormatFlags.Top | TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis);
+                        ParseColor((string)b["textColor"], b["color"] == null && !on ? T.Cur.Text : Color.White), TextFormatFlags.HorizontalCenter | TextFormatFlags.Top | TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis);
                 }
                 if (b["longAction"] != null) using (var dot = new SolidBrush(Color.FromArgb(200, 255, 255, 255))) g.FillEllipse(dot, r.Right - 14, r.Y + 8, 6, 6);
             }
@@ -780,7 +850,7 @@ static class ActionDialog
     public static JsonObject Edit(IWin32Window owner, JsonObject cur)
     {
         var Bg = T.Cur.Window; var Card = TCard.CardFill; var Fg = T.Cur.Text;
-        using var f = new ThemedForm { ShowMinMax = false, Text = "동작 편집", Size = new Size(560, 680), StartPosition = FormStartPosition.CenterParent, BackColor = Bg, ForeColor = Fg, Font = new Font(Theme.UiFamily(), Theme.Pt(9.5f)), MinimizeBox = false, MaximizeBox = false };
+        using var f = new ThemedForm { ShowMinMax = false, Text = "동작 편집", Size = DeckTools.Fit(560, 680), StartPosition = FormStartPosition.CenterParent, BackColor = Bg, ForeColor = Fg, Font = new Font(Theme.UiFamily(), Theme.Pt(9.5f)), MinimizeBox = false, MaximizeBox = false };
         var type = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Top, BackColor = Card, ForeColor = Fg };
         foreach (var t in Types) type.Items.Add(I18n.T(t.name));
         var body = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Padding = new Padding(0, 8, 0, 0) };
@@ -793,6 +863,7 @@ static class ActionDialog
         f.Padding = new Padding(12, f.Padding.Top + 8, 12, 12);
         f.Controls.Add(body); f.Controls.Add(type); f.Controls.Add(buttons);
         f.AcceptButton = null; f.CancelButton = cancel;
+        HostWindow.DarkBars(body); body.ControlAdded += (s, e) => { void D(Control c) { if (c is ListBox or TextBox { Multiline: true }) HostWindow.DarkBars(c); foreach (Control k in c.Controls) D(k); } D(e.Control); };
 
         var boxes = new Dictionary<string, TextBox>();
         TextBox appList = null; DeckTools.FlowBox steps = null; CheckBox wait = null;
@@ -805,12 +876,12 @@ static class ActionDialog
             if (t == "launch_multi")
             {
                 LaunchModeRow(true);
-                body.Controls.Add(new Label { Text = "한 줄에 프로그램 하나. 버튼을 누르면 모두 한꺼번에 실행됩니다.", AutoSize = true, MaximumSize = new Size(470, 0), Margin = new Padding(0, 8, 0, 2) });
+                body.Controls.Add(new Label { Text = "한 줄에 프로그램 하나. 버튼을 누르면 모두 한꺼번에 실행됩니다.", AutoSize = true, MaximumSize = new Size(T.Dpi(470), 0), Margin = new Padding(0, 8, 0, 2) });
                 appList = new TextBox
                 {
-                    Multiline = true, ScrollBars = ScrollBars.Vertical, AcceptsReturn = true, Width = 470, Height = 120, BackColor = Card, ForeColor = Fg, Font = new Font("Consolas", Theme.Pt(9.5f)),
+                    Multiline = true, ScrollBars = ScrollBars.Vertical, AcceptsReturn = true, Width = T.Dpi(470), Height = T.Dpi(120), BackColor = Card, ForeColor = Fg, Font = new Font("Consolas", Theme.Pt(9.5f)),
                     Text = cur != null && (string)cur["type"] == "launch_multi" ? AppsToText(cur["apps"] as JsonArray) : "",
-                    PlaceholderText = "위 목록에서 고르거나, 한 줄에 하나씩 경로를 적으세요"
+                    PlaceholderText = I18n.T("위 목록에서 고르거나, 한 줄에 하나씩 경로를 적으세요")
                 };
                 body.Controls.Add(appList);
                 DirectPanel(true);
@@ -828,13 +899,13 @@ static class ActionDialog
             foreach (var (key, label, hint) in Fields.GetValueOrDefault(t, Array.Empty<(string, string, string)>()))
             {
                 body.Controls.Add(new Label { Text = label, AutoSize = true, ForeColor = T.Cur.SubText, Margin = new Padding(0, 6, 0, 2) });
-                var tb = new TextBox { Width = 470, BackColor = Card, ForeColor = Fg, BorderStyle = BorderStyle.FixedSingle, PlaceholderText = hint, Text = cur != null && (string)cur["type"] == t ? cur[key]?.ToString() ?? "" : "" };
-                if (MultiFields.Contains(key)) { tb.Multiline = true; tb.AcceptsReturn = true; tb.ScrollBars = ScrollBars.Vertical; tb.Height = 70; tb.Font = new Font("Consolas", Theme.Pt(9f)); tb.Text = tb.Text.Replace("\r\n", "\n").Replace("\n", "\r\n"); }
+                var tb = new TextBox { Width = T.Dpi(470), BackColor = Card, ForeColor = Fg, BorderStyle = BorderStyle.FixedSingle, PlaceholderText = I18n.T(hint), Text = cur != null && (string)cur["type"] == t ? cur[key]?.ToString() ?? "" : "" };
+                if (MultiFields.Contains(key)) { tb.Multiline = true; tb.AcceptsReturn = true; tb.ScrollBars = ScrollBars.Vertical; tb.Height = T.Dpi(70); tb.Font = new Font("Consolas", Theme.Pt(9f)); tb.Text = tb.Text.Replace("\r\n", "\n").Replace("\n", "\r\n"); }
                 boxes[key] = tb; body.Controls.Add(tb);
             }
             if (t == "launch") { DirectPanel(false); ApplyLaunchMode(); }
             if (t == "command") { wait = new CheckBox { Text = "끝날 때까지 기다리기 (실패하면 알려 줌 · 다시 누르면 멈춤)", AutoSize = true, Margin = new Padding(0, 8, 0, 4), Checked = (string)cur?["type"] == "command" && cur["wait"]?.ToString() is "true" or "True" }; body.Controls.Add(wait); }
-            if (t == "command") body.Controls.Add(new Label { Text = "주의: 아무 명령이나 실행됩니다. TapDeck 창의 '명령 실행 허용'이 켜져 있어야 합니다.", AutoSize = true, ForeColor = Color.Orange, MaximumSize = new Size(470, 0) });
+            if (t == "command") body.Controls.Add(new Label { Text = "주의: 아무 명령이나 실행됩니다. TapDeck 창의 '명령 실행 허용'이 켜져 있어야 합니다.", AutoSize = true, ForeColor = Color.Orange, MaximumSize = new Size(T.Dpi(470), 0) });
         }
 
         // ── Now 앱: 앱 고르기 → 동작 고르기 → 동작에 필요한 칸 ──
@@ -842,9 +913,9 @@ static class ActionDialog
         {
             var apps = NowApps.Scan().OrderBy(x => x.found == null).ToList();
             bool mine = cur != null && (string)cur["type"] == "now";
-            Label Cap(string s) => new() { Text = s, AutoSize = true, ForeColor = T.Cur.SubText, MaximumSize = new Size(470, 0), Margin = new Padding(0, 6, 0, 2) };
-            var appBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 470, BackColor = Card, ForeColor = Fg };
-            var opBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = 470, BackColor = Card, ForeColor = Fg };
+            Label Cap(string s) => new() { Text = s, AutoSize = true, ForeColor = T.Cur.SubText, MaximumSize = new Size(T.Dpi(470), 0), Margin = new Padding(0, 6, 0, 2) };
+            var appBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = T.Dpi(470), BackColor = Card, ForeColor = Fg };
+            var opBox = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = T.Dpi(470), BackColor = Card, ForeColor = Fg };
             foreach (var x in apps) appBox.Items.Add(NowApps.NameOf(x.app.Id) + " — " + I18n.T(x.app.Desc) + (x.found == null ? "  (" + I18n.T("설치 안 됨") + ")" : ""));
             var args = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false, Margin = new Padding(0) };
             body.Controls.Add(Cap("앱")); body.Controls.Add(appBox); body.Controls.Add(Cap("동작")); body.Controls.Add(opBox); body.Controls.Add(args);
@@ -858,7 +929,7 @@ static class ActionDialog
                 foreach (var p in op.Params ?? Array.Empty<NowApps.Param>())
                 {
                     args.Controls.Add(Cap(p.Label));
-                    var tb = new TextBox { Width = 470, BackColor = Card, ForeColor = Fg, BorderStyle = BorderStyle.FixedSingle, PlaceholderText = I18n.T(p.Hint), Text = same ? cur[p.Key]?.ToString() ?? "" : "" };
+                    var tb = new TextBox { Width = T.Dpi(470), BackColor = Card, ForeColor = Fg, BorderStyle = BorderStyle.FixedSingle, PlaceholderText = I18n.T(p.Hint), Text = same ? cur[p.Key]?.ToString() ?? "" : "" };
                     boxes[p.Key] = tb; args.Controls.Add(tb);
                 }
                 if (op.Admin) args.Controls.Add(Cap("관리자 권한이 필요합니다. TapDeck 이 일반 권한이면 누를 때 PC 에 확인 창이 뜹니다."));
@@ -896,9 +967,9 @@ static class ActionDialog
             body.Controls.Add(row);
 
             var panel = new FlowLayoutPanel { AutoSize = true, FlowDirection = FlowDirection.TopDown, WrapContents = false, Margin = new Padding(0) };
-            var search = new TextBox { Width = 470, BackColor = Card, ForeColor = Fg, BorderStyle = BorderStyle.FixedSingle, PlaceholderText = "검색 (예: obs, 디스코드, 계산기)" };
-            var list = new ListBox { Width = 470, Height = 150, BackColor = Card, ForeColor = Fg, BorderStyle = BorderStyle.FixedSingle, IntegralHeight = false, SelectionMode = multi ? SelectionMode.MultiExtended : SelectionMode.One };
-            var info = new Label { AutoSize = true, ForeColor = T.Cur.SubText, Text = "설치된 프로그램을 불러오는 중…", MaximumSize = new Size(470, 0) };
+            var search = new TextBox { Width = T.Dpi(470), BackColor = Card, ForeColor = Fg, BorderStyle = BorderStyle.FixedSingle, PlaceholderText = I18n.T("검색 (예: obs, 디스코드, 계산기)") };
+            var list = new ListBox { Width = T.Dpi(470), Height = T.Dpi(150), BackColor = Card, ForeColor = Fg, BorderStyle = BorderStyle.FixedSingle, IntegralHeight = false, SelectionMode = multi ? SelectionMode.MultiExtended : SelectionMode.One };
+            var info = new Label { AutoSize = true, ForeColor = T.Cur.SubText, Text = "설치된 프로그램을 불러오는 중…", MaximumSize = new Size(T.Dpi(470), 0) };
             panel.Controls.Add(search); panel.Controls.Add(list);
             List<InstalledApps.App> all = new();
             void Fill()
@@ -959,7 +1030,7 @@ static class ActionDialog
             };
             panel.Controls.Add(browse);
             panel.Controls.Add(new Label { Text = "문법 예시", AutoSize = true, ForeColor = T.Cur.SubText, Margin = new Padding(0, 10, 0, 2) });
-            static string Ex(params (string code, string what)[] rows) => string.Join("\r\n", rows.Select(r => r.what == null ? r.code : r.code.PadRight(40) + "  " + r.what));
+            static string Ex(params (string code, string what)[] rows) => string.Join("\r\n", rows.Select(r => r.what == null ? r.code : r.code.PadRight(40) + "  " + I18n.T(r.what)));
             string ex = multi
                 ? Ex((@"C:\Program Files\obs-studio\bin\64bit\obs64.exe | --startreplaybuffer", null),
                      ("chrome.exe | https://twitch.tv", null),
@@ -975,9 +1046,9 @@ static class ActionDialog
                      (@"shell:AppsFolder\<AppID>", "스토어 앱 (목록에서 고르면 자동)"),
                      ("--profile \"Game 1\"", "인수 칸 예시"),
                      (@"C:\Games", "작업 폴더 칸 예시"));
-            var exBox = new TextBox { Text = ex, Multiline = true, ReadOnly = true, Width = 470, Height = multi ? 122 : 150, BorderStyle = BorderStyle.FixedSingle, BackColor = Card, ForeColor = T.Cur.SubText, Font = new Font("Consolas", Theme.Pt(8.5f)), ScrollBars = ScrollBars.Horizontal, WordWrap = false };
+            var exBox = new TextBox { Text = ex, Multiline = true, ReadOnly = true, Width = T.Dpi(470), Height = T.Dpi(multi ? 122 : 150), BorderStyle = BorderStyle.FixedSingle, BackColor = Card, ForeColor = T.Cur.SubText, Font = new Font("Consolas", Theme.Pt(8.5f)), ScrollBars = ScrollBars.Horizontal, WordWrap = false };
             panel.Controls.Add(exBox);
-            if (multi) panel.Controls.Add(new Label { Text = "인수는 '경로 | 인수' 처럼 | 뒤에. 경로에 띄어쓰기가 있어도 따옴표는 필요 없습니다.", AutoSize = true, ForeColor = T.Cur.SubText, MaximumSize = new Size(470, 0) });
+            if (multi) panel.Controls.Add(new Label { Text = "인수는 '경로 | 인수' 처럼 | 뒤에. 경로에 띄어쓰기가 있어도 따옴표는 필요 없습니다.", AutoSize = true, ForeColor = T.Cur.SubText, MaximumSize = new Size(T.Dpi(470), 0) });
             body.Controls.Add(panel);
             directPanel = panel;
         }
@@ -1029,10 +1100,15 @@ static class ActionDialog
             {
                 string v = tb.Text.Trim();
                 if (v.Length == 0) continue;
-                if (IntFields.Contains(k)) { if (int.TryParse(v, out int n)) a[k] = n; else { error = k + " 는 숫자여야 합니다"; return null; } }
+                if (IntFields.Contains(k)) { if (int.TryParse(v, out int n)) a[k] = n; else { error = I18n.T(Fields[t].First(x => x.key == k).label) + ": " + I18n.T("숫자로 적으세요"); return null; } }
                 else a[k] = k == "text" ? tb.Text : MultiFields.Contains(k) ? tb.Text.Replace("\r\n", "\n") : v;
             }
             if (wait?.Checked == true) a["wait"] = true;
+            // 비워 두면 눌러도 아무 일이 없는 칸은 여기서 알려 준다
+            string need = t switch { "hotkey" => "keys", "key" => "key", "launch" => "path", "url" or "http" => "url", "sound" => "file", "command" => "cmd", "media" or "power" or "obs" => "action", "app_volume" => "app", "audio_device" => "device", _ => null };
+            if (need != null && a[need] == null) { error = I18n.T("칸을 채우세요: ") + I18n.T(Fields[t].First(x => x.key == need).label); return null; }
+            if (t is "volume" or "app_volume" && a["delta"] == null && a["level"] == null && a["mute"] == null) { error = "변화량, 값, 음소거 가운데 하나를 적으세요"; return null; }
+            try { if (t == "hotkey") Input.Parse((string)a["keys"]); else if (t == "key") Input.Known((string)a["key"]); } catch (ArgumentException ex) { error = ex.Message; return null; }
             if (t == "launch")
             {
                 a["from"] = launchMode;

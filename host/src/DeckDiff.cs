@@ -172,7 +172,7 @@ public static class DeckDiff
     {
         var d = old.DeepClone(); var cur = Flat(Pages(now).Where(p => p is JsonObject).ToList());
         foreach (var p in Pages(d)) foreach (var b in Btns(p))
-            if (b is JsonObject o && cur.TryGetValue(Id(b), out var x) && (x.b["state"] != null || o["state"] != null)) { if (x.b["state"] is { } s) o["state"] = s.DeepClone(); else o.Remove("state"); }
+            if (b is JsonObject o && cur.TryGetValue(Id(b), out var x) && (x.b["state"] != null || o["state"] != null)) { if (x.b["state"] is { } s && (string)o["kind"] == "toggle") o["state"] = s.DeepClone(); else o.Remove("state"); }
         return d;
     }
 }

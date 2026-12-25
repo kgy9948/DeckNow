@@ -35,6 +35,13 @@ fun ConnectScreen(onConnected: () -> Unit) {
     /** 깨우는 중인 PC id → 지난 초 */
     var waking by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
 
+    var forget by remember { mutableStateOf<SavedHost?>(null) }
+    forget?.let { h ->
+        AlertDialog(onDismissRequest = { forget = null }, title = { Text("${h.name} 삭제") }, text = { Text("이 기기에서 이 PC 를 지울까요? 다시 쓰려면 PC 에 보이는 PIN 을 입력해야 합니다.") },
+            confirmButton = { Button(onClick = { forget = null; PcClient.forget(h); saved = PcClient.savedHosts() }, colors = ButtonDefaults.buttonColors(containerColor = Bad)) { Text("삭제") } },
+            dismissButton = { TextButton(onClick = { forget = null }) { Text("취소") } })
+    }
+
     fun wake(h: SavedHost) {
         if (waking.containsKey(h.id)) return
         scope.launch {
@@ -101,7 +108,7 @@ fun ConnectScreen(onConnected: () -> Unit) {
                                 }
                         }
                         if (cur) Text("사용 중", color = Accent, fontSize = 12.sp, modifier = Modifier.padding(end = 8.dp))
-                        IconButton(onClick = { PcClient.forget(h); saved = PcClient.savedHosts() }) { Icon(Icons.Filled.Delete, "삭제", tint = TextSub) }
+                        IconButton(onClick = { forget = h }) { Icon(Icons.Filled.Delete, "삭제", tint = TextSub) }
                     }
                     Spacer(Modifier.height(8.dp))
                 }
@@ -134,7 +141,7 @@ fun ConnectScreen(onConnected: () -> Unit) {
                 OutlinedTextField(manual, { manual = it }, label = { Text("PC 주소 (예: 192.168.0.6 또는 192.168.0.6:48101)") }, singleLine = true, modifier = Modifier.weight(1f))
                 Spacer(Modifier.width(12.dp))
                 Button(onClick = {
-                    val parts = manual.trim().split(":")
+                    val parts = manual.trim().removePrefix("http://").removePrefix("https://").trimEnd('/').split(":")
                     val addr = parts[0]; val port = parts.getOrNull(1)?.toIntOrNull() ?: 48101
                     scope.launch {
                         try {

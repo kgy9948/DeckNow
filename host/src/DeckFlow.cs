@@ -158,9 +158,13 @@ public sealed class FlowRun
     {
         string t = (string)(a as JsonObject)?["type"] ?? "";
         if (t is "wait" or "if" or "repeat" or "stop") return true;
+        // 2초 넘게 기다리는 매크로도 뒤에서 이어지고 다시 누르면 멈추게
+        if (t == "macro" && Waits(a) > 2000) return true;
         if (t == "command") return a["wait"] is JsonValue v && v.TryGetValue(out bool w) && w;
         return t == "macro" && a["steps"] is JsonArray l && l.Any(IsFlow);
     }
+
+    static long Waits(JsonNode a) => (a?["steps"] as JsonArray)?.Sum(s => (s as JsonObject)?["type"]?.ToString() switch { "delay" => Math.Clamp(Int(s["ms"], 100), 0, 3_600_000), "macro" => Waits(s), _ => 0L }) ?? 0;
 
     public object View()
     {
@@ -178,9 +182,12 @@ public static class FlowRuns
     public static async Task<string> Press(string key, JsonNode action, Func<JsonNode, CancellationToken, Task<string>> run)
     {
         key = string.IsNullOrEmpty(key) ? "-" + Guid.NewGuid().ToString("N") : key;
-        if (_byKey.TryGetValue(key, out var old) && old.Alive) { old.Stop(); await Task.WhenAny(old.Done, Task.Delay(1500)); return "흐름을 멈췄습니다"; }
-        var f = Make(run, key, false);
-        _byKey[key] = _byId[f.Id] = f;
+        FlowRun f, old;
+        lock (_byKey)   // 거의 동시에 두 번 눌러도 둘이 같이 돌지 않게
+        {
+            if (!(_byKey.TryGetValue(key, out old) && old.Alive)) { old = null; f = Make(run, key, false); _byKey[key] = _byId[f.Id] = f; } else f = null;
+        }
+        if (old != null) { old.Stop(); await Task.WhenAny(old.Done, Task.Delay(1500)); return "흐름을 멈췄습니다"; }
         f.Start((string)action["type"] == "macro" ? action["steps"] as JsonArray : new JsonArray(action.DeepClone()));
         await Task.WhenAny(f.Done, Task.Delay(2500));
         Sweep();
@@ -201,6 +208,7 @@ public static class FlowRuns
 
     public static FlowRun Get(string id) => id != null && _byId.TryGetValue(id, out var f) ? f : throw new KeyNotFoundException("끝났거나 없는 흐름입니다");
     public static void StopAll() { foreach (var f in _byId.Values) f.Stop(); }
+    public static void WaitAll(int ms) { try { Task.WaitAll(_byId.Values.Select(f => f.Done).ToArray(), ms); } catch { } }
     /// <summary>돌고 있는 버튼 (화면에 고리로 보임)</summary>
     public static bool Running(string key) => key != null && _byKey.TryGetValue(key, out var f) && f.Alive;
 

@@ -62,10 +62,14 @@ fun isFlow(a: JSONObject?): Boolean = when (a?.optString("type")) {
     else -> false
 }
 
+/** 뒤에서 이어지는 동작: 흐름과 2초 넘게 기다리는 매크로 (PC 1.9.2 부터) */
+fun runsOn(a: JSONObject?): Boolean = isFlow(a) || (a?.optString("type") == "macro" && waits(a) > 2000)
+private fun waits(a: JSONObject): Long = a.optJSONArray("steps")?.objects()?.sumOf { if (it.optString("type") == "delay") it.optLong("ms", 100).coerceIn(0, 3_600_000) else if (it.optString("type") == "macro") waits(it) else 0L } ?: 0L
+
 @Composable
 fun DeckLivePoller(buttons: List<JSONObject>) {
     val owner = LocalLifecycleOwner.current
-    val watch = buttons.filter { b -> b.has("stateFrom") || listOf("action", "longAction", "offAction").any { isFlow(b.optJSONObject(it)) } }
+    val watch = buttons.filter { b -> b.has("stateFrom") || listOf("action", "longAction", "offAction").any { runsOn(b.optJSONObject(it)) } }
     val sig = watch.joinToString("|") { it.optString("id") + it.opt("stateFrom") } + DeckSource.mode
     LaunchedEffect(sig) {
         if (watch.isEmpty()) return@LaunchedEffect

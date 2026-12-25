@@ -16,7 +16,7 @@
     <Product>TapDeck</Product>
     <AssemblyTitle>TapDeck</AssemblyTitle>
     <RootNamespace>PcLink</RootNamespace>
-    <Version>1.9.1</Version>
+    <Version>1.9.2</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
     <SelfContained>true</SelfContained>
@@ -32,6 +32,8 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="9.0.0" />
+    <!-- 위 패키지가 데려오는 SQLite(2.1.10)에 알려진 취약점(CVE-2025-6965)이 있어 고쳐진 것으로 -->
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.14" />
     <PackageReference Include="NAudio" Version="2.2.1" />
     <PackageReference Include="System.ServiceProcess.ServiceController" Version="11.0.0" />
   </ItemGroup>

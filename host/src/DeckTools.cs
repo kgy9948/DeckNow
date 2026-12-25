@@ -55,12 +55,12 @@ static class DeckTools
     };
 
     // ── 작은 부품 ──
-    public static Label Cap(string t, int width) => new() { Text = t, AutoSize = true, MaximumSize = new Size(width, 0), ForeColor = T.Cur.SubText, Margin = new Padding(0, 8, 0, 2) };
+    public static Label Cap(string t, int width) => new() { Text = t, AutoSize = true, MaximumSize = new Size(T.Dpi(width), 0), ForeColor = T.Cur.SubText, Margin = new Padding(0, 8, 0, 2) };
     public static Button Btn(string t) => new() { Text = t, FlatStyle = FlatStyle.Flat, AutoSize = true, ForeColor = T.Cur.Text, BackColor = T.Cur.Surface2, Margin = new Padding(0, 3, 6, 3) };
-    public static TextBox Box(string v, string hint, int width) => new() { Text = v, PlaceholderText = I18n.T(hint), Width = width, BackColor = T.Cur.Window, ForeColor = T.Cur.Text, BorderStyle = BorderStyle.FixedSingle };
+    public static TextBox Box(string v, string hint, int width) => new() { Text = v, PlaceholderText = I18n.T(hint), Width = T.Dpi(width), BackColor = T.Cur.Window, ForeColor = T.Cur.Text, BorderStyle = BorderStyle.FixedSingle };
     public static ComboBox Pick(IReadOnlyDictionary<string, string> items, string cur, int width, Action<string> set, bool translate = true)
     {
-        var c = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, Width = width, BackColor = T.Cur.Window, ForeColor = T.Cur.Text };
+        var c = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, Width = T.Dpi(width), BackColor = T.Cur.Window, ForeColor = T.Cur.Text };
         var keys = items.Keys.ToList();
         foreach (var k in keys) c.Items.Add(translate ? I18n.T(items[k]) : items[k]);
         if (keys.Count > 0) c.SelectedIndex = Math.Max(0, keys.IndexOf(cur));
@@ -68,10 +68,11 @@ static class DeckTools
         c.MouseWheel += (s, e) => { if (!c.DroppedDown) ((HandledMouseEventArgs)e).Handled = true; };   // 스크롤하다 값이 바뀌지 않게
         return c;
     }
+    /// <summary>화면 배율대로, 화면보다 크지 않게</summary>
+    public static Size Fit(int w, int h) { var wa = Screen.FromPoint(Cursor.Position).WorkingArea; return new(Math.Min(T.Dpi(w), wa.Width - 20), Math.Min(T.Dpi(h), wa.Height - 20)); }
     public static ThemedForm Form(string title, int w, int h)
     {
-        var wa = Screen.FromPoint(Cursor.Position).WorkingArea;
-        return new() { Text = title, ShowMinMax = false, MinimizeBox = false, MaximizeBox = false, ShowInTaskbar = false, Size = new Size(Math.Min(w, wa.Width - 20), Math.Min(h, wa.Height - 20)), StartPosition = FormStartPosition.CenterParent, BackColor = T.Cur.Window, ForeColor = T.Cur.Text, Font = new Font(Theme.UiFamily(), Theme.Pt(9.5f)) };
+        return new() { Text = title, ShowMinMax = false, MinimizeBox = false, MaximizeBox = false, ShowInTaskbar = false, Size = Fit(w, h), StartPosition = FormStartPosition.CenterParent, BackColor = T.Cur.Window, ForeColor = T.Cur.Text, Font = new Font(Theme.UiFamily(), Theme.Pt(9.5f)) };
     }
     /// <summary>아래 단추 줄: 확인 · 취소</summary>
     public static (Button ok, FlowLayoutPanel row) OkRow(ThemedForm f)
@@ -95,7 +96,7 @@ static class DeckTools
 
         public StateBox(JsonObject f, IReadOnlyDictionary<string, string> kinds, int width, Action changed)
         {
-            _f = f; _changed = changed; _w = width; _now.MaximumSize = new Size(width, 0);
+            _f = f; _changed = changed; _w = width; _now.MaximumSize = new Size(T.Dpi(width), 0);
             AutoSize = true; FlowDirection = FlowDirection.TopDown; WrapContents = false; Margin = Padding.Empty;
             if (S(f, "kind").Length == 0) f["kind"] = kinds.Keys.First();
             Controls.Add(Pick(kinds, S(f, "kind"), width, k => { string app = S(_f, "app"); foreach (var x in _f.Select(x => x.Key).ToList()) _f.Remove(x); _f["kind"] = k; if (k.StartsWith("app_") && app.Length > 0) _f["app"] = app; Fill(); _changed(); }));
@@ -109,7 +110,7 @@ static class DeckTools
         {
             _fields.Controls.Add(Cap(label, _w));
             var t = Box(S(_f, k), hint, _w);
-            if (multi) { t.Multiline = true; t.Height = 54; t.AcceptsReturn = true; t.Text = t.Text.Replace("\n", "\r\n"); }
+            if (multi) { t.Multiline = true; t.Height = T.Dpi(54); t.AcceptsReturn = true; t.Text = t.Text.Replace("\n", "\r\n"); }
             t.TextChanged += (s, e) => { string v = t.Text.Replace("\r\n", "\n"); if (v.Trim().Length == 0) _f.Remove(k); else _f[k] = v.Trim(); _now.Text = ""; _changed(); };
             _fields.Controls.Add(t);
         }
@@ -168,12 +169,12 @@ static class DeckTools
         public FlowBox(JsonArray steps, int width, int height)
         {
             Steps = steps?.DeepClone().AsArray() ?? new JsonArray();
-            Size = new Size(width, height); Margin = Padding.Empty;
+            Size = new Size(T.Dpi(width), T.Dpi(height)); Margin = Padding.Empty;
             _tree = new TreeView { Dock = DockStyle.Fill, BackColor = T.Cur.Window, ForeColor = T.Cur.Text, BorderStyle = BorderStyle.FixedSingle, HideSelection = false, FullRowSelect = true, ShowLines = true, ItemHeight = Math.Max(24, (int)(T.Cur.Font.Height * 1.5f)) };
             _json = new TextBox { Dock = DockStyle.Fill, Visible = false, Multiline = true, ScrollBars = ScrollBars.Vertical, AcceptsReturn = true, BackColor = T.Cur.Window, ForeColor = T.Cur.Text, Font = new Font("Consolas", Theme.Pt(9.5f)) };
             _bar = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true }; _run = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true };
-            _msg = new Label { Dock = DockStyle.Bottom, AutoSize = true, MaximumSize = new Size(width, 0), ForeColor = T.Cur.SubText, Padding = new Padding(0, 4, 0, 2) };
-            Controls.Add(_tree); Controls.Add(_json); Controls.Add(_msg); Controls.Add(_bar); Controls.Add(_run); _tree.BringToFront(); _json.BringToFront();
+            _msg = new Label { Dock = DockStyle.Bottom, AutoSize = true, MaximumSize = new Size(T.Dpi(width), 0), ForeColor = T.Cur.SubText, Padding = new Padding(0, 4, 0, 2) };
+            Controls.Add(_tree); Controls.Add(_json); Controls.Add(_msg); Controls.Add(_bar); Controls.Add(_run); HostWindow.DarkBars(_tree); HostWindow.DarkBars(_json); _tree.BringToFront(); _json.BringToFront();
 
             var add = Btn("단계 넣기 ▾"); var edit = Btn("편집"); var up = Btn("▲"); var down = Btn("▼"); var del = Btn("지우기"); var raw = Btn("JSON");
             _bar.Controls.AddRange(new Control[] { add, edit, up, down, del, raw });
@@ -282,10 +283,10 @@ static class DeckTools
     {
         s = s.DeepClone().AsObject(); string t = S(s, "type"); const int W = 400;
         using var f = Form(t switch { "delay" => "잠깐 기다리기", "wait" => "될 때까지 기다리기", "if" => "조건", _ => "반복" }, 470, t == "delay" ? 220 : 560);
-        var body = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true }; f.Controls.Add(body); var (ok, _) = OkRow(f); f.Padding = new Padding(14, f.Padding.Top + 6, 14, 12); body.BringToFront();
+        var body = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true }; HostWindow.DarkBars(body); f.Controls.Add(body); var (ok, _) = OkRow(f); f.Padding = new Padding(14, f.Padding.Top + 6, 14, 12); body.BringToFront();
         void Num(string k, string label, int min, int max, int def)
         {
-            body.Controls.Add(Cap(label, W)); var n = new NumericUpDown { Minimum = min, Maximum = max, Width = 120, Value = Math.Clamp(I(s, k, def), min, max), BackColor = T.Cur.Window, ForeColor = T.Cur.Text, BorderStyle = BorderStyle.FixedSingle };
+            body.Controls.Add(Cap(label, W)); var n = new NumericUpDown { Minimum = min, Maximum = max, Width = T.Dpi(120), Value = Math.Clamp(I(s, k, def), min, max), BackColor = T.Cur.Window, ForeColor = T.Cur.Text, BorderStyle = BorderStyle.FixedSingle };
             s[k] = (int)n.Value; n.ValueChanged += (a, e) => s[k] = (int)n.Value; body.Controls.Add(n);
         }
         void Build()
@@ -317,7 +318,7 @@ static class DeckTools
     internal sealed class PieceForm : ThemedForm
     {
         public JsonObject Result;
-        readonly ComboBox _win = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = 520, BackColor = T.Cur.Surface2, ForeColor = T.Cur.Text, FlatStyle = FlatStyle.Flat, Margin = new Padding(0, 6, 8, 3) };
+        readonly ComboBox _win = new() { DropDownStyle = ComboBoxStyle.DropDownList, Width = T.Dpi(520), BackColor = T.Cur.Surface2, ForeColor = T.Cur.Text, FlatStyle = FlatStyle.Flat, Margin = new Padding(0, 6, 8, 3) };
         readonly Canvas _c = new() { Dock = DockStyle.Fill };
         readonly List<JsonNode> _list = new();
         readonly Label _size = new() { AutoSize = true, Margin = new Padding(8, 10, 8, 0) };
@@ -356,7 +357,7 @@ static class DeckTools
         public PieceForm(JsonObject old)
         {
             Text = "화면 조각 고르기"; ShowInTaskbar = false; MinimizeBox = false; StartPosition = FormStartPosition.CenterParent; Font = new Font(Theme.UiFamily(), Theme.Pt(9.5f));
-            var wa = Screen.FromPoint(Cursor.Position).WorkingArea; Size = new Size(Math.Min(1060, wa.Width - 20), Math.Min(760, wa.Height - 20));
+            Size = Fit(1060, 760);
             var top = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(10, 4, 10, 4) }; var again = Btn("다시 찍기"); top.Controls.Add(_win); top.Controls.Add(again); top.Controls.Add(Cap("보여 줄 곳을 끌어서 고르세요. 모서리를 끌면 크기, 안쪽을 끌면 자리가 바뀝니다", 900));
             Controls.Add(_c); Controls.Add(top); var (ok, row) = OkRow(this); row.Padding = new Padding(10, 6, 10, 8); row.Controls.Add(_size); _c.BringToFront(); ok.Enabled = false;
             foreach (var w in JsonSerializer.SerializeToNode(ScreenStream.Windows()).AsArray())
@@ -405,11 +406,11 @@ static class DeckTools
         var rules = (doc["rules"] as JsonArray ?? new()).DeepClone().AsArray();
         var on = new CheckBox { Text = "상황에 맞는 페이지로 바꾸고 까닭을 보여 주기", Checked = (bool?)doc["rulesOn"] == true, AutoSize = true, Dock = DockStyle.Top, Padding = new Padding(0, 4, 0, 4) };
         var info = Cap("PC 의 앞 창, 시간, 기기에 맞는 규칙을 위에서부터 찾습니다. 조건을 비운 규칙은 늘 맞으므로 맨 아래에 두세요.", 570); info.Dock = DockStyle.Top;
-        var list = new ListBox { Dock = DockStyle.Fill, BackColor = TCard.CardFill, ForeColor = T.Cur.Text, BorderStyle = BorderStyle.FixedSingle, IntegralHeight = false, ItemHeight = 28, DrawMode = DrawMode.OwnerDrawFixed };
+        var list = new ListBox { Dock = DockStyle.Fill, BackColor = TCard.CardFill, ForeColor = T.Cur.Text, BorderStyle = BorderStyle.FixedSingle, IntegralHeight = false, ItemHeight = T.Dpi(28), DrawMode = DrawMode.OwnerDrawFixed };
         var now = Cap("", 570); now.Dock = DockStyle.Bottom; var bar = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true };
         var add = Btn("규칙 넣기"); var ed = Btn("편집"); var up = Btn("▲"); var down = Btn("▼"); var del = Btn("지우기"); bar.Controls.AddRange(new Control[] { add, ed, up, down, del });
         f.Controls.Add(list); f.Controls.Add(info); f.Controls.Add(on); f.Controls.Add(now); f.Controls.Add(bar); OkRow(f); f.Padding = new Padding(16, f.Padding.Top + 8, 16, 12); list.BringToFront();
-        string hit = null;
+        HostWindow.DarkBars(list); string hit = null;
         list.DrawItem += (s, e) =>
         {
             if (e.Index < 0 || e.Index >= rules.Count) return; bool sel = (e.State & DrawItemState.Selected) != 0, h = S(rules[e.Index], "id") == hit;
@@ -434,7 +435,7 @@ static class DeckTools
     static JsonObject RuleForm(IWin32Window owner, JsonObject doc, JsonObject r)
     {
         r = r.DeepClone().AsObject(); const int W = 400; using var f = Form("규칙", 470, 540); static string J(JsonNode a) => string.Join(", ", (a as JsonArray ?? new()).Select(x => x?.ToString()));
-        var b = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true }; f.Controls.Add(b); var (ok, _) = OkRow(f); f.Padding = new Padding(16, f.Padding.Top + 6, 16, 12); b.BringToFront();
+        var b = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true }; HostWindow.DarkBars(b); f.Controls.Add(b); var (ok, _) = OkRow(f); f.Padding = new Padding(16, f.Padding.Top + 6, 16, 12); b.BringToFront();
         TextBox Row(string l, string v, string hint) { b.Controls.Add(Cap(l, W)); var t = Box(v, hint, W); b.Controls.Add(t); return t; }
         b.Controls.Add(Cap("열 페이지", W)); b.Controls.Add(Pick(doc["pages"].AsArray().ToDictionary(p => S(p, "id"), p => S(p, "name", "?")), S(r, "page"), W, k => r["page"] = k, false));
         var apps = Row("PC 앞 창의 프로그램 (선택)", J(r["apps"]), "예: chrome.exe, obs64.exe"); var from = Row("시간 (선택): 부터", S(r, "from"), "18:00"); var to = Row("까지", S(r, "to"), "23:00");
@@ -461,9 +462,9 @@ static class DeckTools
     internal static ThemedForm HistoryForm(Deck deck, JsonObject doc, out Func<JsonObject> result)
     {
         var f = Form("편집 기록 · 비교", 900, 580); JsonObject got = null; JsonNode old = null; List<DeckDiff.Change> ch = new();
-        ListView Lv(params (string, int)[] cols) { var l = new ListView { View = View.Details, FullRowSelect = true, MultiSelect = false, HideSelection = false, HeaderStyle = ColumnHeaderStyle.None, Dock = DockStyle.Fill, BackColor = TCard.CardFill, ForeColor = T.Cur.Text, BorderStyle = BorderStyle.FixedSingle, ShowItemToolTips = true }; foreach (var (n, w) in cols) l.Columns.Add(n, w); return l; }
+        ListView Lv(params (string, int)[] cols) { var l = new ListView { View = View.Details, FullRowSelect = true, MultiSelect = false, HideSelection = false, HeaderStyle = ColumnHeaderStyle.None, Dock = DockStyle.Fill, BackColor = TCard.CardFill, ForeColor = T.Cur.Text, BorderStyle = BorderStyle.FixedSingle, ShowItemToolTips = true }; foreach (var (n, w) in cols) l.Columns.Add(n, T.Dpi(w)); HostWindow.DarkBars(l); return l; }
         var left = Lv(("", 215), ("", 115)); var right = Lv(("", 50), ("", 170), ("", 265)); right.MultiSelect = true;
-        var lp = new Panel { Dock = DockStyle.Left, Width = 360, Padding = new Padding(0, 0, 12, 0) }; lp.Controls.Add(left);
+        var lp = new Panel { Dock = DockStyle.Left, Width = T.Dpi(360), Padding = new Padding(0, 0, 12, 0) }; lp.Controls.Add(left);
         var head = Cap("왼쪽에서 비교할 때를 고르면 지금과 다른 점이 나옵니다", 850); head.Dock = DockStyle.Top; head.Padding = new Padding(0, 0, 0, 6);
         var row = new FlowLayoutPanel { Dock = DockStyle.Bottom, AutoSize = true, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(0, 8, 0, 0) }; var no = Btn("닫기"); no.DialogResult = DialogResult.Cancel; var all = Btn("모두 이때처럼"); var one = Btn("고른 것만 되돌리기"); row.Controls.AddRange(new Control[] { no, all, one }); f.CancelButton = no; all.Enabled = one.Enabled = false;
         f.Controls.Add(right); f.Controls.Add(lp); f.Controls.Add(head); f.Controls.Add(row); f.Padding = new Padding(16, f.Padding.Top + 8, 16, 12); right.BringToFront();

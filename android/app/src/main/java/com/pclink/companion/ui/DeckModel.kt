@@ -140,6 +140,15 @@ class ActionState(private val init: JSONObject?) {
         if (init?.has("name") == true) put("namefor", init.optString("path"))
         if (init?.optString("type") == "volume" || init?.optString("type") == "renow_mixer" || init?.optString("type") == "app_volume") put("mode", if (init.has("level")) "level" else if (init.has("mute")) "mute" else "delta")
     }
+    private val stash = HashMap<String, Map<String, String>>()
+    /** 종류 바꾸기. 칸 이름이 같은 종류끼리(미디어 · 전원 · OBS 의 action, 창 · 리플레이의 op) 앞 종류의 값이 따라가지 않게 종류마다 따로 둔다 */
+    fun pick(t: String) {
+        if (t == type) return
+        stash[type] = fields.toMap(); type = t; fields.clear(); stash[t]?.let { fields.putAll(it) }
+    }
+    /** 바뀌었는지 볼 때 쓰는 글 (화면이 스스로 채우는 칸은 빼고) */
+    fun sig() = type + fields.filter { it.key != "from" && it.key != "namefor" && it.value.isNotEmpty() }.toSortedMap() + if (type == "macro") steps.filterNot { it.isWhitespace() } else ""
+
     var steps by mutableStateOf(
         init?.optJSONArray("steps")?.toString(2)
             ?: "[\n  {\"type\": \"hotkey\", \"keys\": \"ctrl+c\"},\n  {\"type\": \"delay\", \"ms\": 200},\n  {\"type\": \"hotkey\", \"keys\": \"ctrl+v\"}\n]"
@@ -158,7 +167,7 @@ class ActionState(private val init: JSONObject?) {
                 if (f("args").isNotEmpty()) a.put("args", f("args")); if (f("cwd").isNotEmpty()) a.put("cwd", f("cwd"))
                 a.put("from", f("from").ifEmpty { "path" }); if (f("name").isNotEmpty() && f("namefor") == f("path")) a.put("name", f("name"))
             }
-            "launch_multi" -> { val arr = textToApps(fields["apps"].orEmpty()); if (arr.length() == 0) return null to "실행할 프로그램을 한 줄에 하나씩 적으세요"; a.put("apps", arr); a.put("from", f("from").ifEmpty { "path" }) }
+            "launch_multi" -> { val arr = textToApps(fields["apps"].orEmpty()); keepAppFields(arr, init?.optJSONArray("apps")); if (arr.length() == 0) return null to "실행할 프로그램을 한 줄에 하나씩 적으세요"; a.put("apps", arr); a.put("from", f("from").ifEmpty { "path" }) }
             "url" -> { if (f("url").isEmpty()) return null to "주소를 적으세요"; a.put("url", f("url")) }
             "http" -> {
                 if (!f("url").startsWith("http://") && !f("url").startsWith("https://")) return null to "http:// 또는 https:// 로 시작하는 주소를 적으세요"
@@ -173,7 +182,7 @@ class ActionState(private val init: JSONObject?) {
             }
             "media" -> a.put("action", f("action").ifEmpty { "playpause" })
             "volume" -> when (f("mode").ifEmpty { "delta" }) {
-                "mute" -> a.put("mute", "toggle")
+                "mute" -> a.put("mute", f("mute").ifEmpty { "toggle" })
                 "level" -> a.put("level", f("level").toIntOrNull()?.coerceIn(0, 100) ?: return null to "볼륨은 0~100 숫자")
                 else -> a.put("delta", f("delta").toIntOrNull() ?: return null to "변화량은 숫자 (예: 10, -10)")
             }
@@ -200,7 +209,7 @@ class ActionState(private val init: JSONObject?) {
                 when (f("mode").ifEmpty { "mute" }) {
                     "level" -> a.put("level", f("level").toIntOrNull()?.coerceIn(0, 200) ?: return null to "음량은 0~200 숫자")
                     "delta" -> a.put("delta", f("delta").toIntOrNull() ?: return null to "변화량은 숫자 (예: 10, -10)")
-                    else -> a.put("mute", "toggle")
+                    else -> a.put("mute", f("mute").ifEmpty { "toggle" })
                 }
             }
             "now" -> {
@@ -222,6 +231,8 @@ class ActionState(private val init: JSONObject?) {
     }
 }
 
+private fun muteText(a: JSONObject) = when (a.optString("mute")) { "on" -> "소리 끄기"; "off" -> "소리 켜기"; else -> "음소거 전환" }
+
 fun actionSummary(a: JSONObject?): String {
     if (a == null) return "없음"
     return when (a.optString("type")) {
@@ -234,16 +245,16 @@ fun actionSummary(a: JSONObject?): String {
         "http" -> "${a.optString("method", "GET")} ${a.optString("url").substringAfter("://").take(22)}"
         "window" -> "창 ${a.optString("op", "focus")}" + (a.optString("app").takeIf { it.isNotEmpty() }?.let { ": $it" } ?: "")
         "media" -> "미디어 ${a.optString("action")}"
-        "volume" -> if (a.has("level")) "볼륨 ${a.optInt("level")}" else if (a.has("mute")) "음소거 전환" else "볼륨 ${if (a.optInt("delta") > 0) "+" else ""}${a.optInt("delta")}"
+        "volume" -> if (a.has("level")) "볼륨 ${a.optInt("level")}" else if (a.has("mute")) muteText(a) else "볼륨 ${if (a.optInt("delta") > 0) "+" else ""}${a.optInt("delta")}"
         "power" -> "전원 ${a.optString("action")}"
-        "app_volume" -> a.optString("app") + " " + if (a.has("level")) "볼륨 ${a.optInt("level")}" else if (a.has("mute")) "음소거 전환" else "볼륨 ${if (a.optInt("delta") > 0) "+" else ""}${a.optInt("delta")}"
+        "app_volume" -> a.optString("app") + " " + if (a.has("level")) "볼륨 ${a.optInt("level")}" else if (a.has("mute")) muteText(a) else "볼륨 ${if (a.optInt("delta") > 0) "+" else ""}${a.optInt("delta")}"
         "mic" -> if (a.has("level")) "마이크 볼륨 ${a.optInt("level")}" else when (a.optString("mute")) { "on" -> "마이크 끄기"; "off" -> "마이크 켜기"; else -> "마이크 켜기/끄기" }
         "obs" -> "OBS ${a.optString("action")} ${a.optString("scene")}".trim()
         "piece" -> "화면 조각 누르기"
         "replay" -> "리플레이 ${a.optString("op")}"
         "macro" -> (if (isFlow(a)) "흐름 " else "매크로 ") + "${a.optJSONArray("steps")?.length() ?: 0}단계"
         "command" -> "명령: ${a.optString("cmd").take(20)}"
-        "renow_mixer" -> "Rewynd ${a.optString("channel")} " + if (a.has("level")) "${a.optInt("level")}%" else if (a.has("delta")) "${a.optInt("delta")}" else "음소거 전환"
+        "renow_mixer" -> "Rewynd ${a.optString("channel")} " + if (a.has("level")) "${a.optInt("level")}%" else if (a.has("delta")) "${a.optInt("delta")}" else muteText(a)
         "now" -> "${a.optString("app")} · ${NowCatalog.opLabel(a.optString("app"), a.optString("op").ifEmpty { "open" })}"
         "page" -> "페이지 이동"
         else -> a.optString("type")
@@ -252,6 +263,8 @@ fun actionSummary(a: JSONObject?): String {
 
 /** 여러 프로그램 목록 ↔ 편집 글자 (한 줄에 하나, '경로 | 인수') */
 fun appsToText(apps: JSONArray): String = apps.objects().joinToString("\n") { o -> o.optString("path") + (o.optString("args").takeIf { it.isNotEmpty() }?.let { " | $it" } ?: "") }
+/** 글자로 고칠 때 보이지 않는 칸(이름 · 작업 폴더)은 같은 경로의 것을 이어받는다 */
+private fun keepAppFields(now: JSONArray, old: JSONArray?) = now.objects().forEach { n -> old?.objects()?.firstOrNull { it.optString("path") == n.optString("path") }?.let { o -> o.keys().forEach { k -> if (k != "args" && !n.has(k)) n.put(k, o.get(k)) } } }
 fun textToApps(text: String): JSONArray = JSONArray().apply {
     text.lines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }.forEach { line ->
         val path = line.substringBefore('|').trim().trim('"'); val args = if ('|' in line) line.substringAfter('|').trim() else ""

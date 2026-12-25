@@ -19,6 +19,7 @@ public static class NetAddrs
 
     public static List<Addr> All()
     {
+        if (Program.DevLocal) return new() { new("192.168.0.10", "lan", "Ethernet"), new("100.64.0.10", "vpn", "Tailscale") };   // 시험 · 스크린샷에 진짜 주소가 나오지 않게
         var list = new List<Addr>();
         try
         {

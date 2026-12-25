@@ -15,7 +15,7 @@
 ![Kotlin](https://img.shields.io/badge/Kotlin-Compose-7F52FF?logo=kotlin&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Made with Claude](https://img.shields.io/badge/made%20with-Claude%20Code-D97757)
-![Version](https://img.shields.io/badge/version-1.9.1-orange)
+![Version](https://img.shields.io/badge/version-1.9.2-orange)
 
 <img src="docs/images/tab_deck.png" width="85%" alt="TapDeck 덱">
 

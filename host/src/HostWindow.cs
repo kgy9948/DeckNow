@@ -85,7 +85,7 @@ public sealed partial class HostWindow : ThemedForm
         _tray = new NotifyIcon { Icon = Icon, Text = I18n.T(Program.AppName + " 호스트"), Visible = true }; NoFlicker.KeepTrayIcon(_tray);
         _tray.ContextMenuStrip = new ContextMenuStrip { Renderer = new TMenuRenderer() };
         _tray.ContextMenuStrip.Items.Add("열기", null, (s, e) => ShowMe());
-        _tray.ContextMenuStrip.Items.Add("새 PIN", null, (s, e) => { Program.Auth.NewPin(); ShowMe(); });
+        _tray.ContextMenuStrip.Items.Add("새 PIN", null, (s, e) => { Program.Auth.NewPinByUser(); ShowMe(); });
         _traySub = _tray.ContextMenuStrip.Items.Add("서브 모니터 열기", null, (s, e) => ToggleSub());
         _tray.ContextMenuStrip.Items.Add("덱 편집", null, (s, e) => OpenDeckEditor());
         _tray.ContextMenuStrip.Items.Add("가상 모니터", null, (s, e) => OpenVirtualDisplay());
@@ -128,6 +128,13 @@ public sealed partial class HostWindow : ThemedForm
             StartPosition = FormStartPosition.Manual; Location = DevShots.OffscreenPoint; ShowInTaskbar = false;
             if (DevShots.Ghost) Opacity = 0;   // 화면 안 위치에서 시험할 때: 완전히 투명 · 클릭도 통과 (사용자 화면에 보이지 않게)
             Shown += (s, e) => DevShots.Run(this);
+        }
+        // 설정 · 덱 파일이 깨져 되돌렸으면 알려 줌
+        if (HostConfig.Repaired != null && DevShots.Dir == null)
+        {
+            var rt = new System.Windows.Forms.Timer { Interval = 2500 };
+            rt.Tick += (s, e) => { rt.Stop(); rt.Dispose(); Program.Notify(Program.AppName, HostConfig.Repaired, () => { ShowMe(); I18n.Box(this, HostConfig.Repaired, Program.AppName); }); };
+            rt.Start();
         }
         // Windows 시작 시 최소화로 실행: 알림 ON 이면 한 번 알려 줌
         if (_startHidden && Program.Cfg.StartupView != "quiet" && !Program.Cfg.SetupPending)
@@ -242,6 +249,9 @@ public sealed partial class HostWindow : ThemedForm
         flow.ResumeLayout(true);
         host.PerformLayout();
     }
+
+    /// <summary>어두운 테마에서 굴림 막대도 어둡게</summary>
+    internal static void DarkBars(Control c) { if (!T.Cur.Dark) return; void Set() { try { SetWindowTheme(c.Handle, "DarkMode_Explorer", null); } catch { } } if (c.IsHandleCreated) Set(); c.HandleCreated += (s, e) => Set(); }
 
     static void PageHeader(FlowLayoutPanel f, string title, string desc)
     {
@@ -368,7 +378,7 @@ public sealed partial class HostWindow : ThemedForm
         _pin = new Label { Text = "--- ---", AutoSize = true, Font = new Font(t.Font.FontFamily, Theme.Pt(30f), FontStyle.Bold), ForeColor = t.Accent, Margin = Padding.Empty };
         _pinSub = Sub("");
         var newPin = new TButton("새 PIN", BtnKind.Normal, "");
-        newPin.Click += (s, e) => Program.Auth.NewPin();
+        newPin.Click += (s, e) => Program.Auth.NewPinByUser();
         conn.Body.ColumnStyles[0] = new ColumnStyle(SizeType.Percent, 100); conn.Body.ColumnStyles[1] = new ColumnStyle(SizeType.AutoSize);
         conn.Body.Controls.Add(L.Stack(_pin, _pinSub), 0, 0);
         conn.Body.Controls.Add(newPin, 1, 0);
@@ -387,7 +397,7 @@ public sealed partial class HostWindow : ThemedForm
         conn.Body.Controls.Add(alerts, 0, 3); conn.Body.SetColumnSpan(alerts, 2);
 
         // ── 페어링된 기기 ──
-        var dev = Card(f, "페어링된 기기", "오른쪽 클릭 → 연결 해제");
+        var dev = Card(f, "페어링된 기기", "기기를 고르고 오른쪽 클릭이나 Delete → 연결 해제");
         _devices = new ListView { View = View.Details, FullRowSelect = true, HeaderStyle = ColumnHeaderStyle.Nonclickable, BorderStyle = BorderStyle.None, Height = T.Dpi(130), Dock = DockStyle.Fill, Margin = new Padding(0) };
         _devices.Columns.Add("기기", T.Dpi(300)); _devices.Columns.Add("마지막 연결", T.Dpi(160));
         _devices.OwnerDraw = true;
@@ -405,7 +415,14 @@ public sealed partial class HostWindow : ThemedForm
         var lv = _devices;
         lv.Resize += (s, e) => { if (lv.Columns.Count == 2) lv.Columns[1].Width = Math.Max(T.Dpi(120), lv.ClientSize.Width - lv.Columns[0].Width); };
         var devMenu = new ContextMenuStrip { Renderer = new TMenuRenderer() };
-        devMenu.Items.Add("연결 해제 (페어링 삭제)", null, (s, e) => { foreach (ListViewItem it in lv.SelectedItems) if (it.Tag is string id) Program.Auth.Unpair(id); FillDevices(); });
+        void Unpair()
+        {
+            var sel = lv.SelectedItems.Cast<ListViewItem>().Where(x => x.Tag is string).ToList(); if (sel.Count == 0) return;
+            if (I18n.Box(this, string.Format(I18n.T("{0} 의 연결을 해제할까요? 지금 쓰고 있으면 바로 끊기고, 다시 쓰려면 PIN 을 입력해야 합니다."), string.Join(", ", sel.Select(x => x.Text))), Program.AppName, MessageBoxButtons.OKCancel, MessageBoxIcon.Question) != DialogResult.OK) return;
+            foreach (var it in sel) Program.Auth.Unpair((string)it.Tag); FillDevices();
+        }
+        devMenu.Items.Add("연결 해제 (페어링 삭제)", null, (s, e) => Unpair());
+        lv.KeyDown += (s, e) => { if (e.KeyCode == Keys.Delete) { Unpair(); e.Handled = true; } };
         I18n.HookStrip(devMenu);
         _devices.ContextMenuStrip = devMenu;
         Span(dev, _devices);
@@ -1198,7 +1215,7 @@ public sealed partial class HostWindow : ThemedForm
         Row(c2, "Windows 시작 시", L.Stack(startup, startNote));
         // 부팅 직후 잠금 화면 (로그인 전): 작업 스케줄러 '컴퓨터를 시작할 때 · SYSTEM'
         var boot = new TCheck("Windows 가 켜지면 로그인 전 잠금 화면부터 폰/태블릿으로 조작 (작업 스케줄러 · SYSTEM)") { Checked = BootAgent.TaskExists };
-        var bootNote = Sub("부팅 직후 잠금 화면에서도 덱 · 키 입력이 되도록 TapDeck 을 로그인 전에 실행합니다. 로그인하면 내 TapDeck 이 이어받습니다. 등록 · 해제할 때 관리자 확인(UAC)이 한 번 뜹니다. 페어링한 기기는 로그인 전 화면도 조작할 수 있으니 믿는 기기만 페어링하세요.");
+        var bootNote = Sub("부팅 직후 잠금 화면에서도 덱 · 키 입력이 되도록 TapDeck 을 로그인 전에 실행합니다. 로그인하면 내 TapDeck 이 이어받습니다. 등록 · 해제할 때 관리자 확인(UAC)이 한 번 뜹니다. 페어링한 기기는 로그인 전 화면도 조작할 수 있으니 믿는 기기만 페어링하세요. 로그인하기 전에는 키 · 소리 · 전원 버튼만 되고 프로그램은 켜지 않습니다.");
         bool bootBusy = false;
         boot.CheckedChanged += (s, e) =>
         {
@@ -1261,7 +1278,7 @@ public sealed partial class HostWindow : ThemedForm
     void ShowUpdate(UpdateCheck.Release known = null)
     {
         ShowMe();
-        using var uf = new UpdateForm(known) { Quit = () => { _exiting = true; Close(); } };
+        using var uf = new UpdateForm(known) { Ready = CloseEditor, Quit = () => { _exiting = true; Close(); } };
         uf.ShowDialog(this);
         if (!IsDisposed && (_page == "general" || _page == "home")) ShowPage(_page);
     }
@@ -1492,6 +1509,8 @@ public sealed partial class HostWindow : ThemedForm
     }
 
     DeckEditor _deckEditor; VirtualDisplayForm _vdForm;
+    /// <summary>덱 편집 창 닫기 (고치던 것이 있으면 묻는다). 사용자가 그만두면 false</summary>
+    bool CloseEditor() { if (_deckEditor is not { IsDisposed: false }) return true; if (_deckEditor.Unsaved) { _deckEditor.WindowState = FormWindowState.Normal; _deckEditor.Activate(); } _deckEditor.Close(); return _deckEditor.IsDisposed; }
     void OpenDeckEditor()
     {
         if (_deckEditor == null || _deckEditor.IsDisposed) { _deckEditor = new DeckEditor { Icon = Icon }; _deckEditor.Show(); }
@@ -1554,6 +1573,12 @@ public sealed partial class HostWindow : ThemedForm
             e.Cancel = true; Hide();
             _tray.ShowBalloonTip(2000, Program.AppName, I18n.T("트레이에서 계속 실행 중입니다."), ToolTipIcon.Info);
             return;
+        }
+        // 덱 편집 창에 저장하지 않은 것이 있으면 먼저 묻는다 (Windows 가 끝나는 중이면 묻지 않고 저장). 업데이트 · 다시 시작도 이 길로 온다
+        if (_deckEditor is { IsDisposed: false })
+        {
+            if (e.CloseReason == CloseReason.UserClosing) { if (!CloseEditor()) { e.Cancel = true; _exiting = false; return; } }
+            else _deckEditor.SaveQuietly();
         }
         // 끌 때 가상 모니터도 끈다 (켜져 있으면 먼저 알려 준다)
         if (_exiting && e.CloseReason == CloseReason.UserClosing && Program.Cfg.VdOffOnExit)

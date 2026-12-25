@@ -330,7 +330,7 @@ public static class Audio
     // ─────────────────────────────────────────────────────────────
     //  PC 소리 → 태블릿 (WASAPI 루프백, 16비트 PCM)
     // ─────────────────────────────────────────────────────────────
-    static WasapiLoopbackCapture _cap;
+    static WasapiLoopbackCapture _cap; static string _capId; static System.Threading.Timer _capWatch;
     static readonly List<System.Threading.Channels.Channel<byte[]>> _listeners = new();
     static WaveFormat _fmt;
     public static int Listeners { get { lock (_listeners) return _listeners.Count; } }
@@ -339,7 +339,8 @@ public static class Audio
     static void StartCapture()
     {
         string cable = VoiceMix.SpeakerMode ? VoiceMix.CableRenderId : null;
-        _cap = cable != null ? new WasapiLoopbackCapture(En.GetDevice(cable)) : new WasapiLoopbackCapture();
+        var dev = cable != null ? En.GetDevice(cable) : DefaultOut();
+        _cap = new WasapiLoopbackCapture(dev); _capId = dev.ID; var me = _cap;
         _fmt = _cap.WaveFormat;
         _cap.DataAvailable += (_, e) =>
         {
@@ -347,9 +348,26 @@ public static class Audio
             byte[] pcm = ToPcm16(e.Buffer, e.BytesRecorded, _fmt);
             lock (_listeners) foreach (var l in _listeners) l.Writer.TryWrite(pcm);
         };
-        _cap.RecordingStopped += (_, e) => { if (e.Exception != null) Log.Write("소리 캡처 멈춤: " + e.Exception.Message); };
+        // 장치가 빠지거나 꺼지면 멈춘다: 잠시 뒤 지금 기본 장치로 다시
+        _cap.RecordingStopped += (_, e) => { if (e.Exception != null) { Log.Write("소리 캡처 멈춤: " + e.Exception.Message); lock (_listeners) if (_cap == me) _capId = ""; } };
         _cap.StartRecording();
+        _capWatch ??= new(_ => WatchCapture()); _capWatch.Change(2000, 2000);
         Log.Write($"PC 소리 보내기 시작 ({_fmt.SampleRate} Hz, {_fmt.Channels}ch{(cable != null ? ", DeckNow 케이블" : "")})");
+    }
+
+    /// <summary>듣는 동안 2초마다: Windows 의 기본 출력 장치가 바뀌었거나 캡처가 끊겼으면 새 장치로 (아니면 폰은 조용해진 채로 남는다)</summary>
+    static void WatchCapture()
+    {
+        try
+        {
+            string want;
+            lock (_listeners) { if (_listeners.Count == 0) { _capWatch.Change(Timeout.Infinite, Timeout.Infinite); return; } }
+            using (var en = new MMDeviceEnumerator())
+                want = VoiceMix.SpeakerMode && VoiceMix.CableRenderId is { } c ? c : en.HasDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia) ? en.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia).ID : null;
+            bool change; lock (_listeners) change = want != null && _listeners.Count > 0 && want != _capId;
+            if (change) { Log.Write("PC 소리: 출력 장치가 바뀌어 다시 이음"); RestartCapture(); }
+        }
+        catch (Exception ex) { Log.Write("소리 장치 확인: " + ex.Message); }
     }
 
     /// <summary>소리 원본이 바뀜 (태블릿 스피커 모드 켬/끔): 듣는 중이면 캡처만 바꿔 끼운다. 형식이 바뀌면 태블릿이 다시 연결</summary>
@@ -357,10 +375,9 @@ public static class Audio
     {
         lock (_listeners)
         {
-            if (_cap == null) return;
-            var old = _fmt;
-            try { _cap.StopRecording(); _cap.Dispose(); } catch { }
-            _cap = null;
+            if (_cap == null && _listeners.Count == 0) return;
+            var old = _fmt; var was = _cap; _cap = null;
+            try { was?.StopRecording(); was?.Dispose(); } catch { }
             try { StartCapture(); } catch (Exception e) { Log.Write("소리 캡처 다시 시작: " + e.Message); return; }
             if (old != null && (old.SampleRate != _fmt.SampleRate || old.Channels != _fmt.Channels))
                 foreach (var l in _listeners) l.Writer.TryComplete();   // 태블릿이 새 형식으로 다시 연결
@@ -451,7 +468,7 @@ public static class Audio
             o = d != null ? new WasapiOut(d, AudioClientShareMode.Shared, true, 60) : new WaveOutEvent();
         }
         else o = new WaveOutEvent();
-        o.Init(r);
+        try { o.Init(r); } catch { o.Dispose(); r.Dispose(); throw; }   // 파일을 붙잡고 있지 않게
         o.PlaybackStopped += (_, _) => { lock (_playing) _playing.RemoveAll(x => x.o == o); try { o.Dispose(); r.Dispose(); } catch { } };
         lock (_playing) _playing.Add((o, r));
         o.Play();

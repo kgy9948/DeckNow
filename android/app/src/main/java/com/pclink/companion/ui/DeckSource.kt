@@ -38,6 +38,7 @@ object DeckSource {
         expanded = p.getBoolean("expanded", false)
         deviceName = (try { Settings.Global.getString(ctx.contentResolver, "device_name") } catch (_: Exception) { null })?.takeIf { it.isNotBlank() } ?: Build.MODEL ?: "Android"
         file = File(ctx.filesDir, "deck_local.json")
+        DeckSaver.init(File(ctx.filesDir, "deck_waiting.json"))
         DeckHist.dir = File(ctx.filesDir, "deck_history")
     }
 
@@ -56,11 +57,22 @@ object DeckSource {
     private var last: String? = null
     private fun histKey() = if (isLocal) "local" else "${PcClient.host?.id}|$profileName"
 
+    /** 읽은(또는 저장한) 덱의 번호: 저장할 때 같이 보내면 PC 가 그 뒤 다른 곳에서 고친 것과 합친다 */
+    var known = -1
+    /** 고른 프리셋이 지워져 PC 공용 덱으로 돌아왔음 (한 번 알리려고) */
+    var fellBack = false
+
     suspend fun load(): JSONObject = load0().also { last = it.toString() }
     private suspend fun load0(): JSONObject {
-        if (!isLocal) return PcClient.getJson("/api/deck" + q())
-        val text = withContext(Dispatchers.IO) { if (file.exists()) file.readText() else null }
-        if (text != null) try { return JSONObject(text) } catch (_: Exception) {}
+        if (!isLocal) {
+            DeckSaver.pending(target())?.let { known = it.base; return JSONObject(it.text) }   // 아직 PC 에 저장하지 못한 편집을 잃지 않게
+            val (d, h) = PcClient.getFull("/api/deck" + q())
+            if (h["X-Shared"] == "1" && mode == "profile") { mode = "pc"; profile = ""; save(); fellBack = true }
+            known = h["X-Rev"]?.toIntOrNull() ?: rev()
+            return d
+        }
+        val text = withContext(Dispatchers.IO) { DeckFile.read(file) { JSONObject(it).getJSONArray("pages") } }
+        if (text != null) return JSONObject(text)
         // 처음: PC 공용 덱을 복사해 시작
         val d = PcClient.getJson("/api/deck?device=${Uri.encode(deviceName)}")
         saveDeck(d)
@@ -72,6 +84,13 @@ object DeckSource {
         if (isLocal || !DeckLive.supported) withContext(Dispatchers.IO) { DeckHist.edited(histKey(), prev, last!!) }   // 1.9 이상의 PC 는 스스로 기록함
         write(d)
     }
+    /** PC 덱: 뒤에서 차례로 저장 (연결이 끊겨 있으면 이어질 때까지 다시). 이 기기에만 저장한 덱은 바로 파일로 */
+    fun queue(d: JSONObject) {
+        val text = d.toString(); val prev = last; last = text
+        if (isLocal) { DeckHist.edited(histKey(), prev, text); DeckFile.write(file, text) }
+        else { if (!DeckLive.supported) DeckHist.edited(histKey(), prev, text); DeckSaver.put(DeckSaver.Item(target(), "/api/deck" + q(), text, known)) }
+    }
+    fun target() = "${PcClient.host?.id}|$profileName"
 
     /** 한 번에 되돌리기 (redo = 다시 하기). 돌려주는 값: 되돌린 편집 이름 ("" = 이름 모름), 없으면 null. 덱은 다시 읽어야 함 */
     suspend fun undo(redo: Boolean): String? {
@@ -86,7 +105,7 @@ object DeckSource {
     }
 
     private suspend fun write(d: JSONObject) {
-        if (isLocal) withContext(Dispatchers.IO) { file.writeText(d.toString()) }
+        if (isLocal) withContext(Dispatchers.IO) { DeckFile.write(file, d.toString()) }
         else PcClient.put("/api/deck" + q(), d.toString())
     }
 

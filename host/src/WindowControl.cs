@@ -22,27 +22,27 @@ public static class WindowControl
             if (app.Length == 0) throw new ArgumentException("앞으로 가져올 앱(실행 파일 이름)을 적으세요");
             if (h == IntPtr.Zero)
             {
-                string path = Environment.ExpandEnvironmentVariables(((string)a["path"] ?? "").Trim());
-                if (path.Length == 0) throw new InvalidOperationException($"'{app}' 창이 없습니다 (실행할 경로를 적으면 없을 때 실행합니다)");
-                Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
+                if (string.IsNullOrWhiteSpace((string)a["path"])) throw new InvalidOperationException($"'{app}' 창이 없습니다 (실행할 경로를 적으면 없을 때 실행합니다)");
+                Process.Start(Deck.LaunchInfo(new JsonObject { ["path"] = (string)a["path"] }))?.Dispose();
                 return "실행: " + app;
             }
             Focus(h);
-            return "앞으로: " + app;
+            return IsIconic(h) ? throw new InvalidOperationException(Denied(app)) : "앞으로: " + app;
         }
         if (h == IntPtr.Zero || h == GetShellWindow()) throw new InvalidOperationException(app.Length > 0 ? $"'{app}' 창이 없습니다" : "앞에 있는 창이 없습니다");
         switch (op)
         {
-            case "minimize": ShowWindow(h, SW_MINIMIZE); return "최소화";
+            case "minimize": if (!ShowWindowAsync(h, SW_MINIMIZE)) throw new InvalidOperationException(Denied(app)); return "최소화";
             case "maximize":
                 bool max = IsZoomed(h);
-                ShowWindow(h, max ? SW_RESTORE : SW_MAXIMIZE);
+                if (!ShowWindowAsync(h, max ? SW_RESTORE : SW_MAXIMIZE)) throw new InvalidOperationException(Denied(app));
                 return max ? "원래 크기" : "최대화";
-            case "close": PostMessage(h, WM_CLOSE, IntPtr.Zero, IntPtr.Zero); return "창 닫기";
+            // X 를 누른 것과 같게 (아래 AppWindow 참고): WM_CLOSE 를 바로 보내면 저장할지 묻지 않고 끝나는 앱이 있다
+            case "close": if (!PostMessage(h, WM_SYSCOMMAND, (IntPtr)SC_CLOSE, IntPtr.Zero)) throw new InvalidOperationException(Denied(app)); return "창 닫기";
             case "topmost":
             {
                 bool top = (GetWindowLongW(h, GWL_EXSTYLE) & WS_EX_TOPMOST) != 0;
-                SetWindowPos(h, top ? HWND_NOTOPMOST : HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+                if (!SetWindowPos(h, top ? HWND_NOTOPMOST : HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE)) throw new InvalidOperationException(Denied(app));
                 return top ? "항상 위 끔" : "항상 위 켬";
             }
             case "next_monitor": return NextMonitor(h);
@@ -67,8 +67,11 @@ public static class WindowControl
         if (h == IntPtr.Zero) throw new InvalidOperationException($"'{exe}' 창이 없습니다");
         if (op == "front") { Focus(h); return; }
         // 관리자 권한으로 켠 앱의 창은 일반 권한 DeckNow 가 조작할 수 없음
-        if (!PostMessage(h, WM_SYSCOMMAND, (IntPtr)(op == "close" ? SC_CLOSE : SC_MINIMIZE), IntPtr.Zero)) throw new InvalidOperationException($"'{exe}' 이(가) 관리자 권한으로 켜져 있어 조작할 수 없습니다. TapDeck 도 관리자 권한으로 켜세요");
+        if (!PostMessage(h, WM_SYSCOMMAND, (IntPtr)(op == "close" ? SC_CLOSE : SC_MINIMIZE), IntPtr.Zero)) throw new InvalidOperationException(Denied(exe));
     }
+
+    /// <summary>관리자 권한으로 켠 창은 일반 권한의 TapDeck 이 움직일 수 없다</summary>
+    static string Denied(string app) => $"'{(app.Length > 0 ? app : "앞 창")}' 이(가) 관리자 권한으로 켜져 있어 조작할 수 없습니다. TapDeck 도 관리자 권한으로 켜세요";
 
     static string Norm(string s)
     {
@@ -141,7 +144,7 @@ public static class WindowControl
 
     const int SW_MAXIMIZE = 3, SW_MINIMIZE = 6, SW_RESTORE = 9, GW_OWNER = 4, GWL_EXSTYLE = -20;
     const int WS_EX_TOPMOST = 0x8, WS_EX_TOOLWINDOW = 0x80;
-    const uint WM_CLOSE = 0x10, WM_SYSCOMMAND = 0x112, SWP_NOSIZE = 1, SWP_NOMOVE = 2, SWP_NOZORDER = 4, SWP_NOACTIVATE = 0x10, KEYEVENTF_KEYUP = 2;
+    const uint WM_SYSCOMMAND = 0x112, SWP_NOSIZE = 1, SWP_NOMOVE = 2, SWP_NOZORDER = 4, SWP_NOACTIVATE = 0x10, KEYEVENTF_KEYUP = 2;
     const int SC_MINIMIZE = 0xF020, SC_CLOSE = 0xF060;
     const byte VK_MENU = 0x12;
     static readonly IntPtr HWND_TOPMOST = new(-1), HWND_NOTOPMOST = new(-2);
@@ -161,6 +164,7 @@ public static class WindowControl
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr h);
     [DllImport("user32.dll")] static extern bool BringWindowToTop(IntPtr h);
     [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
+    [DllImport("user32.dll")] static extern bool ShowWindowAsync(IntPtr h, int cmd);
     [DllImport("user32.dll", SetLastError = true)] static extern bool PostMessage(IntPtr h, uint msg, IntPtr w, IntPtr l);
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
     [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);

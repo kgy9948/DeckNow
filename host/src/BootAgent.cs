@@ -30,6 +30,13 @@ public static class BootAgent
 
     static string Arg(string[] args, string name) { int i = Array.IndexOf(args, name); return i >= 0 && i + 1 < args.Length ? args[i + 1] : null; }
 
+    /// <summary>
+    /// 로그인 전(SYSTEM 으로 도는 동안)에는 막는 요청: 파일을 쓰거나 프로그램을 켜거나 설치하는 것. 사용자 폴더의 설정 · 덱은 사용자 권한으로도 고칠 수 있으므로,
+    /// 그 내용으로 SYSTEM 권한의 프로그램이 켜지는 길을 남기지 않는다. 덱의 실행 동작은 Deck.Run 이 막는다
+    /// </summary>
+    public static bool Blocks(string path) => IsAgent && new[] { "/api/files", "/api/now", "/api/renow", "/api/replay", "/api/gaming/webui", "/api/vdisplay/install", "/api/vdisplay/uninstall", "/api/voice", "/api/wol/setup", "/api/clanotinow", "/api/macro", "/api/clipboard", "/api/deck/installed-apps", "/api/notifications" }
+        .Any(p => path.Equals(p, StringComparison.OrdinalIgnoreCase) || path.StartsWith(p + "/", StringComparison.OrdinalIgnoreCase));
+
     /// <summary>Main 맨 앞에서: 감시자 · 작업 등록 도우미면 처리하고 종료 코드, 아니면 null</summary>
     public static int? HandleEarly(string[] args)
     {
@@ -186,6 +193,8 @@ public static class BootAgent
             }
             if (string.IsNullOrEmpty(configDir) || !Directory.Exists(configDir)) return 2;
             Schtasks($"/End /TN \"{TaskName}\"");
+            // 전에 있던 파일은 지우고 새로 (남이 미리 만들어 둔 exe 는 덮어써도 그 사람의 쓰기 권한이 남는다)
+            for (int i = 0; Directory.Exists(BootDir); i++) try { Directory.Delete(BootDir, true); } catch when (i < 20) { Thread.Sleep(300); }
             if (!CopySecure()) return 3;
             string E(string x) => System.Security.SecurityElement.Escape(x ?? "");
             string xml = $@"<?xml version=""1.0"" encoding=""UTF-16""?>
@@ -206,18 +215,26 @@ public static class BootAgent
         catch (Exception ex) { Log.Write("부팅 작업 등록 실패: " + ex.Message); return 1; }
     }
 
+    /// <summary>(관리자) 폴더를 만들고 관리자 · SYSTEM 만 쓸 수 있게. 소유자도 관리자로 (소유자는 권한을 다시 바꿀 수 있음)</summary>
+    public static void SecureDir(string dir)
+    {
+        var di = Directory.CreateDirectory(dir);
+        if ((di.Attributes & FileAttributes.ReparsePoint) != 0) throw new IOException("다른 곳을 가리키는 폴더입니다: " + dir);
+        var acl = new DirectorySecurity();
+        acl.SetAccessRuleProtection(true, false);
+        foreach (var sid in new[] { WellKnownSidType.LocalSystemSid, WellKnownSidType.BuiltinAdministratorsSid })
+            acl.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(sid, null), FileSystemRights.FullControl, InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
+        acl.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.BuiltinUsersSid, null), FileSystemRights.ReadAndExecute, InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
+        acl.SetOwner(new SecurityIdentifier(WellKnownSidType.BuiltinAdministratorsSid, null));
+        di.SetAccessControl(acl);
+    }
+
     /// <summary>SYSTEM 으로 실행되는 exe 는 일반 사용자가 바꿀 수 없는 곳에 둔다 (아니면 누구나 SYSTEM 권한을 얻음)</summary>
     static bool CopySecure()
     {
         try
         {
-            var di = Directory.CreateDirectory(BootDir);
-            var acl = new DirectorySecurity();
-            acl.SetAccessRuleProtection(true, false);
-            foreach (var sid in new[] { WellKnownSidType.LocalSystemSid, WellKnownSidType.BuiltinAdministratorsSid })
-                acl.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(sid, null), FileSystemRights.FullControl, InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
-            acl.AddAccessRule(new FileSystemAccessRule(new SecurityIdentifier(WellKnownSidType.BuiltinUsersSid, null), FileSystemRights.ReadAndExecute, InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
-            di.SetAccessControl(acl);
+            SecureDir(Path.GetDirectoryName(BootDir)); SecureDir(BootDir);   // 위 폴더도: 남이 만들어 둔 것이면 안쪽 폴더를 통째로 바꿔 끼울 수 있다
             if (!string.Equals(Path.GetFullPath(Environment.ProcessPath), Path.GetFullPath(BootExe), StringComparison.OrdinalIgnoreCase))
                 for (int i = 0; ; i++) { try { File.Copy(Environment.ProcessPath, BootExe, true); break; } catch when (i < 20) { Thread.Sleep(300); } }
             foreach (var extra in new[] { "app.ico", "THIRD-PARTY-NOTICES.txt" })

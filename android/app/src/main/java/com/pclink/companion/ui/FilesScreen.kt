@@ -147,9 +147,15 @@ private suspend fun download(ctx: Context, name: String, job: Job) = withContext
             val dir = File(ctx.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), saveFolder(ctx)).apply { mkdirs() }
             out = File(dir, name).outputStream()
         }
-        out.use { o ->
-            val buf = ByteArray(256 * 1024)
-            while (true) { val n = ins.read(buf); if (n < 0) break; o.write(buf, 0, n); job.done += n }
+        try {
+            out.use { o ->
+                val buf = ByteArray(256 * 1024)
+                while (true) { val n = ins.read(buf); if (n < 0) break; o.write(buf, 0, n); job.done += n }
+            }
+        } catch (e: Exception) {
+            // 받다 끊긴 반쪽 파일은 남기지 않는다
+            job.saved?.let { try { ctx.contentResolver.delete(it, null, null) } catch (_: Exception) {} }; job.saved = null
+            throw e
         }
         if (Build.VERSION.SDK_INT >= 29) job.saved?.let { ctx.contentResolver.update(it, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null) }
     }

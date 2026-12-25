@@ -34,8 +34,7 @@ import kotlin.math.sqrt
 
 @Composable
 fun RemoteScreen() {
-    val input = remember { InputChannel() }
-    DisposableEffect(Unit) { input.open(); onDispose { input.close() } }
+    val input = com.pclink.companion.net.rememberInput()
     val scope = rememberCoroutineScope()
     val toast = LocalToaster.current
     var sensitivity by remember { mutableFloatStateOf(1.6f) }
