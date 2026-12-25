@@ -14,6 +14,9 @@ object VersionMatch {
     /** 이번 실행에서 닫은 조합 ("pc|app") — 다음에 켜면 다시 알림 */
     var dismissed by mutableStateOf<String?>(null)
 
+    /** PC 가 이 버전보다 낮다고 알고 있으면 true (아직 모르면 false) */
+    fun pcBelow(major: Int, minor: Int): Boolean { val p = UpdateCheck.parse(pc) ?: return false; return p[0] < major || (p[0] == major && p[1] < minor) }
+
     fun key(app: String) = "${pc}|$app"
 
     /** 둘 다 알고 x.y.z 가 다르면 true */

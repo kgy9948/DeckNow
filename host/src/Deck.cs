@@ -14,7 +14,9 @@ namespace PcLink;
 /// 버튼: id, label, icon, image(data URL), color, textColor, labelSize, hideLabel, kind(button|toggle|dial|slider|folder|empty),
 ///       action, longAction, doubleAction, tripleAction, offAction·onLabel·onIcon·onColor·state(toggle), left·right·press(dial),
 ///       slider{target: volume|app|mic|steps, app, vertical} + left·right(steps), page(folder)
-/// 덱: tapMs(두 번·세 번 누르기 간격), longMs(길게 누르기 시간)
+/// 덱: tapMs(두 번·세 번 누르기 간격), longMs(길게 누르기 시간), rules · rulesOn(상황 덱 — DeckRules.cs)
+/// 버튼: stateFrom(실제 상태 — StateWatch.cs · onLabel·onIcon·onColor 는 켜졌을 때 모양), piece(화면 조각 — DeckPiece.cs)
+/// macro 의 단계에 wait · if · repeat · stop 을 넣으면 '흐름' (DeckFlow.cs)
 /// 프리셋(여러 덱): 기본 = deck.json (PC 공용), 그 외 = decks\이름.json. 기기마다 어떤 프리셋을 쓸지 태블릿에서 고른다 (DeckStore)
 /// </summary>
 public sealed class Deck
@@ -38,14 +40,55 @@ public sealed class Deck
 
     public string Json { get { lock (_lock) return _doc.ToJsonString(new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }); } }
 
-    public void Replace(string json)
+    /// <summary>편집 기록 (되돌리기 · 비교)</summary>
+    public DeckHistory History => new(DeckStore.HistoryDir(Profile));
+
+    public void Replace(string json, string by = "PC")
     {
         var n = JsonNode.Parse(json);
         if (n?["pages"] is not JsonArray pages || pages.Count == 0) throw new ArgumentException("pages 배열이 필요합니다 (페이지 1개 이상)");
         foreach (var p in pages)
             if (p?["buttons"] is not null and not JsonArray) throw new ArgumentException("buttons 는 배열이어야 합니다");
-        lock (_lock) { _doc = n; Save(); }
+        lock (_lock)
+        {
+            try { History.Edited(_doc, n, by); } catch (Exception ex) { Log.Write("덱 기록 실패: " + ex.Message); }   // 기록을 못 남겨도 저장은 한다
+            _doc = n; Save();
+        }
     }
+
+    /// <summary>한 번에 되돌리기 (redo = 다시 하기). 돌려주는 값: 되돌린 편집 이름, 없으면 null</summary>
+    public string Undo(bool redo = false)
+    {
+        lock (_lock)
+        {
+            if (History.Step(_doc, redo) is not { } r) return null;
+            _doc = r.deck; Save(); return r.text;
+        }
+    }
+
+    /// <summary>기록 한 곳으로 모두(key 비움) 또는 하나만 되돌리기 — 이것도 편집이라 다시 되돌릴 수 있다</summary>
+    public void Restore(JsonNode old, string key, string by)
+    {
+        JsonNode n; lock (_lock) n = string.IsNullOrEmpty(key) ? DeckDiff.KeepStates(old, _doc) : DeckDiff.Take(old, _doc, key);
+        Replace(n.ToJsonString(), by);
+    }
+
+    /// <summary>덱 JSON. 상태 그림이 있는 켜기/끄기 버튼은 실제 상태를 넣어 준다 (예전 앱 · 시계도 맞는 그림을 보게)</summary>
+    public async Task<string> LiveJson()
+    {
+        string json = Json;
+        if (!json.Contains("\"stateFrom\"")) return json;
+        var d = JsonNode.Parse(json); bool any = false;
+        foreach (var p in d["pages"].AsArray()) foreach (var b in p?["buttons"] as JsonArray ?? new JsonArray())
+        {
+            if ((string)b?["kind"] != "toggle" || b["stateFrom"] == null || StateWatch.Kind(b["stateFrom"]) == "http") continue;
+            var s = (await StateWatch.Check(b["stateFrom"], Key((string)b["id"]))).S;
+            if (s is "on" or "off") { b["state"] = s == "on"; any = true; }
+        }
+        return any ? d.ToJsonString() : json;
+    }
+
+    public string Key(string id) => Profile + "|" + id;
 
     /// <summary>바뀔 때마다 1씩 (태블릿이 가볍게 확인)</summary>
     public int Rev { get; private set; } = 1;
@@ -56,14 +99,18 @@ public sealed class Deck
     /// 버튼 실행. part: main(기본) · long(길게) · left/right/press(다이얼).
     /// toggle 버튼은 켜짐/꺼짐 상태를 PC에 저장하고 켤 때 action, 끌 때 offAction 을 실행한다.
     /// </summary>
-    public async Task<(string message, bool? state, int revFrom, int rev)> RunButton(string id, string part, int? value = null)
+    public async Task<(string message, bool? state, int revFrom, int rev)> RunButton(string id, string part, int? value = null, double? fx = null, double? fy = null)
     {
         JsonNode action; string kind; bool on;
+        // 상태 그림이 있는 켜기/끄기: 저장해 둔 상태가 아니라 실제 상태를 보고 켤지 끌지 정한다
+        bool? real = null; JsonNode look;
+        lock (_lock) { var b = FindLive(id); look = (string)b?["kind"] == "toggle" && (part ?? "main") == "main" ? b["stateFrom"]?.DeepClone() : null; }
+        if (look != null && StateWatch.Kind(look) != "run") real = (await StateWatch.Check(look, Key(id), fresh: true)).S switch { "on" => true, "off" => false, _ => null };
         lock (_lock)
         {
             var b = FindLive(id) ?? throw new ArgumentException("버튼 없음: " + id);
             kind = (string)b["kind"] ?? "button";
-            on = (bool?)b["state"] ?? false;
+            on = real ?? (bool?)b["state"] ?? false;
             action = (part ?? "main") switch
             {
                 "long" => b["longAction"],
@@ -76,13 +123,14 @@ public sealed class Deck
                 _ => kind == "toggle" && on ? (b["offAction"] ?? b["action"]) : b["action"]
             };
             action = action?.DeepClone();
+            if ((string)action?["type"] == "piece" && b["piece"] != null) { action["piece"] = b["piece"].DeepClone(); action["fx"] = fx ?? 0.5; action["fy"] = fy ?? 0.5; }
         }
         if (action == null)
         {
             string what = (part ?? "main") switch { "long" => "길게 누르기", "double" => "두 번 누르기", "triple" => "세 번 누르기", "left" => "왼쪽", "right" => "오른쪽", "press" => "가운데 누르기", "set" => "슬라이더 대상", _ => "누르기" };
             throw new ArgumentException($"'{what}' 동작이 설정되지 않았습니다. 편집에서 먼저 설정하세요");
         }
-        string msg = await Run(action);
+        string msg = await Press(Key(id) + ((part ?? "main") == "main" ? "" : "/" + part), action);
         if (kind == "toggle" && (part ?? "main") == "main")
         {
             int from, to;
@@ -90,6 +138,13 @@ public sealed class Deck
             return (msg, !on, from, to);   // 태블릿이 자기 변경 때문에 덱을 다시 읽지 않도록
         }
         return (msg, null, Rev, Rev);
+    }
+
+    /// <summary>버튼을 눌러 실행: 흐름이면 뒤에서 이어지고 다시 누르면 멈춘다 (key = 어느 버튼인지)</summary>
+    public async Task<string> Press(string key, JsonNode action)
+    {
+        try { return FlowRun.IsFlow(action) ? await FlowRuns.Press(key, action, (a, ct) => Run(a, 0, ct)) : await Run(action); }
+        finally { StateWatch.Forget(); }
     }
 
     /// <summary>슬라이더 값(0~100) → 동작</summary>
@@ -176,12 +231,13 @@ public sealed class Deck
         return null;
     }
 
-    public async Task<string> Run(JsonNode action, int depth = 0)
+    public async Task<string> Run(JsonNode action, int depth = 0, CancellationToken stop = default)
     {
         if (action == null) throw new ArgumentException("동작이 없습니다");
         if (depth > 4) throw new InvalidOperationException("매크로가 너무 깊게 중첩되었습니다");
         string type = (string)action["type"] ?? "";
-        if (type is not ("macro" or "page") && DevDry.Skip("action " + action.ToJsonString())) return "dry: " + type;
+        if (depth == 0 && type != "command" && FlowRun.IsFlow(action)) return await FlowRuns.Press(null, action, (a, ct) => Run(a, 0, ct));
+        if (type is not ("macro" or "page" or "delay") && DevDry.Skip("action " + action.ToJsonString())) { DevDry.Acted(action); return "dry: " + type; }
         switch (type)
         {
             case "hotkey": Input.Combo((string)action["keys"]); return "단축키 " + action["keys"];
@@ -310,9 +366,16 @@ public sealed class Deck
             case "command":
             {
                 if (!_cfg.AllowCommands) throw new UnauthorizedAccessException("PC에서 '명령 실행' 동작이 꺼져 있습니다 (TapDeck 창 → 설정)");
-                Process.Start(new ProcessStartInfo("cmd.exe", "/c " + (string)action["cmd"]) { CreateNoWindow = true, UseShellExecute = false });
-                return "명령 실행";
+                var cp = Process.Start(new ProcessStartInfo("cmd.exe", "/c " + (string)action["cmd"]) { CreateNoWindow = true, UseShellExecute = false });
+                if (action["wait"]?.ToString() is not ("true" or "True")) return "명령 실행";
+                // 끝날 때까지: 멈추면 띄운 명령도 끝내고, 0 이 아닌 코드면 실패로
+                using (cp)
+                {
+                    try { await cp.WaitForExitAsync(stop); } catch (OperationCanceledException) { try { cp.Kill(true); } catch { } throw; }
+                    return cp.ExitCode == 0 ? "명령 끝" : throw new InvalidOperationException($"명령이 실패했습니다 (코드 {cp.ExitCode})");
+                }
             }
+            case "piece": return await DeckPiece.Click(action["piece"], (double?)action["fx"] ?? 0.5, (double?)action["fy"] ?? 0.5);
             default: throw new ArgumentException("알 수 없는 동작: " + type);
         }
     }
@@ -407,6 +470,7 @@ public static class DeckStore
     static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Seen> _devices = new(StringComparer.OrdinalIgnoreCase);
     public static event Action Changed;
     static string Dir => Path.Combine(HostConfig.Dir, "decks");
+    public static string HistoryDir(string profile) => string.IsNullOrEmpty(profile) ? Path.Combine(HostConfig.Dir, "history", "deck") : Path.Combine(HostConfig.Dir, "history", "decks", Safe(profile));
     public static string PathOf(string profile) => string.IsNullOrEmpty(profile) ? Path.Combine(HostConfig.Dir, "deck.json") : Path.Combine(Dir, Safe(profile) + ".json");
     /// <summary>파일 이름으로 쓸 수 있게 (한글·공백 허용, 40자)</summary>
     public static string Safe(string name)
@@ -451,6 +515,7 @@ public static class DeckStore
         if (name.Length == 0) throw new ArgumentException("기본 덱은 지울 수 없습니다");
         _decks.TryRemove(name, out _);
         try { File.Delete(PathOf(name)); } catch { }
+        new DeckHistory(HistoryDir(name)).Remove();
         Log.Write("덱 프리셋 지움: " + name); Changed?.Invoke();
     }
     public static void Rename(string name, string to)
@@ -459,7 +524,7 @@ public static class DeckStore
         if (name.Length == 0 || to.Length == 0) throw new ArgumentException("기본 덱은 이름을 바꿀 수 없습니다");
         if (Exists(to)) throw new ArgumentException("이미 있는 이름입니다: " + to);
         _decks.TryRemove(name, out _);
-        File.Move(PathOf(name), PathOf(to));
+        File.Move(PathOf(name), PathOf(to)); DeckHistory.Move(HistoryDir(name), HistoryDir(to));
         Changed?.Invoke();
     }
     /// <summary>태블릿이 덱을 읽을 때 기록 (PC 창의 '연결된 덱 기기')</summary>

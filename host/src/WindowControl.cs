@@ -78,8 +78,12 @@ public static class WindowControl
         return s;
     }
 
+    /// <summary>화면 조각: 그 프로그램의 창 (제목 일부를 적었으면 그 글자가 든 것만)</summary>
+    public static IntPtr FindWindow(string exe, string title) => FindAppWindow(exe, title);
+    public static void Front(IntPtr h) => Focus(h);
+
     /// <summary>그 프로그램의 보이는 최상위 창 (가장 위에 있는 것부터)</summary>
-    static IntPtr FindAppWindow(string exe)
+    static IntPtr FindAppWindow(string exe, string title = "")
     {
         var pids = new HashSet<uint>();
         foreach (var p in Process.GetProcessesByName(exe)) { pids.Add((uint)p.Id); p.Dispose(); }
@@ -92,6 +96,7 @@ public static class WindowControl
             if (GetWindowTextLengthW(h) == 0) return true;
             GetWindowThreadProcessId(h, out uint pid);
             if (!pids.Contains(pid)) return true;
+            if (title.Length > 0) { var sb = new System.Text.StringBuilder(300); GetWindowTextW(h, sb, 300); if (!sb.ToString().Contains(title, StringComparison.OrdinalIgnoreCase)) return true; }
             found = h; return false;   // EnumWindows 는 위(Z 순서)부터
         }, IntPtr.Zero);
         return found;
@@ -149,6 +154,7 @@ public static class WindowControl
     [DllImport("user32.dll")] static extern IntPtr GetWindow(IntPtr h, int cmd);
     [DllImport("user32.dll")] static extern int GetWindowLongW(IntPtr h, int i);
     [DllImport("user32.dll")] static extern int GetWindowTextLengthW(IntPtr h);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowTextW(IntPtr h, System.Text.StringBuilder s, int n);
     [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out uint pid);
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] static extern IntPtr GetShellWindow();

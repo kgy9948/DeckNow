@@ -201,6 +201,7 @@ public static class Program
         if (!BootAgent.IsAgent) Upnp.Stop();   // 공유기에 연 포트 닫기 (다음 시작 때 다시 엶)
         Resources.Stop();
 
+        FlowRuns.StopAll();
         Commands.Stop();
         Discovery.Stop();
         _web.StopAsync().Wait(2000);
@@ -302,21 +303,21 @@ public static class Program
         // ── 스트림 덱 ──
         // 여러 덱(프리셋): ?profile=이름 (없으면 기본 PC 공용 덱), ?device=기기 이름 (PC 창에 표시), ?create=1 (없으면 기본 덱을 복사해 만듦)
         static Deck DeckOf(HttpContext c) => DeckStore.Get(c.Request.Query["profile"], c.Request.Query["create"] == "1");
-        app.MapGet("/api/deck", (HttpContext c) =>
+        app.MapGet("/api/deck", async (HttpContext c) =>
         {
             var d = DeckOf(c);
             DeckStore.Touch(c.Request.Query["device"], d.Profile, c.Connection.RemoteIpAddress?.ToString());
-            return Results.Text(d.Json, "application/json; charset=utf-8");
+            return Results.Text(await d.LiveJson(), "application/json; charset=utf-8");
         });
         app.MapPut("/api/deck", async (HttpContext c) =>
         {
             using var r = new StreamReader(c.Request.Body, Encoding.UTF8);
-            DeckOf(c).Replace(await r.ReadToEndAsync());
+            DeckOf(c).Replace(await r.ReadToEndAsync(), (string)c.Request.Query["device"] ?? (c.Items["device"] as PairedDevice)?.Name);
             return Results.Json(new { ok = true });
         });
-        app.MapPost("/api/deck/run/{id}", async (HttpContext c, string id, string part, int? value) =>
+        app.MapPost("/api/deck/run/{id}", async (HttpContext c, string id, string part, int? value, double? fx, double? fy) =>
         {
-            var (message, state, revFrom, rev) = await DeckOf(c).RunButton(id, part, value);
+            var (message, state, revFrom, rev) = await DeckOf(c).RunButton(id, part, value, fx, fy);
             return Results.Json(new { ok = true, message, state, revFrom, rev });
         });
         app.MapGet("/api/deck/rev", (HttpContext c) => Results.Json(new { rev = DeckOf(c).Rev }));
@@ -342,8 +343,11 @@ public static class Program
         app.MapPost("/api/action", async (HttpContext c) =>
         {
             var a = await JsonNode.ParseAsync(c.Request.Body);
-            return Results.Json(new { ok = true, message = await Deck.Run(a) });
+            // key: 이 기기에만 저장한 덱의 버튼 (흐름을 다시 눌러 멈추고, 마지막 결과를 버튼에 보이게)
+            string dev = c.Request.Query["device"], key = c.Request.Query["key"];
+            return Results.Json(new { ok = true, message = await Deck.Press(string.IsNullOrEmpty(key) ? null : DeckApi.LocalKey(dev, key), a) });
         });
+        DeckApi.Map(app, DeckOf);
 
         // ── 미디어 · 볼륨 · 전원 ──
         app.MapPost("/api/media/{action}", (string action) => { SystemControl.Media(action); return Results.Json(new { ok = true }); });

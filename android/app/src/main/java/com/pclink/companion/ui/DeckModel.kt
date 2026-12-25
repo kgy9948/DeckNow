@@ -80,8 +80,10 @@ val DeckColors = listOf(
 
 val ActionTypes = linkedMapOf(
     "hotkey" to "단축키", "text" to "글자 입력", "key" to "키 하나", "launch" to "프로그램 실행", "launch_multi" to "여러 프로그램", "url" to "웹 주소", "http" to "웹 요청", "window" to "창 제어", "media" to "미디어",
-    "volume" to "볼륨", "power" to "전원", "now" to "Now 앱", "replay" to "Rewynd 리플레이", "renow_mixer" to "Rewynd 믹서", "macro" to "매크로", "command" to "명령 실행", "page" to "페이지 이동"
+    "volume" to "볼륨", "app_volume" to "앱 볼륨", "mic" to "마이크", "obs" to "OBS", "power" to "전원", "now" to "Now 앱", "replay" to "Rewynd 리플레이", "renow_mixer" to "Rewynd 믹서", "macro" to "흐름 · 매크로", "command" to "명령 실행", "page" to "페이지 이동"
 )
+/** 폰에 편집 칸이 없는 PC 전용 동작 (소리 · 출력 장치 …): 이름만 보여 주고 내용은 그대로 둔다 */
+val PcOnlyTypes = linkedMapOf("audio_device" to "출력 장치 바꾸기", "sound" to "소리 재생", "sound_stop" to "소리 모두 멈춤", "clipboard_text" to "클립보드에 글자 넣기", "open_folder" to "받은 파일 폴더 열기", "piece" to "화면 조각 누르기")
 
 /** 버튼 위에 크게 보여 줄 실시간 값 (LiveStats) */
 val LiveKinds = linkedMapOf("" to "없음", "clock" to "시계", "date" to "날짜", "cpu" to "CPU 사용률", "cputemp" to "CPU 온도", "gpu" to "GPU 사용률", "gputemp" to "GPU 온도",
@@ -130,13 +132,13 @@ object DeckImages {
 }
 
 /** 동작 하나의 편집 상태 (종류 + 필드 문자열 + 매크로 JSON) */
-class ActionState(init: JSONObject?) {
+class ActionState(private val init: JSONObject?) {
     var type by mutableStateOf(init?.optString("type")?.ifBlank { null } ?: "hotkey")
     val fields = mutableStateMapOf<String, String>().apply {
         init?.keys()?.forEach { k -> if (k != "type" && k != "steps" && k != "apps") put(k, init.opt(k).toString()) }
         init?.optJSONArray("apps")?.let { put("apps", appsToText(it)) }
         if (init?.has("name") == true) put("namefor", init.optString("path"))
-        if (init?.optString("type") == "volume" || init?.optString("type") == "renow_mixer") put("mode", if (init.has("level")) "level" else if (init.has("mute")) "mute" else "delta")
+        if (init?.optString("type") == "volume" || init?.optString("type") == "renow_mixer" || init?.optString("type") == "app_volume") put("mode", if (init.has("level")) "level" else if (init.has("mute")) "mute" else "delta")
     }
     var steps by mutableStateOf(
         init?.optJSONArray("steps")?.toString(2)
@@ -175,10 +177,24 @@ class ActionState(init: JSONObject?) {
                 "level" -> a.put("level", f("level").toIntOrNull()?.coerceIn(0, 100) ?: return null to "볼륨은 0~100 숫자")
                 else -> a.put("delta", f("delta").toIntOrNull() ?: return null to "변화량은 숫자 (예: 10, -10)")
             }
+            "app_volume" -> {
+                if (f("app").isEmpty()) return null to "앱 이름을 적으세요 (예: spotify.exe)"; a.put("app", f("app"))
+                when (f("mode").ifEmpty { "delta" }) {
+                    "mute" -> a.put("mute", f("mute").ifEmpty { "toggle" })
+                    "level" -> a.put("level", f("level").toIntOrNull()?.coerceIn(0, 100) ?: return null to "볼륨은 0~100 숫자")
+                    else -> a.put("delta", f("delta").toIntOrNull() ?: return null to "변화량은 숫자 (예: 10, -10)")
+                }
+            }
+            "mic" -> if (f("level").isNotEmpty()) a.put("level", f("level").toIntOrNull()?.coerceIn(0, 100) ?: return null to "볼륨은 0~100 숫자") else a.put("mute", f("mute").ifEmpty { "toggle" })
+            "obs" -> {
+                val op = f("action").ifEmpty { "record" }; a.put("action", op)
+                if (op == "scene") { if (f("scene").isEmpty()) return null to "장면 이름을 적으세요"; a.put("scene", f("scene")) }
+                listOf("input", "source", "scene", "state").forEach { k -> if (op != "scene" && f(k).isNotEmpty()) a.put(k, f(k)) }
+            }
             "power" -> a.put("action", f("action").ifEmpty { "lock" })
             "replay" -> { a.put("op", f("op").ifEmpty { "save" }); if (f("op") == "short") a.put("seconds", f("seconds").toIntOrNull() ?: 15) }
             "macro" -> try { a.put("steps", JSONArray(steps)) } catch (e: Exception) { return null to "매크로 JSON 오류: ${e.message}" }
-            "command" -> { if (f("cmd").isEmpty()) return null to "명령을 적으세요"; a.put("cmd", f("cmd")) }
+            "command" -> { if (f("cmd").isEmpty()) return null to "명령을 적으세요"; a.put("cmd", f("cmd")); if (f("wait") == "true") a.put("wait", true) }
             "renow_mixer" -> {
                 a.put("channel", f("channel").ifEmpty { "desktop" })
                 when (f("mode").ifEmpty { "mute" }) {
@@ -199,6 +215,8 @@ class ActionState(init: JSONObject?) {
                 }
             }
             "page" -> if (f("page").isNotEmpty()) a.put("page", f("page"))
+            // 폰에 칸이 없는 동작 (PC 에서 만든 것 · 새 버전의 것)은 받은 그대로
+            else -> if (init?.optString("type") == type) return JSONObject(init.toString()) to null
         }
         return a to null
     }
@@ -218,8 +236,12 @@ fun actionSummary(a: JSONObject?): String {
         "media" -> "미디어 ${a.optString("action")}"
         "volume" -> if (a.has("level")) "볼륨 ${a.optInt("level")}" else if (a.has("mute")) "음소거 전환" else "볼륨 ${if (a.optInt("delta") > 0) "+" else ""}${a.optInt("delta")}"
         "power" -> "전원 ${a.optString("action")}"
+        "app_volume" -> a.optString("app") + " " + if (a.has("level")) "볼륨 ${a.optInt("level")}" else if (a.has("mute")) "음소거 전환" else "볼륨 ${if (a.optInt("delta") > 0) "+" else ""}${a.optInt("delta")}"
+        "mic" -> if (a.has("level")) "마이크 볼륨 ${a.optInt("level")}" else when (a.optString("mute")) { "on" -> "마이크 끄기"; "off" -> "마이크 켜기"; else -> "마이크 켜기/끄기" }
+        "obs" -> "OBS ${a.optString("action")} ${a.optString("scene")}".trim()
+        "piece" -> "화면 조각 누르기"
         "replay" -> "리플레이 ${a.optString("op")}"
-        "macro" -> "매크로 ${a.optJSONArray("steps")?.length() ?: 0}단계"
+        "macro" -> (if (isFlow(a)) "흐름 " else "매크로 ") + "${a.optJSONArray("steps")?.length() ?: 0}단계"
         "command" -> "명령: ${a.optString("cmd").take(20)}"
         "renow_mixer" -> "Rewynd ${a.optString("channel")} " + if (a.has("level")) "${a.optInt("level")}%" else if (a.has("delta")) "${a.optInt("delta")}" else "음소거 전환"
         "now" -> "${a.optString("app")} · ${NowCatalog.opLabel(a.optString("app"), a.optString("op").ifEmpty { "open" })}"

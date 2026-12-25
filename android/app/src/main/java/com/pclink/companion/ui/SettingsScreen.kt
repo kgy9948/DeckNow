@@ -44,6 +44,9 @@ object Experiments {
     var claude by mutableStateOf(false)         // ClaNotiNow: Claude Code 작업 완료 알림 (ClaNotiNowLab.kt)
     var speak by mutableStateOf(false)          // lab.speak: 버튼 결과 읽어 주기 (LabFeatures.kt)
     var proximityWake by mutableStateOf(false)  // lab.proximityWake: 손을 가까이 대면 화면 보호기 끄기
+    var tilt by mutableStateOf(false)           // lab.tilt: 슬라이더 · 다이얼을 누른 채 기울여 조절 (DeckLabs.kt)
+    var pressSplit by mutableStateOf(false)     // lab.press: 누르는 세기 · 길이로 나누기
+    var pressLight by mutableFloatStateOf(0f); var pressHard by mutableFloatStateOf(0f)   // 재어 둔 살살 · 세게 (차이가 없으면 길이로)
     // 시스템 튜닝 (LabSystem.kt · 켤 때 경고 · 끄면 원래대로)
     var wifiLowLatency by mutableStateOf(false) // lab.wifiLowLatency: 앞에 있는 동안 Wi-Fi 저지연 잠금
     var stayOnCharging by mutableStateOf(false) // lab.stayOnCharging: Settings.Global.stay_on_while_plugged_in
@@ -55,6 +58,7 @@ object Experiments {
         voice = p.getBoolean("x_voice", false); notifications = p.getBoolean("x_notif", false); audio = p.getBoolean("x_audio", false)
         claude = p.getBoolean("x_claude", false)
         speak = p.getBoolean("lab.speak", false); proximityWake = p.getBoolean("lab.proximityWake", false)
+        tilt = p.getBoolean("lab.tilt", false); pressSplit = p.getBoolean("lab.press", false); pressLight = p.getFloat("lab.pressLight", 0f); pressHard = p.getFloat("lab.pressHard", 0f)
         wifiLowLatency = p.getBoolean("lab.wifiLowLatency", false); stayOnCharging = p.getBoolean("lab.stayOnCharging", false); batteryExempt = p.getBoolean("lab.batteryExempt", false)
     }
     fun save() {
@@ -62,12 +66,13 @@ object Experiments {
             .putString("x_shakeBtn", shakeButton).putString("x_flipBtn", flipButton)
             .putBoolean("x_voice", voice).putBoolean("x_notif", notifications).putBoolean("x_audio", audio).putBoolean("x_claude", claude)
             .putBoolean("lab.speak", speak).putBoolean("lab.proximityWake", proximityWake)
+            .putBoolean("lab.tilt", tilt).putBoolean("lab.press", pressSplit).putFloat("lab.pressLight", pressLight).putFloat("lab.pressHard", pressHard)
             .putBoolean("lab.wifiLowLatency", wifiLowLatency).putBoolean("lab.stayOnCharging", stayOnCharging).putBoolean("lab.batteryExempt", batteryExempt).apply()
     }
     /** 실험실 › 모두 되돌리기: 실험 기능을 모두 끔 (시스템 값 되돌리기는 LabSys.revertAll) */
     fun offAll() {
         airMouse = false; shake = false; flip = false; voice = false; notifications = false; audio = false; claude = false
-        speak = false; proximityWake = false; wifiLowLatency = false; stayOnCharging = false; batteryExempt = false
+        speak = false; proximityWake = false; tilt = false; pressSplit = false; wifiLowLatency = false; stayOnCharging = false; batteryExempt = false
         save()
     }
 }
@@ -222,6 +227,13 @@ fun SettingsScreen() {
         Spacer(Modifier.height(16.dp))
 
         SectionCard("메뉴") {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 10.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text("덱 서랍", color = TextMain, fontWeight = FontWeight.Medium)
+                    Text("모니터 · 리모컨 같은 다른 화면의 가장자리에서 덱을 꺼냅니다. 손잡이를 꾹 눌러 끌면 자리가 바뀝니다.", color = TextSub, fontSize = 12.sp)
+                }
+                Switch(DrawerPrefs.on, { DrawerPrefs.on = it; DrawerPrefs.save() })
+            }
             Text("메뉴 맨 위(PC 이름)를 눌러도 바로 바꿀 수 있습니다.", color = TextSub, fontSize = 13.sp)
             Spacer(Modifier.height(10.dp))
             OptionRow("표시 방식") {
@@ -279,6 +291,11 @@ internal fun LabsBody(buttons: List<Pair<String, String>>) {
             if (Experiments.shake) ButtonPick("흔들 때 실행할 버튼", buttons, Experiments.shakeButton) { Experiments.shakeButton = it; Experiments.save() }
             ExpRow(Icons.Filled.FlipToBack, "뒤집어서 실행", "이 기기 화면을 바닥으로 뒤집어 놓으면 고른 덱 버튼을 실행합니다 (예: 음소거).", Experiments.flip) { Experiments.flip = it; Experiments.save() }
             if (Experiments.flip) ButtonPick("뒤집을 때 실행할 버튼", buttons, Experiments.flipButton) { Experiments.flipButton = it; Experiments.save() }
+            val tiltOk = LocalContext.current.let { c -> remember { Tilt.has(c) } }
+            ExpRow(Icons.Filled.ScreenRotationAlt, "기울여 조절", if (tiltOk) "덱의 슬라이더나 다이얼을 가만히 누른 채 이 기기를 왼쪽 · 오른쪽으로 기울이면 값이 바뀝니다. 걷거나 차 안에서는 흔들릴 수 있습니다."
+                else "이 기기에는 기울기 센서가 없어 동작하지 않습니다.", Experiments.tilt) { Experiments.tilt = it; Experiments.save() }
+            ExpRow(Icons.Filled.TouchApp, "누르는 세기 · 길이로 나누기", "버튼 하나를 짧게 · 길게 · 더 길게 세 가지로 씁니다. 손을 뗄 때 정해지고, 밀어내면 취소됩니다. 세기를 알려 주는 화면이면 세기로도 나눌 수 있습니다.", Experiments.pressSplit) { Experiments.pressSplit = it; Experiments.save() }
+            if (Experiments.pressSplit) PressCalibrate()
             ExpRow(Icons.Filled.Mic, "음성 명령", "덱 화면에 마이크 버튼이 생깁니다. 버튼 이름을 말하면 실행합니다 (예: \"스크린샷\", \"다음 곡\").", Experiments.voice) { Experiments.voice = it; Experiments.save() }
             ExpRow(Icons.Filled.Notifications, "PC 알림 미러링", "PC 의 Windows 알림을 이 기기에 띄웁니다. PC 에서 알림 기록을 읽을 수 있어야 합니다.", Experiments.notifications) { Experiments.notifications = it; Experiments.save() }
             ExpRow(Icons.Filled.NotificationsActive, "Claude Code 알림 (PingMen)", "PC 의 Claude Code 가 일을 마치거나 답을 기다릴 때, 사용량이 80 · 90 · 99 · 100% 를 넘거나 초기화될 때 알려 줍니다.", Experiments.claude) { Experiments.claude = it; Experiments.save() }

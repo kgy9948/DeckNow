@@ -180,6 +180,7 @@ class MainActivity : ComponentActivity() {
         // adb shell am start -n com.pclink.companion/.MainActivity --ez setup true → 초기 설정 다시 열기 (확인용)
         if (intent?.getBooleanExtra("setup", false) == true) com.pclink.companion.ui.SetupState.open()
         DeckSource.init(applicationContext)
+        com.pclink.companion.ui.DrawerPrefs.init(applicationContext)
         // Xiaomi Smart Band 의 DeckNow 요청을 PC 로 대신 보냄 (Mi Fitness 가 있고 AAR 을 넣어 빌드했을 때만)
         com.pclink.companion.watch.BandBridge.start(applicationContext)
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -355,6 +356,8 @@ fun App(startTab: Tab?, activity: ComponentActivity) {
                 // 미니 모니터 '작은 창': 다른 탭 위에도 떠 있음
                 if (MonitorPrefs.mode == ViewMode.Small && tab != Tab.Monitor && PcClient.host != null && !UiPrefs.immersive)
                     FloatingMonitor(onExpand = { select(Tab.Monitor) })
+                // 덱 서랍: 다른 화면을 떠나지 않고 덱을 꺼내 쓰기 (메뉴가 오른쪽에 있으면 왼쪽에서)
+                if (PcClient.host != null && tab !in setOf(Tab.Deck, Tab.Connect, Tab.Settings, Tab.Wol) && !Idle.saverOn && !com.pclink.companion.ui.SetupState.show) DeckDrawer(UiPrefs.side != MenuSide.Right)
                 // 처음 실행: 초기 설정 (언어 · 테마 · 메뉴 · PC 연결)
                 if (com.pclink.companion.ui.SetupState.show) com.pclink.companion.ui.SetupWizard(onConnected)
                 if (UiPrefs.menuEditing) MenuEditDialog { UiPrefs.menuEditing = false }

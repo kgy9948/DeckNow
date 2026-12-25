@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -95,9 +96,9 @@ fun IconPickerDialog(selected: String?, onDismiss: () -> Unit, onPick: (String) 
 
 /** 동작 하나 편집 */
 @Composable
-fun ActionEditor(st: ActionState, pages: List<JSONObject>, onTest: (JSONObject) -> Unit) {
+fun ActionEditor(st: ActionState, pages: List<JSONObject>, types: Map<String, String> = ActionTypes, onTest: (JSONObject) -> Unit) {
     var err by remember { mutableStateOf<String?>(null) }
-    Choice(ActionTypes, st.type) { st.type = it; err = null }
+    Choice(if (st.type in PcOnlyTypes) types + (st.type to PcOnlyTypes.getValue(st.type)) else types, st.type) { st.type = it; err = null }
     Spacer(Modifier.height(8.dp))
     @Composable fun Field(k: String, l: String, hint: String = "", single: Boolean = true) =
         OutlinedTextField(st.fields[k] ?: "", { st.fields[k] = it }, label = { Text(l) }, placeholder = { Text(hint) }, singleLine = single, modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp))
@@ -150,10 +151,19 @@ fun ActionEditor(st: ActionState, pages: List<JSONObject>, onTest: (JSONObject) 
             Choice(linkedMapOf("save" to "리플레이 저장", "short" to "최근 N초", "toggle" to "버퍼 켜기/끄기", "record" to "녹화 시작/정지", "record_pause" to "녹화 일시정지"), st.fields["op"] ?: "save") { st.fields["op"] = it }
             if (st.fields["op"] == "short") Field("seconds", "초", "15")
         }
-        "macro" -> {
-            Text("단계 목록(JSON). 각 단계는 다른 동작과 같고 {\"type\":\"delay\",\"ms\":200} 으로 기다립니다.", color = TextSub, fontSize = 11.sp)
-            OutlinedTextField(st.steps, { st.steps = it }, modifier = Modifier.fillMaxWidth().heightIn(min = 150.dp), textStyle = LocalTextStyle.current.copy(fontSize = 12.sp))
+        "macro" -> FlowEditor(st.steps) { st.steps = it }
+        "app_volume" -> {
+            Field("app", "앱 (exe)", "spotify.exe · discord.exe · chrome.exe")
+            Choice(linkedMapOf("delta" to "올리기/내리기", "level" to "값으로", "mute" to "음소거 전환"), st.fields["mode"] ?: "delta") { st.fields["mode"] = it }
+            Spacer(Modifier.height(6.dp))
+            when (st.fields["mode"] ?: "delta") { "delta" -> Field("delta", "변화량 (예: 5, -5)"); "level" -> Field("level", "볼륨 (0~100)") }
         }
+        "mic" -> { Choice(linkedMapOf("toggle" to "켜기/끄기 전환", "off" to "켜기", "on" to "끄기"), st.fields["mute"]?.ifEmpty { null } ?: "toggle") { st.fields["mute"] = it; st.fields.remove("level") } }
+        "obs" -> {
+            Choice(linkedMapOf("record" to "녹화 시작/정지", "stream" to "방송 시작/정지", "scene" to "장면 바꾸기", "pause" to "녹화 일시정지", "replay_save" to "리플레이 저장", "mute" to "소리 입력 끄기/켜기", "source" to "소스 보이기/숨기기", "virtualcam" to "가상 카메라"), st.fields["action"]?.ifEmpty { null } ?: "record") { st.fields["action"] = it }
+            when (st.fields["action"]) { "scene" -> Field("scene", "장면 이름"); "mute" -> Field("input", "소리 입력 이름"); "source" -> Field("source", "소스 이름") }
+        }
+        in PcOnlyTypes -> Text("이 동작의 내용은 PC 의 덱 편집에서 고칩니다. 여기서는 그대로 둡니다.", color = TextSub, fontSize = 12.sp)
         "renow_mixer" -> {
             Choice(linkedMapOf("desktop" to "시스템 · 게임 소리", "mic" to "마이크"), st.fields["channel"]?.takeIf { it == "mic" || it == "desktop" } ?: "desktop") { st.fields["channel"] = it }
             Field("channel", "채널 (앱별: app:discord 처럼)", "desktop · mic · app:이름")
@@ -162,7 +172,9 @@ fun ActionEditor(st: ActionState, pages: List<JSONObject>, onTest: (JSONObject) 
             when (st.fields["mode"] ?: "mute") { "delta" -> Field("delta", "변화량 % (예: 10, -10)"); "level" -> Field("level", "녹음 음량 (0~200 %)") }
             Text("Rewynd 의 녹음 믹서(녹화에 들어가는 소리)를 바꿉니다. 바로 적용됩니다.", color = TextSub, fontSize = 11.sp)
         }
-        "command" -> { Field("cmd", "명령 (cmd /c)"); Text("TapDeck 창에서 '명령 실행 허용'을 켜야 동작합니다.", color = Warn, fontSize = 11.sp) }
+        "command" -> { Field("cmd", "명령 (cmd /c)")
+            Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(st.fields["wait"] == "true", { st.fields["wait"] = it.toString() }); Text("끝날 때까지 기다리기 (실패하면 알려 줌 · 다시 누르면 멈춤)", fontSize = 13.sp) }
+            Text("TapDeck 창에서 '명령 실행 허용'을 켜야 동작합니다.", color = Warn, fontSize = 11.sp) }
         "page" -> Choice(linkedMapOf("" to "← 뒤로") + pages.associate { it.optString("id") to it.optString("name") }, st.fields["page"] ?: "") { st.fields["page"] = it }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -177,8 +189,12 @@ private fun OptionalAction(title: String, enabled: Boolean, onEnabled: (Boolean)
         Text(title, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
         Switch(enabled, onEnabled)
     }
-    if (enabled) ActionEditor(st, pages, onTest)
+    if (enabled) ActionEditor(st, pages, onTest = onTest)
 }
+
+/** 버튼 편집이 다루는 칸 (나머지는 받은 그대로 둔다) */
+private val ButtonFields = setOf("id", "label", "icon", "color", "textColor", "image", "hideLabel", "labelSize", "live", "kind", "action", "longAction", "doubleAction", "tripleAction", "offAction",
+    "onLabel", "onIcon", "onColor", "state", "left", "right", "press", "page", "slider", "stateFrom", "piece", "deepAction")
 
 /** 버튼 편집 (모양 · 동작) */
 @Composable
@@ -216,6 +232,11 @@ fun ButtonEditor(
     val doubleAction = remember { ActionState(b0.optJSONObject("doubleAction")) }
     var useTriple by remember { mutableStateOf(b0.has("tripleAction")) }
     val tripleAction = remember { ActionState(b0.optJSONObject("tripleAction")) }
+    var stateFrom by remember { mutableStateOf(b0.optJSONObject("stateFrom")) }
+    var piece by remember { mutableStateOf(b0.optJSONObject("piece")) }
+    var pieceClick by remember { mutableStateOf(b0.optJSONObject("action")?.optString("type") == "piece") }
+    var useDeep by remember { mutableStateOf(b0.has("deepAction")) }
+    val deepAction = remember { ActionState(b0.optJSONObject("deepAction")) }
     val sl0 = b0.optJSONObject("slider")
     var slTarget by remember { mutableStateOf(sl0?.optString("target")?.ifBlank { null } ?: "volume") }
     var slApp by remember { mutableStateOf(sl0?.optString("app") ?: "") }
@@ -243,6 +264,9 @@ fun ButtonEditor(
         if (useDouble && (kind == "button" || kind == "toggle")) o.put("doubleAction", JSONObject())
         if (useTriple && (kind == "button" || kind == "toggle")) o.put("tripleAction", JSONObject())
         if (kind == "slider") o.put("slider", JSONObject().put("target", slTarget).put("vertical", slVertical))
+        if (kind == "button" || kind == "toggle") stateFrom?.let { o.put("stateFrom", it) }
+        if (kind == "button") piece?.let { o.put("piece", it) }
+        if (kind == "toggle" || o.has("stateFrom")) { if (onLabel.isNotBlank()) o.put("onLabel", onLabel); onIcon?.let { o.put("onIcon", it) }; onColor?.let { o.put("onColor", it) } }
         return o
     }
 
@@ -260,8 +284,6 @@ fun ButtonEditor(
             "toggle" -> {
                 if (!req(action, "action", "켤 때 동작")) return null
                 if (useOff && !req(offAction, "offAction", "끌 때 동작")) return null
-                if (onLabel.isNotBlank()) out.put("onLabel", onLabel)
-                onIcon?.let { out.put("onIcon", it) }; onColor?.let { out.put("onColor", it) }
                 out.put("state", b0.optBoolean("state"))
             }
             "dial" -> {
@@ -278,22 +300,169 @@ fun ButtonEditor(
                 })
                 if (slTarget == "steps") { if (!req(left, "left", "내릴 때")) return null; if (!req(right, "right", "올릴 때")) return null }
             }
-            else -> if (!req(action, "action", "동작")) return null
+            else -> if (piece != null && pieceClick) out.put("action", JSONObject().put("type", "piece")) else if (!req(action, "action", "동작")) return null
         }
         if (kind != "folder" && kind != "slider" && useLong && !req(longAction, "longAction", "길게 누르기")) return null
         if ((kind == "button" || kind == "toggle") && useDouble && !req(doubleAction, "doubleAction", "두 번 누르기")) return null
         if ((kind == "button" || kind == "toggle") && useTriple && !req(tripleAction, "tripleAction", "세 번 누르기")) return null
+        if ((kind == "button" || kind == "toggle") && useDeep && !req(deepAction, "deepAction", "더 길게 누르기")) return null
+        // 이 앱이 모르는 칸(새 버전 · PC 편집기의 것)은 지우지 않는다
+        b0.keys().forEach { k -> if (k !in ButtonFields && !out.has(k)) out.put(k, b0.get(k)) }
         return out
     }
 
+    // 탭 + 내용 + 아래 단추
+    val body: @Composable (Modifier) -> Unit = { m ->
+        Column(m) {
+            if (kind != "empty") TabRow(selectedTabIndex = tab, containerColor = Color.Transparent) {
+                Tab(tab == 0, { tab = 0 }, text = { Text("모양") }, icon = if (isShort()) null else ({ Icon(Icons.Filled.Palette, null) }))
+                Tab(tab == 1, { tab = 1 }, text = { Text("동작") }, icon = if (isShort()) null else ({ Icon(Icons.Filled.Bolt, null) }))
+            }
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp)) {
+                if (kind == "empty") { Text("빈 칸은 설정할 것이 없습니다.", color = TextSub, modifier = Modifier.padding(top = 24.dp)) }
+                else if (tab == 0) {
+                    SubTitle("이름")
+                    OutlinedTextField(label, { label = it }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(hideLabel, { hideLabel = it }); Text("이름 숨기기")
+                        Spacer(Modifier.width(20.dp))
+                        Text("글자 크기 ${if (labelSize == 0) "기본" else "$labelSize"}", modifier = Modifier.width(110.dp), fontSize = 13.sp)
+                        Slider(labelSize.toFloat(), { labelSize = it.toInt() }, valueRange = 0f..28f, steps = 27, modifier = Modifier.weight(1f))
+                    }
+                    if (kind == "button" || kind == "toggle" || kind == "folder") {
+                        SubTitle("실시간 값")
+                        Choice(LiveKinds, live) { live = it }
+                        Text("버튼 위에 PC 의 지금 값(또는 시계)을 크게 보여 줍니다. 누르면 원래 동작을 그대로 실행합니다.", color = TextSub, fontSize = 11.sp)
+                    }
+                    if (kind == "button" || kind == "toggle") {
+                        SubTitle("실제 상태로 바뀌는 그림")
+                        val guess = if (stateFrom == null) suggestState(action.build().first) else null
+                        if (stateFrom == null) Row(verticalAlignment = Alignment.CenterVertically) {
+                            FilledTonalButton(onClick = { stateFrom = guess ?: JSONObject().put("kind", "mic") }) { Icon(Icons.Filled.Sensors, null); Spacer(Modifier.width(8.dp)); Text(if (guess != null) tr("넣기: ") + tr(stateSummary(guess)) else "상태 고르기") }
+                        } else {
+                            StateEditor(StateKinds, stateFrom!!) { stateFrom = it }
+                            TextButton(onClick = { stateFrom = null }) { Text("빼기") }
+                        }
+                        Text(if (kind == "toggle") "이 상태를 보고 켜짐/꺼짐을 정합니다. PC 에서 직접 바꿔도 버튼이 따라갑니다." else "켜졌을 때 아래 '켜졌을 때 모양' 으로 바뀝니다. 하는 중이면 고리가 돌고, 문제가 있으면 빨간 표시가 붙습니다.", color = TextSub, fontSize = 11.sp)
+                    }
+                    if (kind == "button") { SubTitle("화면 조각"); PieceSection(piece, pieceClick, { if (piece == null && it != null) hideLabel = true; piece = it }, { pieceClick = it }) }
+                    SubTitle("그림")
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        FilledTonalButton(onClick = { iconFor = "icon" }) { Icon(DeckIcons[icon] ?: Icons.Filled.Bolt, null); Spacer(Modifier.width(8.dp)); Text("아이콘 고르기") }
+                        Spacer(Modifier.width(8.dp))
+                        FilledTonalButton(onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Icon(Icons.Filled.Image, null); Spacer(Modifier.width(8.dp)); Text("내 사진/그림") }
+                        if (image != null) TextButton(onClick = { image = null }) { Text("그림 빼기") }
+                    }
+                    SubTitle("버튼 색")
+                    ColorPick(color, { color = it ?: "#6E56CF" })
+                    SubTitle("글자·아이콘 색")
+                    ColorPick(textColor, { textColor = it }, allowDefault = true)
+                    if (kind == "toggle" || stateFrom != null) {
+                        SubTitle("켜졌을 때 모양")
+                        OutlinedTextField(onLabel, { onLabel = it }, label = { Text("켜졌을 때 이름 (비우면 같음)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 6.dp)) {
+                            FilledTonalButton(onClick = { iconFor = "onIcon" }) { Icon(DeckIcons[onIcon ?: icon] ?: Icons.Filled.Bolt, null); Spacer(Modifier.width(8.dp)); Text("켜졌을 때 아이콘") }
+                            if (onIcon != null) TextButton(onClick = { onIcon = null }) { Text("같게") }
+                        }
+                        ColorPick(onColor, { onColor = it }, allowDefault = true)
+                    }
+                } else {
+                    when (kind) {
+                        "toggle" -> {
+                            SubTitle("켤 때 동작"); ActionEditor(action, allPages, onTest = onTest)
+                            OptionalAction("끌 때 다른 동작 (끄면 같은 동작)", useOff, { useOff = it }, offAction, allPages, onTest)
+                        }
+                        "dial" -> {
+                            SubTitle("왼쪽 (왼쪽 누르기 / 왼쪽으로 끌기)"); ActionEditor(left, allPages, onTest = onTest)
+                            SubTitle("오른쪽 (오른쪽 누르기 / 오른쪽으로 끌기)"); ActionEditor(right, allPages, onTest = onTest)
+                            OptionalAction("가운데 누르기", usePress, { usePress = it }, press, allPages, onTest)
+                        }
+                        "slider" -> {
+                            SubTitle("조절할 것")
+                            Choice(SliderTargets, slTarget) { slTarget = it }
+                            when (slTarget) {
+                                "app" -> OutlinedTextField(slApp, { slApp = it }, label = { Text("앱 (exe)") }, placeholder = { Text("spotify.exe · discord.exe · chrome.exe") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+                                "renow" -> {
+                                    Choice(linkedMapOf("desktop" to "시스템 · 게임 소리", "mic" to "마이크"), if (slChannel == "mic") "mic" else "desktop") { slChannel = it }
+                                    Text("슬라이더 100% = 녹음 음량 200%. 앱별 채널은 위 칸 대신 동작 'Rewynd 믹서'로 지정하세요.", color = TextSub, fontSize = 11.sp)
+                                }
+                                "steps" -> {
+                                    SubTitle("올릴 때 (위/오른쪽으로 끌기)"); ActionEditor(right, allPages, onTest = onTest)
+                                    SubTitle("내릴 때 (아래/왼쪽으로 끌기)"); ActionEditor(left, allPages, onTest = onTest)
+                                }
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
+                                Checkbox(slVertical, { slVertical = it }); Text("세로 슬라이더 (끄면 가로)")
+                            }
+                        }
+                        "folder" -> {
+                            SubTitle("열 페이지")
+                            Choice(allPages.filter { it.optString("id") != currentPageId }.associate { it.optString("id") to (it.optString("name") + if (it.optBoolean("hidden")) " (숨김)" else "") }, folderPage ?: "") { folderPage = it }
+                            SubTitle("또는 새 폴더 페이지 만들기 (숨김 + '뒤로' 버튼 포함)")
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                OutlinedTextField(newPageName, { newPageName = it }, singleLine = true, placeholder = { Text(label.ifBlank { "폴더 이름" }) }, modifier = Modifier.weight(1f))
+                                Spacer(Modifier.width(8.dp))
+                                Button(onClick = {
+                                    val id = onCreatePage(newPageName.ifBlank { label.ifBlank { "폴더" } })
+                                    folderPage = id; newPageName = ""
+                                    allPages = allPages + JSONObject().put("id", id).put("name", "새 폴더").put("hidden", true)
+                                }) { Text("만들기") }
+                            }
+                            Text("팁: 폴더 페이지는 탭에 보이지 않고, 이 버튼으로만 들어갑니다. 저장 후 편집 모드에서 그 페이지를 꾸미세요.", color = TextSub, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
+                        }
+                        else -> { SubTitle("누를 때 동작"); if (piece != null && pieceClick) Text("화면 조각의 그 자리를 클릭합니다. 바꾸려면 '모양 › 화면 조각' 에서 '다른 동작' 을 고르세요.", color = TextSub, fontSize = 13.sp) else ActionEditor(action, allPages, onTest = onTest) }
+                    }
+                    if (kind != "folder" && kind != "slider") OptionalAction("길게 누를 때 동작", useLong, { useLong = it }, longAction, allPages, onTest)
+                    if ((kind == "button" || kind == "toggle") && (Experiments.pressSplit || useDeep))
+                        OptionalAction("더 길게 (또는 세게) 누를 때 동작", useDeep, { useDeep = it }, deepAction, allPages, onTest)
+                    if (kind == "button" || kind == "toggle") {
+                        OptionalAction("두 번 누를 때 동작", useDouble, { useDouble = it }, doubleAction, allPages, onTest)
+                        OptionalAction("세 번 누를 때 동작", useTriple, { useTriple = it }, tripleAction, allPages, onTest)
+                        if (useDouble || useTriple) Text("두 번·세 번 동작이 있으면 한 번 누르기는 인식 간격(덱 설정)만큼 기다린 뒤 실행됩니다.", color = TextSub, fontSize = 11.sp)
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+            }
+            HorizontalDivider()
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (!isNew) {
+                    TextButton(onClick = onDelete) { Icon(Icons.Filled.Delete, null, tint = Bad); Text(" 삭제", color = Bad) }
+                    TextButton(onClick = { build()?.let(onDuplicate) }) { Icon(Icons.Filled.ContentCopy, null); Text(" 복제") }
+                }
+                err?.let { Text(it, color = Bad, fontSize = 12.sp, modifier = Modifier.weight(1f).padding(horizontal = 8.dp)) } ?: Spacer(Modifier.weight(1f))
+                TextButton(onClick = onDismiss) { Text("취소") }
+                Spacer(Modifier.width(6.dp))
+                Button(onClick = { build()?.let(onSave) }) { Text("저장") }
+            }
+        }
+    }
+
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Surface(shape = RoundedCornerShape(22.dp), color = Surface1, modifier = Modifier.fillMaxWidth(0.88f).fillMaxHeight(0.92f)) {
-            Row(Modifier.fillMaxSize()) {
+        Surface(shape = RoundedCornerShape(22.dp), color = Surface1, modifier = Modifier.fillMaxWidth(if (isNarrow()) 0.97f else 0.88f).fillMaxHeight(0.92f)) {
+            DeckLivePoller(listOf(preview()))
+            val narrow = isNarrow()
+            // 폰 세로: 미리보기와 종류를 위에 짧게, 내용은 화면 너비 그대로
+            if (narrow && isShort()) Column(Modifier.fillMaxSize()) {
+                // 화면 나누기처럼 좁고 낮은 창: 한 줄로
+                Row(Modifier.fillMaxWidth().background(Surface2.copy(alpha = 0.4f)).padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    DeckTile(preview().put("hideLabel", true), 11, 10.dp, running = false, editMode = false, preview = true, modifier = Modifier.size(40.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) { ButtonKinds.forEach { (k, v) -> FilterChip(k == kind, { kind = k }, label = { Text(v) }) } }
+                }
+                body(Modifier.weight(1f))
+            } else if (narrow) Column(Modifier.fillMaxSize()) {
+                Row(Modifier.fillMaxWidth().background(Surface2.copy(alpha = 0.4f)).padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    DeckTile(preview(), 11, 14.dp, running = false, editMode = false, preview = true, modifier = Modifier.size(84.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) { Text(if (isNew) "버튼 추가" else "버튼 편집", fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 6.dp)); Choice(ButtonKinds, kind) { kind = it } }
+                }
+                body(Modifier.weight(1f))
+            } else Row(Modifier.fillMaxSize()) {
                 // 왼쪽: 미리보기 + 종류
                 Column(Modifier.width(240.dp).fillMaxHeight().background(Surface2.copy(alpha = 0.4f)).verticalScroll(rememberScrollState()).padding(22.dp)) {
                     Text(if (isNew) "버튼 추가" else "버튼 편집", fontSize = 22.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(18.dp))
-                    DeckTile(preview(), 13, 18.dp, running = false, editMode = false, modifier = Modifier.size(140.dp).align(Alignment.CenterHorizontally))
+                    DeckTile(preview(), 13, 18.dp, running = false, editMode = false, preview = true, modifier = Modifier.size(140.dp).align(Alignment.CenterHorizontally))
                     Spacer(Modifier.height(18.dp))
                     Text("종류", color = TextSub, fontSize = 12.sp)
                     ButtonKinds.forEach { (k, name) ->
@@ -312,115 +481,7 @@ fun ButtonEditor(
                         }, color = TextSub, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp)
                     )
                 }
-                // 오른쪽: 탭 + 내용 + 버튼
-                Column(Modifier.weight(1f).fillMaxHeight()) {
-                    if (kind != "empty") TabRow(selectedTabIndex = tab, containerColor = Color.Transparent) {
-                        Tab(tab == 0, { tab = 0 }, text = { Text("모양") }, icon = { Icon(Icons.Filled.Palette, null) })
-                        Tab(tab == 1, { tab = 1 }, text = { Text("동작") }, icon = { Icon(Icons.Filled.Bolt, null) })
-                    }
-                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp)) {
-                        if (kind == "empty") { Text("빈 칸은 설정할 것이 없습니다.", color = TextSub, modifier = Modifier.padding(top = 24.dp)) }
-                        else if (tab == 0) {
-                            SubTitle("이름")
-                            OutlinedTextField(label, { label = it }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Checkbox(hideLabel, { hideLabel = it }); Text("이름 숨기기")
-                                Spacer(Modifier.width(20.dp))
-                                Text("글자 크기 ${if (labelSize == 0) "기본" else "$labelSize"}", modifier = Modifier.width(110.dp), fontSize = 13.sp)
-                                Slider(labelSize.toFloat(), { labelSize = it.toInt() }, valueRange = 0f..28f, steps = 27, modifier = Modifier.weight(1f))
-                            }
-                            if (kind == "button" || kind == "toggle" || kind == "folder") {
-                                SubTitle("실시간 값")
-                                Choice(LiveKinds, live) { live = it }
-                                Text("버튼 위에 PC 의 지금 값(또는 시계)을 크게 보여 줍니다. 누르면 원래 동작을 그대로 실행합니다.", color = TextSub, fontSize = 11.sp)
-                            }
-                            SubTitle("그림")
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                FilledTonalButton(onClick = { iconFor = "icon" }) { Icon(DeckIcons[icon] ?: Icons.Filled.Bolt, null); Spacer(Modifier.width(8.dp)); Text("아이콘 고르기") }
-                                Spacer(Modifier.width(8.dp))
-                                FilledTonalButton(onClick = { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }) { Icon(Icons.Filled.Image, null); Spacer(Modifier.width(8.dp)); Text("내 사진/그림") }
-                                if (image != null) TextButton(onClick = { image = null }) { Text("그림 빼기") }
-                            }
-                            SubTitle("버튼 색")
-                            ColorPick(color, { color = it ?: "#6E56CF" })
-                            SubTitle("글자·아이콘 색")
-                            ColorPick(textColor, { textColor = it }, allowDefault = true)
-                            if (kind == "toggle") {
-                                SubTitle("켜졌을 때 모양")
-                                OutlinedTextField(onLabel, { onLabel = it }, label = { Text("켜졌을 때 이름 (비우면 같음)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 6.dp)) {
-                                    FilledTonalButton(onClick = { iconFor = "onIcon" }) { Icon(DeckIcons[onIcon ?: icon] ?: Icons.Filled.Bolt, null); Spacer(Modifier.width(8.dp)); Text("켜졌을 때 아이콘") }
-                                    if (onIcon != null) TextButton(onClick = { onIcon = null }) { Text("같게") }
-                                }
-                                ColorPick(onColor, { onColor = it }, allowDefault = true)
-                            }
-                        } else {
-                            when (kind) {
-                                "toggle" -> {
-                                    SubTitle("켤 때 동작"); ActionEditor(action, allPages, onTest)
-                                    OptionalAction("끌 때 다른 동작 (끄면 같은 동작)", useOff, { useOff = it }, offAction, allPages, onTest)
-                                }
-                                "dial" -> {
-                                    SubTitle("왼쪽 (왼쪽 누르기 / 왼쪽으로 끌기)"); ActionEditor(left, allPages, onTest)
-                                    SubTitle("오른쪽 (오른쪽 누르기 / 오른쪽으로 끌기)"); ActionEditor(right, allPages, onTest)
-                                    OptionalAction("가운데 누르기", usePress, { usePress = it }, press, allPages, onTest)
-                                }
-                                "slider" -> {
-                                    SubTitle("조절할 것")
-                                    Choice(SliderTargets, slTarget) { slTarget = it }
-                                    when (slTarget) {
-                                        "app" -> OutlinedTextField(slApp, { slApp = it }, label = { Text("앱 (exe)") }, placeholder = { Text("spotify.exe · discord.exe · chrome.exe") }, singleLine = true, modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
-                                        "renow" -> {
-                                            Choice(linkedMapOf("desktop" to "시스템 · 게임 소리", "mic" to "마이크"), if (slChannel == "mic") "mic" else "desktop") { slChannel = it }
-                                            Text("슬라이더 100% = 녹음 음량 200%. 앱별 채널은 위 칸 대신 동작 'Rewynd 믹서'로 지정하세요.", color = TextSub, fontSize = 11.sp)
-                                        }
-                                        "steps" -> {
-                                            SubTitle("올릴 때 (위/오른쪽으로 끌기)"); ActionEditor(right, allPages, onTest)
-                                            SubTitle("내릴 때 (아래/왼쪽으로 끌기)"); ActionEditor(left, allPages, onTest)
-                                        }
-                                    }
-                                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 8.dp)) {
-                                        Checkbox(slVertical, { slVertical = it }); Text("세로 슬라이더 (끄면 가로)")
-                                    }
-                                }
-                                "folder" -> {
-                                    SubTitle("열 페이지")
-                                    Choice(allPages.filter { it.optString("id") != currentPageId }.associate { it.optString("id") to (it.optString("name") + if (it.optBoolean("hidden")) " (숨김)" else "") }, folderPage ?: "") { folderPage = it }
-                                    SubTitle("또는 새 폴더 페이지 만들기 (숨김 + '뒤로' 버튼 포함)")
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        OutlinedTextField(newPageName, { newPageName = it }, singleLine = true, placeholder = { Text(label.ifBlank { "폴더 이름" }) }, modifier = Modifier.weight(1f))
-                                        Spacer(Modifier.width(8.dp))
-                                        Button(onClick = {
-                                            val id = onCreatePage(newPageName.ifBlank { label.ifBlank { "폴더" } })
-                                            folderPage = id; newPageName = ""
-                                            allPages = allPages + JSONObject().put("id", id).put("name", "새 폴더").put("hidden", true)
-                                        }) { Text("만들기") }
-                                    }
-                                    Text("팁: 폴더 페이지는 탭에 보이지 않고, 이 버튼으로만 들어갑니다. 저장 후 편집 모드에서 그 페이지를 꾸미세요.", color = TextSub, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
-                                }
-                                else -> { SubTitle("누를 때 동작"); ActionEditor(action, allPages, onTest) }
-                            }
-                            if (kind != "folder" && kind != "slider") OptionalAction("길게 누를 때 동작", useLong, { useLong = it }, longAction, allPages, onTest)
-                            if (kind == "button" || kind == "toggle") {
-                                OptionalAction("두 번 누를 때 동작", useDouble, { useDouble = it }, doubleAction, allPages, onTest)
-                                OptionalAction("세 번 누를 때 동작", useTriple, { useTriple = it }, tripleAction, allPages, onTest)
-                                if (useDouble || useTriple) Text("두 번·세 번 동작이 있으면 한 번 누르기는 인식 간격(덱 설정)만큼 기다린 뒤 실행됩니다.", color = TextSub, fontSize = 11.sp)
-                            }
-                        }
-                        Spacer(Modifier.height(16.dp))
-                    }
-                    HorizontalDivider()
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        if (!isNew) {
-                            TextButton(onClick = onDelete) { Icon(Icons.Filled.Delete, null, tint = Bad); Text(" 삭제", color = Bad) }
-                            TextButton(onClick = { build()?.let(onDuplicate) }) { Icon(Icons.Filled.ContentCopy, null); Text(" 복제") }
-                        }
-                        err?.let { Text(it, color = Bad, fontSize = 12.sp, modifier = Modifier.weight(1f).padding(horizontal = 8.dp)) } ?: Spacer(Modifier.weight(1f))
-                        TextButton(onClick = onDismiss) { Text("취소") }
-                        Spacer(Modifier.width(6.dp))
-                        Button(onClick = { build()?.let(onSave) }) { Text("저장") }
-                    }
-                }
+                body(Modifier.weight(1f).fillMaxHeight())
             }
         }
     }

@@ -119,6 +119,15 @@ public static class Obs
         catch { }
     }
 
+    /// <summary>버튼 상태용: 녹화 · 방송 중인지만. OBS 가 켜져 있지 않으면 연결해 보지 않는다</summary>
+    public static async Task<object> Live()
+    {
+        var ps = System.Diagnostics.Process.GetProcessesByName("obs64"); foreach (var p in ps) p.Dispose();
+        if (!Connected && ps.Length == 0) return new { connected = false };
+        await Ensure(); await RefreshStatus();
+        return new { connected = true, status = _status };
+    }
+
     /// <summary>앱 OBS 화면용: 연결 + 장면/입력 목록</summary>
     public static async Task<object> Info()
     {

@@ -38,6 +38,7 @@ object DeckSource {
         expanded = p.getBoolean("expanded", false)
         deviceName = (try { Settings.Global.getString(ctx.contentResolver, "device_name") } catch (_: Exception) { null })?.takeIf { it.isNotBlank() } ?: Build.MODEL ?: "Android"
         file = File(ctx.filesDir, "deck_local.json")
+        DeckHist.dir = File(ctx.filesDir, "deck_history")
     }
 
     fun save() { prefs?.edit()?.putString("src", mode)?.putString("profile", profile)?.putBoolean("expanded", expanded)?.apply() }
@@ -51,7 +52,12 @@ object DeckSource {
     fun q(first: Boolean = true): String =
         (if (first) "?" else "&") + "profile=${Uri.encode(profileName)}&device=${Uri.encode(deviceName)}" + if (mode == "device") "&create=1" else ""
 
-    suspend fun load(): JSONObject {
+    /** 마지막으로 읽거나 저장한 덱 (되돌리기용: 화면이 덱을 그 자리에서 고치므로 글자로 둔다) */
+    private var last: String? = null
+    private fun histKey() = if (isLocal) "local" else "${PcClient.host?.id}|$profileName"
+
+    suspend fun load(): JSONObject = load0().also { last = it.toString() }
+    private suspend fun load0(): JSONObject {
         if (!isLocal) return PcClient.getJson("/api/deck" + q())
         val text = withContext(Dispatchers.IO) { if (file.exists()) file.readText() else null }
         if (text != null) try { return JSONObject(text) } catch (_: Exception) {}
@@ -62,6 +68,24 @@ object DeckSource {
     }
 
     suspend fun saveDeck(d: JSONObject) {
+        val prev = last; last = d.toString()
+        if (isLocal || !DeckLive.supported) withContext(Dispatchers.IO) { DeckHist.edited(histKey(), prev, last!!) }   // 1.9 이상의 PC 는 스스로 기록함
+        write(d)
+    }
+
+    /** 한 번에 되돌리기 (redo = 다시 하기). 돌려주는 값: 되돌린 편집 이름 ("" = 이름 모름), 없으면 null. 덱은 다시 읽어야 함 */
+    suspend fun undo(redo: Boolean): String? {
+        if (!isLocal && DeckLive.supported) try {
+            val r = PcClient.post("/api/deck/undo" + q() + if (redo) "&redo=true" else "")
+            return if (r.optBoolean("ok")) r.optString("text") else null
+        } catch (e: com.pclink.companion.net.ApiException) { if (e.code != 404) throw e; DeckLive.noteMissing() }
+        val cur = last ?: return null
+        val d = withContext(Dispatchers.IO) { DeckHist.step(histKey(), cur, redo) } ?: return null
+        write(JSONObject(d)); last = d
+        return ""
+    }
+
+    private suspend fun write(d: JSONObject) {
         if (isLocal) withContext(Dispatchers.IO) { file.writeText(d.toString()) }
         else PcClient.put("/api/deck" + q(), d.toString())
     }
@@ -91,14 +115,19 @@ object DeckSource {
     }
 
     /** 버튼 실행. PC 덱이면 PC 가 버튼을 찾아 실행, 이 태블릿 덱이면 동작을 바로 보냄. (메시지, 토글 상태, revFrom, rev) */
-    suspend fun run(b: JSONObject, part: String?, value: Int? = null): JSONObject {
+    suspend fun run(b: JSONObject, part: String?, value: Int? = null, at: androidx.compose.ui.geometry.Offset? = null): JSONObject {
+        val key = when (part ?: "main") { "long" -> "longAction"; "double" -> "doubleAction"; "triple" -> "tripleAction"; "deep" -> "deepAction"; "left" -> "left"; "right" -> "right"; "press" -> "press"; else -> "action" }
+        b.optJSONObject(key)?.let { if ((isFlow(it) || it.optString("type") == "piece") && com.pclink.companion.net.VersionMatch.pcBelow(1, 9)) throw IllegalStateException(NEED_PC) }
+        // '더 길게 누르기' 는 이 앱이 나누는 것이라 동작을 바로 보낸다 (예전 PC 는 모르는 이름을 한 번 누르기로 받아들임)
+        if (part == "deep") return PcClient.action(b.optJSONObject("deepAction") ?: throw IllegalStateException("이 버튼에는 이 동작이 없습니다"), flowKey(b.optString("id") + "/deep"))
         if (!isLocal) {
             val qs = StringBuilder("/api/deck/run/${b.optString("id")}").append(q())
+            if (at != null) qs.append("&fx=").append(at.x).append("&fy=").append(at.y)
             if (part != null) qs.append("&part=").append(part)
             if (value != null) qs.append("&value=").append(value)
             return PcClient.post(qs.toString())
         }
-        val kind = b.kind(); val on = b.optBoolean("state")
+        val kind = b.kind(); val on = DeckLive.isOn(b)
         val a = when (part ?: "main") {
             "long" -> b.optJSONObject("longAction")
             "double" -> b.optJSONObject("doubleAction")
@@ -109,7 +138,8 @@ object DeckSource {
             "set" -> sliderAction(b, value ?: 0)
             else -> if (kind == "toggle" && on) b.optJSONObject("offAction") ?: b.optJSONObject("action") else b.optJSONObject("action")
         } ?: throw IllegalStateException("이 버튼에는 이 동작이 없습니다")
-        val r = PcClient.action(a)
+        val send = if (a.optString("type") == "piece") JSONObject(a.toString()).put("piece", b.optJSONObject("piece")).put("fx", at?.x?.toDouble() ?: 0.5).put("fy", at?.y?.toDouble() ?: 0.5) else a
+        val r = PcClient.action(send, flowKey(b.optString("id") + if (part == null || part == "main") "" else "/$part"))
         if (kind == "toggle" && (part ?: "main") == "main") r.put("state", !on)
         return r
     }

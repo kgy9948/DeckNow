@@ -385,8 +385,15 @@ object PcClient {
         JSONObject(call(req(path).delete().build()))
     }
 
-    /** 덱 동작 / 임의 동작 실행 */
-    suspend fun action(a: JSONObject) = post("/api/action", a)
+    /** 덱 동작 / 임의 동작 실행. key: 이 기기에만 저장한 덱의 버튼 (흐름을 다시 눌러 멈출 수 있게) */
+    suspend fun action(a: JSONObject, key: String? = null) = post("/api/action" + if (key == null) "" else "?key=$key", a)
+
+    /** 답이 글자가 아닌 요청 (화면 조각): 상태 코드 · 내용 · 머리글 하나 */
+    class Raw(val code: Int, val bytes: ByteArray, val head: String?)
+    suspend fun raw(path: String, body: JSONObject?, header: String): Raw = withContext(Dispatchers.IO) {
+        val r = req(path).apply { if (body != null) post(body.toString().toRequestBody(JSON.toMediaType())) }.build()
+        http.newCall(r).execute().use { Raw(it.code, it.body?.bytes() ?: ByteArray(0), it.header(header)) }
+    }
 
     /** 썸네일 등 이미지 (메모리 캐시) */
     private val images = LruCache<String, Bitmap>(64)

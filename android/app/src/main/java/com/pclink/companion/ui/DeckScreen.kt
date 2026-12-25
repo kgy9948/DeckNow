@@ -81,7 +81,10 @@ fun DeckScreen() {
     var showPageSettings by remember { mutableStateOf(false) }
     var running by remember { mutableStateOf<String?>(null) }
     var knownRev by remember { mutableIntStateOf(-1) }
-    var lastFgExe by remember { mutableStateOf("") }
+    var hit by remember { mutableStateOf<DeckRules.Hit?>(null) }   // 지금 맞는 상황 규칙
+    var pinned by remember { mutableStateOf(false) }
+    var showHistory by remember { mutableStateOf(false) }
+    var showRules by remember { mutableStateOf(false) }
     var showPresets by remember { mutableStateOf(false) }
     val sliderVals = remember { mutableStateMapOf<String, Int>() }
     val sliderTouched = remember { mutableStateMapOf<String, Long>() }
@@ -112,7 +115,7 @@ fun DeckScreen() {
     LaunchedEffect(Unit) {
         while (true) {
             delay(ResLimit.poll(3000))
-            if (editMode || editing != null || showDeckSettings || showPageSettings || DeckSource.isLocal) continue
+            if (editMode || editing != null || showDeckSettings || showPageSettings || showHistory || showRules || DeckSource.isLocal) continue
             try { if (DeckSource.rev() != knownRev) load() } catch (_: Exception) {}
         }
     }
@@ -122,20 +125,18 @@ fun DeckScreen() {
     val pages = d?.optJSONArray("pages")?.objects() ?: emptyList()
     val cur = pages.firstOrNull { it.optString("id") == pageId } ?: pages.firstOrNull { !it.optBoolean("hidden") } ?: pages.firstOrNull()
 
-    // 앞 창 프로그램에 따라 페이지 자동 전환
-    val autoSwitch = d?.optBoolean("autoSwitch") == true
+    // 상황(앞 창 · 시간 · 기기)에 맞는 페이지로. 맞는 규칙이 바뀔 때만 옮기므로 직접 고른 페이지는 그때까지 그대로
+    val autoSwitch = DeckRules.uses(d)
     LaunchedEffect(autoSwitch, editMode) {
-        if (!autoSwitch || editMode) return@LaunchedEffect
+        if (!autoSwitch) { hit = null; return@LaunchedEffect }
+        if (editMode) return@LaunchedEffect
+        var exe = ""
         while (true) {
-            try {
-                val exe = PcClient.getJson("/api/foreground").optString("exe")
-                if (exe.isNotEmpty() && !exe.equals(lastFgExe, true)) {
-                    lastFgExe = exe
-                    deck?.optJSONArray("pages")?.objects()?.firstOrNull { p ->
-                        p.optJSONArray("apps")?.let { a -> (0 until a.length()).any { a.optString(it).equals(exe, true) } } == true
-                    }?.let { pageId = it.optString("id"); backStack.clear() }
-                }
-            } catch (_: Exception) {}
+            try { exe = PcClient.getJson("/api/foreground").optString("exe") } catch (_: Exception) {}
+            val h = deck?.let { DeckRules.pick(it, exe, java.util.Calendar.getInstance(), DeckSource.deviceName) }
+            if (h?.key != hit?.key && h != null && !pinned) { pageId = h.page; backStack.clear() }
+            // 예전 '앞 창에 따라 전환' 은 다른 창으로 가도 그 페이지에 머문다. 규칙이 끝나면 까닭 표시만 지운다
+            if (h != hit) hit = h
             delay(ResLimit.poll(1500))
         }
     }
@@ -162,13 +163,14 @@ fun DeckScreen() {
         return true
     }
 
-    fun runPart(b: JSONObject, part: String?, quiet: Boolean = false) {
+    fun runPart(b: JSONObject, part: String?, quiet: Boolean = false, at: Offset? = null) {
         val id = b.optString("id")
         running = id
         if (!quiet) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
         scope.launch {
             try {
-                val r = DeckSource.run(b, part)
+                val r = DeckSource.run(b, part, at = at)
+                DeckLive.rev()
                 if (r.has("state") && !r.isNull("state")) {
                     b.put("state", r.optBoolean("state")); version++
                     if (DeckSource.isLocal) save()
@@ -196,8 +198,15 @@ fun DeckScreen() {
         }
     }
 
-    fun runAction(b: JSONObject, a: JSONObject?, part: String?) {
-        if (a?.optString("type") == "page") navigate(a.str("page")) else runPart(b, part)
+    fun runAction(b: JSONObject, a: JSONObject?, part: String?, at: Offset? = null) {
+        if (a?.optString("type") == "page") navigate(a.str("page")) else runPart(b, part, at = at)
+    }
+    fun undo(redo: Boolean) = scope.launch {
+        try {
+            val t = DeckSource.undo(redo)
+            if (t == null) toast.show(if (redo) "다시 할 것이 없습니다" else "되돌릴 것이 없습니다")
+            else { load(); toast.show(tr(if (redo) "다시 함" else "되돌림") + if (t.isNotEmpty()) ": " + tr(t) else "") }
+        } catch (e: Exception) { toast.show(e.message ?: "실패", true) }
     }
 
     // 내보내기 / 가져오기 (파일)
@@ -232,10 +241,23 @@ fun DeckScreen() {
             delay(ResLimit.poll(3000))
         }
     }
+    @Composable fun EditToggle() =
+        Button(onClick = { if (editMode) save(); editMode = !editMode }) {
+            Icon(if (editMode) Icons.Filled.Check else Icons.Filled.Edit, null); Spacer(Modifier.width(6.dp)); Text(if (editMode) "완료" else "편집")
+        }
+    val below = editMode && androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 1100
+    val doneFirst = below || (editMode && isNarrow())   // 옆으로 미는 줄에서는 '완료' 가 늘 보이게 맨 앞에
   Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().background(parseColor(d?.str("background"), Bg)).then(if (big) Modifier.padding(start = 10.dp, end = 10.dp, top = 10.dp, bottom = 56.dp) else Modifier.padding(24.dp))) {
-        if (!big) PageTitle("스트림 덱", if (editMode) "버튼을 눌러 편집 · 길게 눌러 끌면 순서 바꾸기" else if (autoSwitch) "누르면 PC에서 바로 실행 · 앞 창에 따라 페이지 자동 전환" else "누르면 PC에서 바로 실행됩니다.") {
+        if (!big) PageTitle("스트림 덱", if (editMode) "버튼을 눌러 편집 · 길게 눌러 끌면 순서 바꾸기" else if (autoSwitch) "누르면 PC에서 바로 실행 · 상황에 따라 페이지 자동 전환" else "누르면 PC에서 바로 실행됩니다.",
+            below = below) {
+            if (doneFirst) EditToggle()
             if (editMode) {
+                IconButton(onClick = { undo(false) }) { Icon(Icons.Filled.Undo, tr("되돌리기")) }
+                IconButton(onClick = { undo(true) }) { Icon(Icons.Filled.Redo, tr("다시 하기")) }
+                IconButton(onClick = { showHistory = true }, enabled = d != null) { Icon(Icons.Filled.History, tr("편집 기록 · 비교")) }
+                OutlinedButton(onClick = { showRules = true }, enabled = d != null) { Icon(Icons.Filled.AutoAwesome, null); Spacer(Modifier.width(6.dp)); Text("상황 덱") }
+                Spacer(Modifier.width(8.dp))
                 OutlinedButton(onClick = { showDeckSettings = true }) { Icon(Icons.Filled.Tune, null); Spacer(Modifier.width(6.dp)); Text("덱 설정") }
                 Spacer(Modifier.width(8.dp))
                 OutlinedButton(onClick = { showPageSettings = true }, enabled = cur != null) { Icon(Icons.Filled.Description, null); Spacer(Modifier.width(6.dp)); Text("페이지") }
@@ -253,9 +275,7 @@ fun DeckScreen() {
                 OutlinedButton(onClick = { DeckSource.expanded = true; DeckSource.save() }) { Icon(Icons.Filled.OpenInFull, null); Spacer(Modifier.width(6.dp)); Text("크게 보기") }
                 Spacer(Modifier.width(8.dp))
             }
-            Button(onClick = { if (editMode) save(); editMode = !editMode }) {
-                Icon(if (editMode) Icons.Filled.Check else Icons.Filled.Edit, null); Spacer(Modifier.width(6.dp)); Text(if (editMode) "완료" else "편집")
-            }
+            if (!doneFirst) EditToggle()
         }
         if (d == null || cur == null) { Text("불러오는 중…", color = TextSub); return@Column }
 
@@ -285,6 +305,8 @@ fun DeckScreen() {
             }
         }
 
+        hit?.takeIf { !big && !editMode && (pinned || (it.page == cur.optString("id") && it.why != listOf("늘"))) }?.let { h -> RuleChip(h, cur.optString("name"), pinned, { pinned = it; if (!it) { pageId = h.page; backStack.clear() } }, Modifier.padding(bottom = 10.dp)) }
+
         key(v, cur.optString("id")) {
             DeckGrid(
                 deck = d, page = cur, editMode = editMode, running = running, modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -295,7 +317,8 @@ fun DeckScreen() {
                     sliderTouched[id] = System.currentTimeMillis()
                     if (sliderVals[id] != nv) { sliderVals[id] = nv; sliderQueue.trySend(b to nv) }
                 },
-                onTap = { b, fx, taps ->
+                onTap = { b, at, taps ->
+                    val fx = at.x
                     if (b.kind() != "folder" && needSetup(b)) return@DeckGrid
                     when (b.kind()) {
                         "folder" -> navigate(b.str("page"))
@@ -309,7 +332,7 @@ fun DeckScreen() {
                         else -> when {
                             taps >= 3 && b.has("tripleAction") -> runAction(b, b.optJSONObject("tripleAction"), "triple")
                             taps >= 2 && b.has("doubleAction") -> runAction(b, b.optJSONObject("doubleAction"), "double")
-                            else -> runAction(b, b.optJSONObject("action"), null)
+                            else -> runAction(b, b.optJSONObject("action"), null, if (b.has("piece")) DeckLive.inPiece(b.optString("id"), at) else null)
                         }
                     }
                 },
@@ -317,6 +340,7 @@ fun DeckScreen() {
                     if (b.has("longAction")) runAction(b, b.optJSONObject("longAction"), "long")
                     else toast.show("길게 누르기 동작이 없습니다 (편집에서 설정)")
                 },
+                onDeep = { b -> runAction(b, b.optJSONObject("deepAction"), "deep") },
                 onDialStep = { b, dir ->
                     if (needSetup(b) || partMissing(b, if (dir < 0) "left" else "right")) return@DeckGrid
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -349,6 +373,9 @@ fun DeckScreen() {
             Text(cur.optString("name"), fontSize = 13.sp, color = TextMain, maxLines = 1, modifier = Modifier.widthIn(max = 200.dp))
             if (tabs.size > 1) Text("  ${i + 1}/${tabs.size}", fontSize = 11.sp, color = TextSub)
             IconButton(onClick = { if (tabs.isNotEmpty()) { pageId = tabs[(i + 1) % tabs.size].optString("id"); backStack.clear() } }) { Icon(Icons.Filled.ChevronRight, "다음 페이지") }
+            hit?.takeIf { pinned || (it.page == cur.optString("id") && it.why != listOf("늘")) }?.let { h ->
+                androidx.compose.material3.Text("  " + if (pinned) tr("고정함") else trWhy(h.why.first()), fontSize = 11.sp, color = Accent, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 150.dp).clickable { pinned = !pinned; if (!pinned) { pageId = h.page; backStack.clear() } })
+            }
             IconButton(onClick = { DeckSource.expanded = false; DeckSource.save() }) { Icon(Icons.Filled.CloseFullscreen, "작게 보기") }
         }
     }
@@ -375,6 +402,8 @@ fun DeckScreen() {
         )
     }
 
+    if (showHistory && d != null) DeckHistoryDialog(d, onDismiss = { showHistory = false }) { scope.launch { load() } }
+    if (showRules && d != null) DeckRulesDialog(d) { showRules = false; changed() }
     if (showPresets) DeckPresetDialog(deck, onDismiss = { showPresets = false })
     if (showDeckSettings && d != null) DeckSettingsDialog(d, onDismiss = { showDeckSettings = false }, onChange = { version++ }, onSave = { showDeckSettings = false; changed() },
         onExport = { exportLauncher.launch("decknow-deck.json") }, onImport = { showDeckSettings = false; importLauncher.launch(arrayOf("application/json", "text/*", "*/*")) })
@@ -393,11 +422,11 @@ fun DeckScreen() {
 }
 
 @Composable
-private fun DeckGrid(
+internal fun DeckGrid(
     deck: JSONObject, page: JSONObject, editMode: Boolean, running: String?, modifier: Modifier,
     sliderVals: Map<String, Int>, dialAngles: Map<String, Float>, onSlide: (JSONObject, Float) -> Unit,
-    onTap: (JSONObject, Float, Int) -> Unit, onLong: (JSONObject) -> Unit, onDialStep: (JSONObject, Int) -> Unit,
-    onEdit: (Int) -> Unit, onAdd: (String) -> Unit, onMove: (Int, Int) -> Unit
+    onTap: (JSONObject, Offset, Int) -> Unit, onLong: (JSONObject) -> Unit, onDeep: (JSONObject) -> Unit, onDialStep: (JSONObject, Int) -> Unit,
+    onEdit: (Int) -> Unit = {}, onAdd: (String) -> Unit = {}, onMove: (Int, Int) -> Unit = { _, _ -> }
 ) {
     val buttons = page.optJSONArray("buttons")?.objects() ?: emptyList()
     val cols = deck.optInt("columns", 5).coerceIn(2, 10)
@@ -414,6 +443,8 @@ private fun DeckGrid(
     // 실시간 값 버튼이 있으면 그동안만 PC 값을 읽음
     val liveKinds = remember(buttons) { buttons.mapNotNull { it.str("live") }.toSet() }
     if (liveKinds.isNotEmpty() && !editMode) LivePoller(liveKinds)
+    if (!editMode) DeckLivePoller(buttons)
+    if (Experiments.tilt) TiltEffect({ sliderVals[it.optString("id")] ?: 50 }, onSlide, onDialStep)
 
     BoxWithConstraints(modifier) {
         val cellW = (maxWidth - gap * (cols - 1)) / cols
@@ -450,7 +481,7 @@ private fun DeckGrid(
                                 )
                             }
                             .clickable { onEdit(i) }
-                        else Modifier.pointerInput(b.toString(), tapMs, longMs, dialDeg) { tileGestures(b, tapMs, longMs, dialDeg, onTap, onLong, onDialStep, onSlide) }
+                        else Modifier.pointerInput(b.toString(), tapMs, longMs, dialDeg) { tileGestures(b, tapMs, longMs, dialDeg, onTap, onLong, onDeep, onDialStep, onSlide) }
                         DeckTile(
                             b, labelSize, radius, running = running == b.optString("id"), editMode = editMode, target = i == tgt && dragFrom >= 0 && !dragging,
                             sliderValue = sliderVals[b.optString("id")], dialAngle = dialAngles[b.optString("id")] ?: 0f,
@@ -489,7 +520,7 @@ private fun DeckGrid(
  */
 private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.tileGestures(
     b: JSONObject, tapMs: Long, longMs: Long, dialDeg: Float,
-    onTap: (JSONObject, Float, Int) -> Unit, onLong: (JSONObject) -> Unit, onDialStep: (JSONObject, Int) -> Unit, onSlide: (JSONObject, Float) -> Unit
+    onTap: (JSONObject, Offset, Int) -> Unit, onLong: (JSONObject) -> Unit, onDeep: (JSONObject) -> Unit, onDialStep: (JSONObject, Int) -> Unit, onSlide: (JSONObject, Float) -> Unit
 ) {
     val kind = b.kind()
     val dial = kind == "dial"; val slider = kind == "slider"
@@ -500,6 +531,16 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.tileGest
     val stepPx = 36.dp.toPx()
     fun frac(p: Offset) = (if (vertical) 1f - p.y / size.height else p.x / size.width).coerceIn(0f, 1f)
     fun angle(o: Offset) = Math.toDegrees(atan2(o.y, o.x).toDouble()).toFloat()
+    /** 첫 손가락을 뗀 뒤 tapMs 안에 다시 누른 횟수까지 */
+    suspend fun androidx.compose.ui.input.pointer.AwaitPointerEventScope.tapsAfterFirst(): Int {
+        var n = 1
+        while (n < maxTaps) {
+            withTimeoutOrNull(tapMs) { awaitFirstDown(requireUnconsumed = false) } ?: break
+            withTimeoutOrNull(longMs) { waitForUpOrCancellation() } ?: break
+            n++
+        }
+        return n
+    }
     awaitEachGesture {
         val down = awaitFirstDown()
         val slop = viewConfiguration.touchSlop
@@ -508,7 +549,36 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.tileGest
         var mode = 0            // 0 아직 · 1 끌기(슬라이더/좌우) · 2 돌리기
         var longFired = false; var moved = false; var released = false
         var acc = 0f; var lastAngle = 0f; var angAcc = 0f
+        // 실험실: 뗄 때 정해지는 누르기 (밀어내면 취소)
+        if (PressSplit.applies(b)) {
+            var force = down.pressure; PressSplit.heldLevel = 0; PressSplit.heldId = b.optString("id"); var out = false; var up = false
+            fun level() = PressSplit.level(b, System.currentTimeMillis() - t0, longMs, force, Experiments.pressLight, Experiments.pressHard)
+            try {
+                while (true) {
+                    val ev = withTimeoutOrNull(60) { awaitPointerEvent() }
+                    if (ev != null) {
+                        val c = ev.changes.firstOrNull { it.id == down.id } ?: break
+                        if (!c.pressed) { up = true; break }
+                        force = maxOf(force, c.pressure); if (c.isConsumed || (c.position - down.position).getDistance() > slop * 3) { out = true; break }
+                    }
+                    PressSplit.heldLevel = level()
+                }
+            } finally { PressSplit.heldId = "" }
+            if (up && !out) when (level()) { 2 -> onDeep(b); 1 -> onLong(b); else -> onTap(b, Offset((down.position.x / size.width).coerceIn(0f, 1f), (down.position.y / size.height).coerceIn(0f, 1f)), tapsAfterFirst()) }
+            return@awaitEachGesture
+        }
+        val tilt = Experiments.tilt && (slider || (dial && !b.has("longAction")))
         while (true) {
+            // 실험실: 가만히 누르고 있으면 기울여 조절
+            if (tilt && mode == 0 && !moved && !longFired) {
+                val left = 350 - (System.currentTimeMillis() - t0)
+                val ev = if (left > 0) withTimeoutOrNull(left) { awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial) } else null
+                if (ev == null) {
+                    longFired = true; Tilt.held = b
+                    try { while (true) { val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break; c.consume(); if (!c.pressed) break } } finally { Tilt.held = null }
+                    break
+                }
+            }
             val remain = longMs - (System.currentTimeMillis() - t0)
             val ev = if (!slider && mode == 0 && !longFired && !moved && remain > 0) withTimeoutOrNull(remain) { awaitPointerEvent() } else awaitPointerEvent()
             if (ev == null) { longFired = true; onLong(b); continue }
@@ -553,19 +623,14 @@ private suspend fun androidx.compose.ui.input.pointer.PointerInputScope.tileGest
         if (!released || longFired || moved || mode != 0) return@awaitEachGesture
         if (slider) { if (!steps) onSlide(b, frac(down.position)); return@awaitEachGesture }
         val fx = (down.position.x / size.width).coerceIn(0f, 1f)
-        var taps = 1
-        while (taps < maxTaps) {
-            withTimeoutOrNull(tapMs) { awaitFirstDown(requireUnconsumed = false) } ?: break
-            withTimeoutOrNull(longMs) { waitForUpOrCancellation() } ?: break
-            taps++
-        }
-        onTap(b, fx, taps)
+        val taps = tapsAfterFirst()
+        onTap(b, Offset(fx, (down.position.y / size.height).coerceIn(0f, 1f)), taps)
     }
 }
 
 @Composable
 fun DeckTile(b: JSONObject, deckLabelSize: Int, radius: Dp, running: Boolean, editMode: Boolean, modifier: Modifier, target: Boolean = false,
-             sliderValue: Int? = null, dialAngle: Float = 0f) {
+             sliderValue: Int? = null, dialAngle: Float = 0f, preview: Boolean = false) {
     val kind = b.kind()
     val shape = RoundedCornerShape(radius)
     val press by animateFloatAsState(if (running) 0.93f else 1f, label = "press")
@@ -575,7 +640,12 @@ fun DeckTile(b: JSONObject, deckLabelSize: Int, radius: Dp, running: Boolean, ed
         }
         return
     }
-    val on = kind == "toggle" && b.optBoolean("state")
+    val id = b.optString("id")
+    val on = DeckLive.isOn(b)
+    val live0 = if (b.has("stateFrom")) DeckLive.states[id] else null
+    val busy = live0?.s == "busy" || DeckLive.running[id] == true
+    val bad = live0?.s == "bad"
+    val piece = if (b.has("piece")) DeckLive.pieces[id] else null
     val color = parseColor(if (on) b.str("onColor") ?: b.str("color") else b.str("color"), Surface2)
     val img = DeckImages.get(b.str("image"))
     val iconKey = (if (on) b.str("onIcon") else null) ?: b.str("icon") ?: "bolt"
@@ -585,9 +655,11 @@ fun DeckTile(b: JSONObject, deckLabelSize: Int, radius: Dp, running: Boolean, ed
     val hideLabel = b.optBoolean("hideLabel") || label.isEmpty()
     Box(
         modifier.graphicsLayer { scaleX = press; scaleY = press }.clip(shape).background(color.copy(alpha = if (running) 1f else 0.9f)).tileGloss(shape)
-            .then(if (editMode || target) Modifier.border(if (target) 3.dp else 2.dp, if (target) Warn else Color.White.copy(alpha = 0.35f), shape) else Modifier),
+            .then(if (bad && !editMode) Modifier.border(2.dp, Bad, shape) else Modifier).then(if (editMode || target) Modifier.border(if (target) 3.dp else 2.dp, if (target) Warn else Color.White.copy(alpha = 0.35f), shape) else Modifier),
         contentAlignment = Alignment.Center
     ) {
+        // 화면 조각: PC 창의 그 부분을 비율 그대로
+        if (piece != null) Image(piece, null, Modifier.fillMaxSize().background(Color.Black).graphicsLayer { alpha = if (DeckLive.pieceErr.containsKey(id)) 0.35f else 1f }, contentScale = ContentScale.Fit)
         // 슬라이더: 값만큼 채움 (세로는 아래에서 위로, 가로는 왼쪽에서)
         if (kind == "slider" && b.optJSONObject("slider")?.optString("target") != "steps") {
             val f = ((sliderValue ?: 0) / 100f).coerceIn(0f, 1f)
@@ -615,6 +687,7 @@ fun DeckTile(b: JSONObject, deckLabelSize: Int, radius: Dp, running: Boolean, ed
                         else Icon(DeckIcons[iconKey] ?: Icons.Filled.Bolt, null, tint = textColor, modifier = Modifier.size(knob * 0.42f))
                     }
                 }
+                else if (piece != null) Spacer(Modifier.weight(1f))
                 else if (img != null) Image(img, null, Modifier.size(iconSize * 1.35f).clip(RoundedCornerShape(10.dp)), contentScale = ContentScale.Crop)
                 else Icon(DeckIcons[iconKey] ?: Icons.Filled.Bolt, null, tint = textColor, modifier = Modifier.size(iconSize))
                 if (live != null)
@@ -622,8 +695,9 @@ fun DeckTile(b: JSONObject, deckLabelSize: Int, radius: Dp, running: Boolean, ed
                 if (kind == "slider" && b.optJSONObject("slider")?.optString("target") != "steps" && setupHint(b) == null)
                     Text(if (sliderValue != null) "$sliderValue%" else "—", color = textColor, fontSize = (ls + 1).sp, fontWeight = FontWeight.Bold)
                 if (!hideLabel) {
-                    Spacer(Modifier.height(4.dp))
-                    androidx.compose.material3.Text(I18n.exactly(label), color = textColor, fontSize = ls.sp, lineHeight = (ls * 1.15f).sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (piece == null) Spacer(Modifier.height(4.dp))
+                    androidx.compose.material3.Text(I18n.exactly(label), color = textColor, fontSize = ls.sp, lineHeight = (ls * 1.15f).sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center, maxLines = if (piece != null) 1 else 2, overflow = TextOverflow.Ellipsis,
+                        modifier = if (piece != null) Modifier.background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(6.dp)).padding(horizontal = 6.dp) else Modifier)
                 }
             }
             when (kind) {
@@ -634,12 +708,21 @@ fun DeckTile(b: JSONObject, deckLabelSize: Int, radius: Dp, running: Boolean, ed
                 "folder" -> Icon(Icons.Filled.FolderOpen, null, tint = textColor.copy(alpha = 0.7f), modifier = Modifier.align(Alignment.TopStart).size(16.dp))
                 "toggle" -> Box(Modifier.align(Alignment.TopStart).padding(2.dp).size(10.dp).background(if (on) Good else Color.White.copy(alpha = 0.35f), CircleShape))
             }
+            // 하는 중: 돌아가는 고리 · 문제: 빨간 표시 · 모름: 흐린 물음표
+            if (!editMode) {
+                if (busy) CircularProgressIndicator(Modifier.align(Alignment.BottomEnd).padding(2.dp).size(maxWidth * 0.17f), color = textColor, strokeWidth = 2.5.dp, trackColor = textColor.copy(alpha = 0.25f))
+                else if (bad) Box(Modifier.align(Alignment.BottomEnd).size((maxWidth * 0.2f).coerceIn(16.dp, 26.dp)).background(Bad, CircleShape).border(1.5.dp, Color.White, CircleShape), contentAlignment = Alignment.Center) { androidx.compose.material3.Text("!", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Black, lineHeight = 13.sp) }
+                else if (live0?.s == "none" && kind != "toggle") androidx.compose.material3.Text("?", color = textColor.copy(alpha = 0.55f), fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.BottomEnd).padding(horizontal = 4.dp))
+                DeckLive.pieceErr[id]?.takeIf { b.has("piece") }?.let { Text(it, color = Color.White, fontSize = 10.sp, lineHeight = 12.sp, textAlign = TextAlign.Center, maxLines = 3, modifier = Modifier.align(Alignment.Center).background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(6.dp)).padding(5.dp)) }
+                if (Tilt.held?.optString("id") == id) androidx.compose.material3.Text("⟷ " + Tilt.text, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center).background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 5.dp))
+                if (PressSplit.heldId == id && id.isNotEmpty() && PressSplit.heldLevel > 0) Text(if (PressSplit.heldLevel == 2) "떼면: 더 길게" else "떼면: 길게", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center).background(Color.Black.copy(alpha = 0.72f), RoundedCornerShape(8.dp)).padding(horizontal = 8.dp, vertical = 4.dp))
+            }
             // 설정이 빠진 버튼: 아래에 '설정 필요'
-            if (setupHint(b) != null)
+            if (!preview && setupHint(b) != null)
                 Text("⚠ 설정 필요", color = Color.Black, fontSize = 11.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.align(Alignment.BottomCenter).background(Warn, RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 1.dp))
             // 오른쪽 위 점: 길게 누르기 · 두 번 · 세 번 동작 개수
-            val extras = listOf("longAction", "doubleAction", "tripleAction").count { b.has(it) }
+            val extras = listOf("longAction", "doubleAction", "tripleAction", "deepAction").count { b.has(it) }
             if (extras > 0) Row(Modifier.align(Alignment.TopEnd).padding(3.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 repeat(extras) { Box(Modifier.size(6.dp).background(Color.White.copy(alpha = 0.6f), CircleShape)) }
             }

@@ -43,11 +43,12 @@ fun SectionCard(title: String? = null, modifier: Modifier = Modifier, trailing: 
 }
 
 @Composable
-fun PageTitle(title: String, sub: String? = null, actions: @Composable RowScope.() -> Unit = {}) {
+fun PageTitle(title: String, sub: String? = null, below: Boolean = false, actions: @Composable RowScope.() -> Unit = {}) {
     val t = Themes.cur
     val bar = TitleBarBrush
     // 폰: 세로(좁음)면 버튼 줄을 제목 아래로 내리고 옆으로 밀어 보게, 가로(낮음)면 제목을 작게 · 설명은 한 줄
-    val narrow = isNarrow(); val short = isShort()
+    val small = isNarrow(); val short = isShort()
+    val narrow = small || below   // 단추가 많은 화면은 넓어도 아래 줄로
     val subLines = if (short) 1 else if (narrow) 3 else Int.MAX_VALUE
     @Composable fun ActionsBelow() {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically,

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- 덱의 규칙 · 비교 · 되돌리기 · 흐름 · 화면 조각 계산 시험:  dotnet run (tests/DeckTests 폴더에서) -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <NoWarn>CA1416;WFO1000</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\host\PcLinkHost.csproj" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <None Include="..\rules.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

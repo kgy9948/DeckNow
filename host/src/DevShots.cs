@@ -44,6 +44,21 @@ static class DevShots
                 {
                     foreach (var key in PageFilter)
                     {
+                        if (key is "editor" or "rules" or "history" or "piece")
+                        {
+                            // 덱 편집 창 · 1.9 의 도구 창
+                            var doc = System.Text.Json.Nodes.JsonNode.Parse(Program.Deck.Json).AsObject();
+                            if (key == "editor")
+                            {
+                                using var ed = new DeckEditor { StartPosition = FormStartPosition.Manual, ShowInTaskbar = false, Location = Off };
+                                ed.Show(); await Task.Delay(700); CapturePW(ed, $"editor_{i}.png");
+                                for (int b = 0; b < 4 && b < ed.Buttons.Count; b++) { ed.Selected = b; await Task.Delay(1500); CapturePW(ed, $"editor_{i}_{b}.png"); }
+                                ed.Close(); continue;
+                            }
+                            using Form tool = key == "rules" ? DeckTools.RulesForm(doc, out _) : key == "history" ? DeckTools.HistoryForm(Program.Deck, doc, out _) : new DeckTools.PieceForm(doc["pages"][0]["buttons"].AsArray().Select(b => b?["piece"] as System.Text.Json.Nodes.JsonObject).FirstOrDefault(p => p != null));
+                            tool.StartPosition = FormStartPosition.Manual; tool.Location = Off; tool.Show(); await Task.Delay(1500); CapturePW(tool, $"{key}_{i}.png"); tool.Close();
+                            continue;
+                        }
                         if (key.StartsWith("action-"))
                         {
                             // 동작 편집 창 (모달) — 잠시 뒤(설치된 프로그램 목록을 불러온 뒤) 캡처하고 닫기
@@ -55,6 +70,7 @@ static class DevShots
                             ActionDialog.Edit(w, key switch
                             {
                                 "action-now" => J("{\"type\":\"now\",\"app\":\"AlarmNow\",\"op\":\"in\",\"min\":\"10\"}"),
+                                "action-flow" => J("""{"type":"macro","steps":[{"type":"launch","path":"obs64.exe","name":"OBS"},{"type":"wait","from":{"kind":"app_run","app":"obs64"},"is":"on","sec":30},{"type":"if","from":{"kind":"mic"},"is":"off","then":[{"type":"mic","mute":"off"}],"else":[]},{"type":"repeat","times":3,"steps":[{"type":"volume","delta":5},{"type":"delay","ms":300}]},{"type":"obs","action":"stream"}]}"""),
                                 "action-launch-pick" => J("{\"type\":\"launch\",\"from\":\"installed\",\"path\":\"notepad.exe\"}"),
                                 "action-launch-path" => J("{\"type\":\"launch\",\"from\":\"path\",\"path\":\"C:\\\\Program Files\\\\obs-studio\\\\bin\\\\64bit\\\\obs64.exe\",\"args\":\"--startreplaybuffer\"}"),
                                 "action-multi-pick" => J("{\"type\":\"launch_multi\",\"from\":\"installed\",\"apps\":[{\"path\":\"discord:\"},{\"path\":\"chrome.exe\",\"args\":\"https://twitch.tv\"}]}"),

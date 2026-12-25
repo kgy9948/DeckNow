@@ -3441,3 +3441,290 @@ PC 에 복사해 둔 링크가 없습니다. 링크를 복사한 뒤 다시 누�
 설치한 뒤	After installing
 끄면 새 버전을 설치만 합니다. TapDeck 을 켤 때까지 폰/태블릿에서 이 PC 를 조작할 수 없습니다	When off, the new version is only installed. Your phone/tablet can't control this PC until you open TapDeck
 TapDeck 새 버전을 설치하는 중… 끝나도 다시 켜지 않습니다.	Installing the new TapDeck… it will stay closed when done.
+명령 끝	Command finished
+명령이 실패했습니다 (코드 {0})	The command failed (code {0})
+단계가 없습니다	There are no steps
+이름 없는 버튼	Button without a name
+아이콘	Icon
+색	colour
+이름, 색	name, colour
+누를 때	on press
+길게 누를 때	on long press
+두 번 누를 때	on double press
+세 번 누를 때	on triple press
+끌 때	on turning off
+상태 그림	state picture
+화면 조각	Window piece
+더 길게 누를 때	on longer press
+행	rows
+자동 전환	auto switch
+상황 규칙	situation rules
+상황 덱	Situation deck
+상황 덱…	Situation deck…
+숨김	hidden
+버튼 {0}개	{0} buttons
+{0}번째 → {1}번째	position {0} → {1}
+바뀐 것 없음	No changes
+버튼 {0}개 넣음	{0} buttons added
+버튼 {0}개 지움	{0} buttons removed
+버튼 {0}개 바꿈	{0} buttons changed
+버튼 {0}개 옮김	{0} buttons moved
+페이지 {0}개 넣음	{0} pages added
+페이지 {0}개 지움	{0} pages removed
+페이지 {0}개 바꿈	{0} pages changed
+덱 설정 바꿈	Deck settings changed
+'{0}' 버튼 넣음	Added button '{0}'
+'{0}' 버튼 지움	Removed button '{0}'
+'{0}' 버튼 바꿈	Changed button '{0}'
+'{0}' 버튼 옮김	Moved button '{0}'
+'{0}' 페이지 넣음	Added page '{0}'
+'{0}' 페이지 지움	Removed page '{0}'
+'{0}' 페이지 바꿈	Changed page '{0}'
+페이지 순서 바꿈	Page order changed
+그 버튼이 있던 페이지가 지금은 없습니다. 페이지를 먼저 되돌리세요	The page this button was on is gone. Bring the page back first
+↶ 되돌리기	↶ Undo
+↷ 다시 하기	↷ Redo
+다시 하기	Redo
+기록 · 비교…	History · compare…
+저장한 대로	Back to saved
+되돌림 (저장을 눌러야 적용)	Taken back (press Save to apply)
+다시 함	Redone
+되돌림	Undone
+다시 할 것이 없습니다	Nothing to redo
+되돌릴 것이 없습니다	Nothing to undo
+실제 상태로 바뀌는 그림	Picture that follows the real state
+마이크, 녹화, 조명, 빌드처럼 지금 상태를 보고 모양이 바뀝니다.	The look follows the real state of things such as the microphone, a recording, a light or a build.
+PC 창에서 고르기…	Pick from a PC window…
+다시 고르기…	Pick again…
+화면 조각 (PC 창의 한 부분을 그대로)	Window piece (a live part of a PC window)
+창 제목에 든 글자 (선택)	Text in the window title (optional)
+1초	1 s
+5초	5 s
+15초	15 s
+새로 그리는 간격	Refresh every
+그 자리를 클릭하고 돌아오기	Click there and come back
+클릭하고 그 창에 머물기	Click and stay in that window
+창을 꺼내지 않고 클릭 (일부 앱은 안 됨)	Click without bringing it up (some apps ignore it)
+다른 동작	Another action
+누르면	When pressed
+더 길게 누를 때 동작 (폰 실험실)	Longer press action (phone Labs)
+흐름 {0}단계	Flow, {0} steps
+화면 조각 누르기	Click the window piece
+흐름 · 매크로 (여러 단계)	Flow · macro (several steps)
+흐름 · 매크로	Flow · macro
+끝날 때까지 기다리기 (실패하면 알려 줌 · 다시 누르면 멈춤)	Wait until it ends (tells you if it fails · press again to stop)
+단계를 하나 이상 넣으세요	Add at least one step
+흐름 끝 · {0}단계	Flow done · {0} steps
+흐름 끝	Flow done
+흐름을 멈췄습니다	Flow stopped
+흐름이 너무 깁니다 (2만 단계)	The flow is too long (20,000 steps)
+{0}초 기다림	Waited {0} s
+{0}초 기다리기	Wait {0} s
+{0}초까지	up to {0} s
+{0}번 반복	{0} times
+{0}번 반복함	Repeated {0} times
+여기서 끝	Stop here
+맞으면 쪽으로 · 지금 {0}	Took 'if so' · now {0}
+아니면 쪽으로 · 지금 {0}	Took 'otherwise' · now {0}
+됐음 · {0}	Done · {0}
+{0}초 안에 안 됨 · 그냥 계속	Not within {0} s · went on
+{0}초 안에 바라던 상태가 되지 않았습니다 (지금 {1})	Did not reach the wanted state within {0} s (now {1})
+맞음	yes
+아님	no
+하는 중	busy
+문제	problem
+모름	unknown
+흐름 실행 중 · 다시 누르면 멈춥니다	Flow running · press again to stop
+끝났거나 없는 흐름입니다	This flow has ended or does not exist
+없는 기록입니다	No such history entry
+보여 줄 창을 먼저 고르세요	Pick a window to show first
+창이 최소화되어 있습니다	The window is minimized
+창 크기를 알 수 없습니다	The window size is unknown
+이 창은 그림으로 가져올 수 없습니다	This window cannot be shown as a picture
+창이 닫혔습니다	The window was closed
+PC 에서 '화면 조작' 을 꺼 두었습니다. TapDeck 창 → 기능 허용에서 켤 수 있습니다	Screen control is turned off on the PC. Turn it on in the TapDeck window → Allowed features
+다른 창이 그 자리를 가리고 있어 누르지 않았습니다	Not clicked: another window covers that spot
+눌렀습니다	Clicked
+관리자 권한으로 켠 창이라 누를 수 없습니다. TapDeck 도 관리자 권한으로 켜세요	That window runs as administrator and cannot be clicked. Run TapDeck as administrator too
+늘	always
+앞 창 {0}	{0} in front
+평일	weekdays
+주말	weekend
+PC 소리 꺼짐	PC sound muted
+앱이 켜져 있음	App is running
+앱이 맨 앞	App is in front
+Rewynd 녹화 중	Rewynd is recording
+OBS 녹화 중	OBS is recording
+OBS 방송 중	OBS is streaming
+웹 주소의 답	Answer of a web address
+PC 의 파일	File on the PC
+이 버튼의 결과	Result of this button
+볼륨이 이 값 이상	Volume at least
+이 시간대	Time of day
+정하지 않음	not set
+될 때까지 기다리기	Wait until
+조건	If
+반복	Repeat
+부터	From
+까지	To
+확인 간격 (초, 5 이상)	Check every (seconds, 5 or more)
+파일 (PC 의 전체 경로)	File (full path on the PC)
+이 버튼이 실행한 흐름이나 '끝날 때까지 기다리는 명령' 의 결과입니다. 하는 중 · 끝남 · 실패를 보여 줍니다.	The result of the flow or the waiting command this button runs: busy, done or failed.
+답에 이 글자가 있으면 (비우면 답이 오기만 하면 켜짐)	If the answer contains this text (empty: on as soon as there is an answer)
+파일 끝부분에 이 글자가 있으면 (비우면 파일이 있기만 하면 켜짐)	If the end of the file contains this text (empty: on as soon as the file exists)
+● 지금: 맞음	● Now: yes
+● 지금: 아님	● Now: no
+● 지금: 하는 중	● Now: busy
+● 지금: 문제	● Now: problem
+● 지금은 알 수 없음 (앱이 꺼져 있거나 이름이 다름)	● Unknown right now (the app is closed or has another name)
+지금: 맞음	Now: yes
+지금: 아님	Now: no
+지금: 하는 중	Now: busy
+지금: 문제	Now: problem
+지금은 알 수 없음 (앱이 꺼져 있거나 이름이 다름)	Unknown right now (the app is closed or has another name)
+단계 넣기 ▾	Add step ▾
+한 단계씩 시험	Test step by step
+다음 단계	Next step
+끝까지	Run the rest
+동작…	Action…
+잠깐 기다리기	Short pause
+조건 (맞으면 · 아니면)	If … otherwise …
+다음 단계를 누르면 표시한 단계를 실행합니다	Next step runs the marked step
+맞으면	If so
+아니면	Otherwise
+반복할 단계	Steps to repeat
+아직 단계가 없습니다. 단계 넣기를 눌러 보세요	No steps yet. Press Add step
+버튼을 누르면 뒤에서 이어서 돌아갑니다. 도는 동안 다시 누르면 멈춥니다	The flow keeps running in the background. Press the button again to stop it
+누르면 PC 에서 이어서 돌아갑니다. 도는 동안 다시 누르면 멈춥니다.	The flow keeps running on the PC. Press the button again to stop it.
+기다릴 시간 (ms, 1000 	 1초)=Time to wait (ms, 1000 = 1 s)
+정한 횟수만큼	A number of times
+그 상태인 동안	While in that state
+이 상태일 때	When the state is
+많아도 이만큼 (1~1000)	At most (1–1000)
+횟수 (1~1000)	Times (1–1000)
+가장 오래 (초, 3600 까지)	At most (seconds, up to 3600)
+그때까지 안 되면	If it does not happen by then
+멈추고 알려 주기	Stop and tell me
+그냥 다음 단계로	Go on with the next step
+화면 조각 고르기	Pick a window piece
+다시 찍기	Take again
+보여 줄 곳을 끌어서 고르세요. 모서리를 끌면 크기, 안쪽을 끌면 자리가 바뀝니다	Drag over the part to show. Drag a corner to resize, inside to move
+없어진 페이지	page is gone
+상황에 맞는 페이지로 바꾸고 까닭을 보여 주기	Switch to the page that fits the situation and show why
+PC 의 앞 창, 시간, 기기에 맞는 규칙을 위에서부터 찾습니다. 조건을 비운 규칙은 늘 맞으므로 맨 아래에 두세요.	Rules are checked from the top: PC window in front, time and device. A rule without conditions always fits, so keep it last.
+규칙 넣기	Add rule
+지금 맞음	fits now
+지금 PC 앞 창: {0}	PC window in front: {0}
+지금 앞 창 넣기: {0}	Add the window in front: {0}
+규칙	Rule
+PC 앞 창의 프로그램 (선택)	Program in front on the PC (optional)
+시간 (선택): 부터	Time (optional): from
+시간 (선택)	Time (optional)
+요일	Days
+이 기기에서만 (선택, 쉼표로 구분)	Only on these devices (optional, separated by commas)
+이 기기에서만 (선택)	Only on these devices (optional)
+지금 쓰는 기기: {0}	Devices in use: {0}
+시각은 18:00 처럼 적으세요	Write the time like 18:00
+요일을 하나 이상 고르세요	Pick at least one day
+편집 기록 · 비교	Edit history · compare
+왼쪽에서 비교할 때를 고르면 지금과 다른 점이 나옵니다	Pick a moment on the left to see what is different now
+모두 이때처럼	Everything as it was then
+고른 것만 되돌리기	Take back the selected ones
+아직 고친 적이 없습니다. 덱을 고칠 때마다 바로 앞 모습이 여기에 남습니다.	No edits yet. Each time you edit the deck, how it looked just before is kept here.
+넣음	added
+지움	removed
+옮김	moved
+바꿈	changed
+지금 덱과 같습니다	Same as the deck now
+주소가 올바르지 않습니다	The address is not valid
+PC 안의 전체 경로를 적으세요	Enter a full path on this PC
+덱 서랍 꺼내기	Pull out the deck drawer
+켜기/끄기 전환	Toggle
+녹화 시작/정지	Start/stop recording
+방송 시작/정지	Start/stop streaming
+장면 바꾸기	Change scene
+녹화 일시정지	Pause recording
+소리 입력 끄기/켜기	Mute/unmute an audio input
+소스 보이기/숨기기	Show/hide a source
+가상 카메라	Virtual camera
+소리 입력 이름	Audio input name
+소스 이름	Source name
+이 동작의 내용은 PC 의 덱 편집에서 고칩니다. 여기서는 그대로 둡니다.	Edit this action in the deck editor on the PC. It is left as it is here.
+더 길게 누르기	Longer press
+넣기: {0}	Add: {0}
+상태 고르기	Pick a state
+이 상태를 보고 켜짐/꺼짐을 정합니다. PC 에서 직접 바꿔도 버튼이 따라갑니다.	This state decides on or off. The button follows even when you change it on the PC itself.
+켜졌을 때 아래 '켜졌을 때 모양' 으로 바뀝니다. 하는 중이면 고리가 돌고, 문제가 있으면 빨간 표시가 붙습니다.	When on, it takes the 'Look when on' below. A ring turns while busy and a red mark shows a problem.
+화면 조각의 그 자리를 클릭합니다. 바꾸려면 '모양 › 화면 조각' 에서 '다른 동작' 을 고르세요.	Clicks that spot of the window piece. To change this, pick 'Another action' in Look › Window piece.
+더 길게 (또는 세게) 누를 때 동작	Longer (or harder) press action
+확인하는 중…	Checking…
+PC 의 TapDeck 을 1.9 이상으로 업데이트하면 쓸 수 있습니다	Update TapDeck on the PC to 1.9 or later to use this
+기다리기: {0} → {1} · {2}초까지	Wait: {0} → {1} · up to {2} s
+만약 {0} → {1}	If {0} → {1}
+동안 반복: {0} → {1}	While {0} → {1}
+JSON 을 읽을 수 없습니다	The JSON cannot be read
+목록으로 보기	Show as a list
+아직 단계가 없습니다. 아래에서 넣어 보세요.	No steps yet. Add one below.
+단계 넣기	Add step
+단축키 · 앱 실행 · 소리 · 창처럼 버튼이 하는 일	What a button does: shortcut, open an app, sound, window
+정한 시간만큼	For a set time
+예: OBS 가 켜질 때까지, 빌드가 끝날 때까지	For example until OBS is open or a build has ended
+예: 마이크가 켜져 있으면 이 단계들을, 아니면 저 단계들을	For example these steps if the microphone is on, otherwise those
+몇 번, 또는 그 상태인 동안	A number of times, or while in a state
+나머지 단계를 하지 않고 끝냄	Ends without doing the rest
++ 여기에 넣기	+ Add here
+보여 줄 말 (선택)	Message to show (optional)
+묶음 안의 단계는 목록에서 고칩니다.	Edit the steps inside the group in the list.
+모두 되돌렸습니다	Everything taken back
+그것만 되돌렸습니다	Only that was taken back
+목록으로	Back to the list
+모두 이 프리셋처럼	Everything like this preset
+모두 그때로	Everything as it was then
+다른 프리셋과 비교	Compare with another preset
+이 프리셋에서 지금 덱까지 다른 점	What the deck has different from this preset
+그 편집 바로 앞에서 지금까지 바뀐 점	What has changed since just before that edit
+비교하는 중…	Comparing…
+이것만 되돌리기	Take back
+지금: 세기로 나눔	Now: by pressure
+지금: 길이로 나눔	Now: by time
+여기를 살살, 그다음 세게 눌러 보세요	Press here lightly, then hard
+세기 차이를 느꼈습니다	Felt the difference
+더 세게도 눌러 보세요	Try pressing harder too
+이 기기는 누르는 세기를 알려 주지 않습니다. 길이로 나눕니다	This device does not report pressure. Time is used instead
+세기로 나누기	Use pressure
+길이로 나누기	Use time
+PC 연결이 끊겼습니다	Lost the PC connection
+소리 재생	Play a sound
+장면 이름을 적으세요	Enter the scene name
+마이크 볼륨 {0}	Microphone volume {0}
+{0} 음소거 전환	{0} mute toggle
+다른 창	Another window
+어느 창을 보여 줄까요?	Which window?
+보여 줄 곳을 끌어서 고르세요	Drag over the part to show
+PC 의 창을 불러오는 중…	Loading the windows on the PC…
+PC 에 열린 창이 없습니다 (최소화한 창은 그릴 수 없습니다)	No open windows on the PC (minimized windows cannot be shown)
+이곳으로	Use this
+PC 창에서 고르기	Pick from a PC window
+다시 고르기	Pick again
+PC 창의 한 부분(빌드 상태, 채팅, 미터 …)을 버튼에 그대로 보여 주고, 누르면 그 자리를 클릭합니다.	Shows a live part of a PC window on the button (build status, chat, meters …). A tap clicks that spot.
+창 제목에 든 글자 (선택, 창이 여러 개일 때)	Text in the window title (optional, for several windows)
+창을 꺼내지 않고 클릭	Click without bringing it up
+그 창을 잠깐 앞으로 꺼내 클릭한 뒤, 쓰던 창과 마우스를 제자리로 돌립니다.	Brings the window up for a moment, clicks, then puts your window and mouse back.
+클릭한 창이 앞에 남습니다.	The clicked window stays in front.
+쓰던 창이 그대로 앞에 있습니다. 게임이나 일부 앱은 이 클릭을 받지 않습니다.	Your window stays in front. Games and some apps ignore this kind of click.
+'동작' 에서 정한 일을 합니다.	Does what you set under Action.
+고정함	pinned
+고정 풀기	Unpin
+이 페이지에 고정	Pin this page
+PC 의 앞 창, 시간, 기기에 맞는 페이지로 바뀌고, 왜 바뀌었는지 덱 위에 보여 줍니다.	Switches to the page that fits the PC window in front, the time and the device, and shows why above the deck.
+여러 규칙이 맞으면 맨 위의 것을 씁니다. 조건을 비운 규칙은 늘 맞으므로 맨 아래에 두세요.	If several rules fit, the top one is used. A rule without conditions always fits, so keep it last.
+누르면 PC에서 바로 실행 · 상황에 따라 페이지 자동 전환	Tap to run on the PC · the page follows the situation
+떼면: 더 길게	Let go: longer
+떼면: 길게	Let go: long
+덱 서랍	Deck drawer
+모니터 · 리모컨 같은 다른 화면의 가장자리에서 덱을 꺼냅니다. 손잡이를 꾹 눌러 끌면 자리가 바뀝니다.	Pulls out the deck from the edge of other screens such as Monitor and Remote. Hold the handle and drag to move it.
+기울여 조절	Tilt to adjust
+덱의 슬라이더나 다이얼을 가만히 누른 채 이 기기를 왼쪽 · 오른쪽으로 기울이면 값이 바뀝니다. 걷거나 차 안에서는 흔들릴 수 있습니다.	Hold a slider or dial still and tilt this device left or right to change the value. It may jitter while walking or in a car.
+이 기기에는 기울기 센서가 없어 동작하지 않습니다.	This device has no tilt sensor, so it does not work.
+누르는 세기 · 길이로 나누기	Split by press time or pressure
+버튼 하나를 짧게 · 길게 · 더 길게 세 가지로 씁니다. 손을 뗄 때 정해지고, 밀어내면 취소됩니다. 세기를 알려 주는 화면이면 세기로도 나눌 수 있습니다.	Uses one button for a short, long and longer press. It is decided when you let go; slide away to cancel. Screens that report pressure can use that instead.

@@ -15,7 +15,7 @@
 ![Kotlin](https://img.shields.io/badge/Kotlin-Compose-7F52FF?logo=kotlin&logoColor=white)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Made with Claude](https://img.shields.io/badge/made%20with-Claude%20Code-D97757)
-![Version](https://img.shields.io/badge/version-1.8.0-orange)
+![Version](https://img.shields.io/badge/version-1.9.0-orange)
 
 <img src="docs/images/tab_deck.png" width="85%" alt="TapDeck 덱">
 
@@ -39,6 +39,9 @@ PC에는 트레이에 상주하는 **TapDeck.exe**를, 태블릿 · 폰에는 **
 | | |
 |---|---|
 | 🎛️ **스트림 덱** | 버튼 · 토글 · 폴더 · 슬라이더 · 다이얼 · 길게 누르기. 단축키, 앱 실행 (버튼 하나로 여러 프로그램 한꺼번에), 미디어, OBS 장면 · 녹화 · 방송, 사운드 재생 |
+| 💡 **실제 상태 · 화면 조각** | 마이크 · 녹화 · 조명 · 빌드의 지금 상태로 버튼 모양이 바뀌고, PC 창의 한 부분을 버튼에 그대로 띄워 누르면 그 자리를 클릭 |
+| 🔀 **흐름 · 상황 덱** | '될 때까지 기다리기 · 조건 · 반복' 이 있는 여러 단계를 한 단계씩 시험. 앞 창 · 시간 · 기기에 맞는 페이지로 바뀌고 까닭을 보여 줌 |
+| ↩️ **되돌리기 · 비교 · 서랍** | 덱 편집을 한 번에 되돌리고 예전 덱이나 다른 프리셋과 비교. 모니터 · 리모컨 화면에서도 가장자리에서 덱을 꺼냄 |
 | 📊 **PC 상태** | CPU · GPU · RAM · 온도 · 네트워크 대시보드. 테마마다 그 OS의 작업 관리자처럼 그려짐 |
 | 🔊 **볼륨 믹서** | 전체 · 마이크 · 앱별 볼륨과 소리 막대, 지금 재생 중 · 앨범 아트 |
 | 🎙️ **TapDeck 마이크** | 버튼 하나로 가상 케이블(VB-Audio 의 기부형 [VB-CABLE](https://vb-audio.com/Cable/), 공식 사이트에서 받아 VB 설치 창으로 설치 · TapDeck 에 들어 있지 않음) 설치 → 이름 'TapDeck'. 마이크 여러 개 + 사운드보드를 섞어 Discord · 게임 · OBS 마이크로, 같이 듣기(출력 여러 개), 태블릿을 PC 스피커로, 음성 변조 9가지 + 사용자 지정 (기본 끔) |
@@ -66,8 +69,8 @@ PC에는 트레이에 상주하는 **TapDeck.exe**를, 태블릿 · 폰에는 **
 | <img src="docs/images/tab_deck.png" width="440"> | <img src="docs/images/tab_stats.png" width="440"> |
 | **믹서** | **리모컨** |
 | <img src="docs/images/tab_mixer.png" width="440"> | <img src="docs/images/tab_remote.png" width="440"> |
-| **미니 모니터** | |
-| <img src="docs/images/tab_monitor.png" width="440"> | |
+| **미니 모니터** | **실제 상태 · 화면 조각** (1.9) |
+| <img src="docs/images/tab_monitor.png" width="440"> | <img src="docs/images/tab_live.png" width="440"> |
 
 **서브 모니터 모드**
 
@@ -203,6 +206,8 @@ Now 앱의 실행 파일 옆에 `decknow.json` 을 두면 TapDeck 을 고치지 
 ## 🌍 English
 
 TapDeck turns an Android tablet or phone into a control deck for your Windows PC: a stream deck (buttons, toggles, folders, sliders, dials), a PC stats dashboard, a per-app volume mixer, a remote touchpad, keyboard and gamepad, a hardware-encoded mini monitor and virtual display, file and clipboard transfer, and [Rewynd](https://github.com/kgy9948/Rewynd) replay clips. **TapDeck mic** installs a virtual cable with one button ([VB-CABLE](https://vb-audio.com/Cable/), VB-Audio donationware, downloaded from the official site and installed with VB-Audio's own setup window; not bundled) and names it 'TapDeck': several mics plus the soundboard go into one mic for Discord, games or OBS, with extra monitor outputs, a tablet-as-PC-speaker mode and a voice changer (off by default). A **Wear OS watch app** puts the deck, now playing with crown volume, the soundboard and quick actions on your wrist, talking to the PC over Wi-Fi or through the TapDeck phone app over Bluetooth; Xiaomi Smart Band 8 Pro–10 (through Mi Fitness or Notify for Xiaomi and the phone app) and Xiaomi Vela watches get their own app too. The watch and band files are on Releases, and the phone app's Settings › Watch · band explains installing and pairing. Phones work upright or sideways. No tablet? **Sub-monitor mode** turns a secondary monitor into the same deck, with clocks, notifications, burn-in protection and screensavers.
+
+**New in 1.9**: buttons follow the real state (microphone, recording, a light, a build), a **window piece** puts a live part of a PC window on a button and a tap clicks that spot, **flows** wait, check and repeat and can be tested step by step, the **situation deck** picks the page by window, time and device and says why, every deck edit can be undone and compared, and the **deck drawer** slides out over the monitor and remote screens. The new features need 1.9 on both the PC and the phone; everything else works with one of them on 1.8.
 
 Pair once with a PIN on the same Wi-Fi (the PC pops up a notification with the PIN when a phone tries to connect). TapDeck also shares VPN addresses (Tailscale, ZeroTier), switches between LAN and VPN automatically, and can wake the PC with Wake-on-LAN. 12 themes (Windows 11/10/7/XP, macOS and Ubuntu styles, light and dark), Korean and English UI.
 

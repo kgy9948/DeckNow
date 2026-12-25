@@ -1,5 +1,29 @@
 # TapDeck 변경 내역
 
+## 1.9.0 (2026-12-25) — 진짜 상태가 보이는 덱 · A deck that shows what is really on
+- **버튼이 실제 상태를 보여 줍니다**: 마이크 · PC 소리 · 앱 소리 · 앱이 켜져 있는지 · Rewynd 와 OBS 녹화/방송 · 스마트 조명 같은 웹 주소의 답 · PC 의 파일을 보고 모양이 바뀝니다. PC 에서 직접 마이크를 꺼도 버튼이 따라가고, 켜기/끄기 버튼은 늘 맞는 쪽을 실행합니다. 하는 중이면 고리가 돌고 문제가 있으면 빨간 표시가 붙습니다.
+- **덱 서랍**: 모니터 · 리모컨 · 믹서 같은 다른 화면의 가장자리에서 덱을 꺼내 쓰고 접어 넣습니다. 손잡이를 꾹 눌러 끌면 자리가 바뀌고, 설정 › 메뉴에서 끌 수 있습니다.
+- **되돌리기 · 다시 하기 · 비교**: 덱을 고칠 때마다 바로 앞 모습이 남습니다. 예전 때나 다른 프리셋과 다른 점을 보고 하나만, 또는 모두 되돌립니다. 폰과 PC 의 덱 편집에 모두 있습니다.
+- **흐름**: 매크로에 '될 때까지 기다리기 · 조건 · 반복' 을 넣을 수 있고, JSON 대신 단계 목록으로 고칩니다. 한 단계씩 눌러 보며 시험하고, 도는 동안 버튼을 다시 누르면 멈춥니다. 예전 매크로는 그대로 열립니다.
+- **화면 조각**: PC 창의 한 부분(빌드 상태, 채팅, 미터)을 버튼에 그대로 보여 주고, 누르면 그 자리를 클릭합니다. 창이 다른 창에 가려 있어도 보입니다. 최소화한 창은 보이지 않습니다.
+- **상황 덱**: 앞 창 · 시간 · 요일 · 기기에 맞는 페이지로 바뀌고, 왜 바뀌었는지 덱 위에 나옵니다. 자물쇠를 누르면 그 페이지에 머뭅니다.
+- **실험실** (폰 앱, 기본 꺼짐): 슬라이더 · 다이얼을 누른 채 기울여 조절하기, 버튼 하나를 누르는 길이나 세기로 셋으로 나누기.
+- 명령 실행에 '끝날 때까지 기다리기' 가 생겼습니다. 폰에서도 앱 볼륨 · 마이크 · OBS 동작을 고를 수 있고, 화면 나누기처럼 좁은 창에서도 버튼 편집을 쓸 수 있습니다.
+- 폰에서 버튼을 고칠 때 PC 에서만 고칠 수 있는 동작(소리 · 출력 장치 등)의 내용이 지워지던 것을 고쳤습니다.
+- PC 와 폰 가운데 한쪽만 1.9 여도 예전 기능은 그대로 됩니다. 새 기능은 양쪽 모두 1.9 일 때 쓸 수 있습니다.
+
+---
+- **Buttons show the real state**: microphone, PC sound, app sound, whether an app is running, Rewynd and OBS recording or streaming, the answer of a web address such as a smart light, or a file on the PC. The button follows even when you mute the microphone on the PC itself, and an on/off button always does the right one of the two. A ring turns while busy and a red mark shows a problem.
+- **Deck drawer**: pull the deck out from the edge of other screens such as Monitor, Remote and Mixer, then fold it away. Hold the handle and drag to move it, or turn it off in Settings › Menu.
+- **Undo, redo and compare**: how the deck looked before each edit is kept. See what differs from an earlier moment or another preset, and take back one thing or everything. Both the phone and the PC deck editor have it.
+- **Flows**: macros can now wait until something happens, check a condition and repeat, and you edit them as a list of steps instead of JSON. Test them one step at a time, and press the button again to stop a running flow. Old macros open as before.
+- **Window pieces**: show a live part of a PC window (build status, chat, a meter) on a button; a tap clicks that spot. It works while other windows cover it, but not while it is minimized.
+- **Situation deck**: the page follows the window in front, the time, the day and the device, and the deck says why it changed. Tap the lock to stay on a page.
+- **Labs** (phone app, off by default): hold a slider or dial and tilt to adjust it, and split one button into three by how long or how hard you press.
+- Commands can wait until they end. The phone can now pick app volume, microphone and OBS actions, and the button editor now fits narrow windows such as split screen.
+- Fixed: editing a button on the phone erased the details of actions that can only be edited on the PC, such as sounds and output devices.
+- If only the PC or only the phone has 1.9, everything from before still works. The new features need 1.9 on both.
+
 ## 1.8.0 (2026-12-25) — 새 이름 TapDeck · New name: TapDeck
 - **이름이 TapDeck 으로 바뀌었습니다** (옛 이름 DeckNow). 설정과 기록은 그대로 이어집니다. 페어링, 덱 버튼, 사운드, 받은 파일 폴더, 자동 시작, 잠금 화면부터 켜기도 그대로입니다. PC 와 폰 가운데 한쪽만 업데이트해도 연결됩니다.
 - **새 아이콘 · 시작 화면 · 색**: 아이콘과 시작 애니메이션을 새로 그리고, 심플 테마의 강조 색을 맞췄습니다 (Windows · Android · Wear OS). 다른 테마를 쓰고 있었다면 그 테마는 그대로입니다.

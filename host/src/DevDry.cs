@@ -21,6 +21,24 @@ public static class DevDry
         return true;
     }
 
+    static readonly Dictionary<string, bool> _states = new();
+    /// <summary>시험용 상태 (mic · app_mute:discord …). 정하지 않은 것은 null = 실제로 확인. PC 소리 꺼짐 · 마이크는 늘 가짜</summary>
+    public static bool? State(string kind, string app)
+    {
+        lock (_states) return _states.TryGetValue(kind + (string.IsNullOrEmpty(app) ? "" : ":" + app), out bool v) ? v : kind == "mic" ? true : kind is "app_mute" or "rec" or "obs_rec" or "obs_stream" ? false : null;
+    }
+    public static void SetState(string key, bool on) { lock (_states) _states[key] = on; }
+    /// <summary>버튼 동작이 상태를 바꾼 것처럼</summary>
+    public static void Acted(System.Text.Json.Nodes.JsonNode a)
+    {
+        string type = (string)a["type"], key = type switch { "mic" => "mic", "app_volume" when a["mute"] != null => "app_mute:" + StateWatch.AppKey((string)a["app"]), "replay" when (string)a["op"] == "record" => "rec", "obs" when (string)a["action"] is "record" => "obs_rec", "obs" when (string)a["action"] is "stream" => "obs_stream", _ => null };
+        if (type == "volume" && a["mute"] != null) Muted = !Muted;
+        if (key == null) return;
+        var p = key.Split(':'); bool cur = State(p[0], p.Length > 1 ? p[1] : "") ?? false;
+        string mute = (string)a["mute"];
+        SetState(key, mute is "on" or "off" && type is "mic" or "app_volume" ? (mute == "on") != (type == "mic") : !cur);
+    }
+
     public static void SetVolume(int? level, bool? mute)
     {
         if (level.HasValue) Volume = Math.Clamp(level.Value, 0, 100);
