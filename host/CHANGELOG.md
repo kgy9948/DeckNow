@@ -1,5 +1,17 @@
 # TapDeck 변경 내역
 
+## 1.9.3 (2026-12-26) — 키보드에 가리던 칸 · Fields behind the keyboard
+- **폰을 가로로 쓸 때 화상 키보드가 적는 칸과 단추를 가리지 않습니다.** PC 주소와 PIN 은 키보드의 이동 키로 바로 연결합니다.
+- 연결이 끊긴 채 '보내기' 를 누르면 적은 글이 사라지지 않고 알려 줍니다 (리모컨 · 모니터의 글자 입력).
+- PC 창의 카드 설명이 길면 끝을 자르지 않고 줄을 나눕니다.
+- 버그 리포트는 띄어쓰기나 쉼표가 든 비밀번호도 전부 가립니다.
+
+---
+- **In landscape the on-screen keyboard no longer covers the field and its button.** For the PC address and the PIN, the keyboard's Go key connects right away.
+- Pressing Send without a connection keeps your text and tells you (Remote and Monitor text input).
+- Long card descriptions in the PC window wrap instead of being cut off.
+- Bug reports now hide the whole password, even with spaces or commas in it.
+
 ## 1.9.2 (2026-12-25) — 잃어버리지 않게 · Nothing gets lost
 - **16 MB 보다 큰 파일도 PC 로 보내집니다** (폰 › 파일). 지금까지는 실패하고 반쪽 파일이 남았습니다.
 - **PC 와 폰에서 덱을 함께 고쳐도 둘 다 남습니다.** 나중에 저장한 쪽이 다른 쪽을 지우던 것을 고쳤습니다. 같은 버튼을 둘 다 고쳤으면 나중에 저장한 것이 남습니다. (PC 와 폰 모두 1.9.2 일 때)

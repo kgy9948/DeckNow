@@ -317,7 +317,7 @@ fun App(startTab: Tab?, activity: ComponentActivity) {
 
     CompositionLocalProvider(LocalToaster provides toaster) {
         Surface(color = Bg, modifier = Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxSize().then(if (immersive || deckBig) Modifier else Modifier.systemBarsPadding()).offset { shift }) {
+            Box(Modifier.fillMaxSize().then(if (immersive || deckBig) Modifier else Modifier.systemBarsPadding()).imePadding().offset { shift }) {   // 화상 키보드가 뜨면 그만큼 줄어 적는 칸과 단추가 가려지지 않게
                 // 붙박이 메뉴: 전체 화면일 때는 메뉴만 숨기고 화면 구조는 그대로 둔다.
                 // (구조가 바뀌면 탭 화면이 통째로 새로 만들어져, 미니 모니터의 전체 화면이 바로 풀리고
                 //  모니터 목록 요청이 취소되어 'PC 정보를 가져오지 못했습니다' 가 떴다)

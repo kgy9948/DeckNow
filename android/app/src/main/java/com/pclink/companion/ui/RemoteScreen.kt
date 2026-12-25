@@ -69,11 +69,13 @@ fun RemoteScreen() {
         Column(sm.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             SectionCard("키보드") {
                 var text by remember { mutableStateOf("") }
+                // 연결이 끊겨 있으면 적은 글을 지우지 않는다
+                fun send() { if (text.isEmpty()) return; if (input.connected) { input.text(text); text = "" } else { input.open(); toast.show("PC 에 연결되어 있지 않아 보내지 못했습니다", true) } }
                 OutlinedTextField(
                     text, { text = it }, label = { Text("PC로 보낼 글자 (한글 가능)") }, modifier = Modifier.fillMaxWidth(), singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
-                    keyboardActions = KeyboardActions(onSend = { if (text.isNotEmpty()) { input.text(text); text = "" } }),
-                    trailingIcon = { IconButton(onClick = { if (text.isNotEmpty()) { input.text(text); text = "" } }) { Icon(Icons.Filled.Send, "보내기") } }
+                    keyboardActions = KeyboardActions(onSend = { send() }),
+                    trailingIcon = { IconButton(onClick = { send() }) { Icon(Icons.Filled.Send, "보내기") } }
                 )
                 Spacer(Modifier.height(8.dp))
                 KeyRow(input, listOf("esc" to "Esc", "tab" to "Tab", "backspace" to "⌫", "enter" to "Enter", "delete" to "Del"))

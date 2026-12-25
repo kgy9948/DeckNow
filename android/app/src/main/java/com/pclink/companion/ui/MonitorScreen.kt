@@ -467,12 +467,13 @@ fun KeyBar(input: InputChannel, modifier: Modifier = Modifier) {
         AssistChip(onClick = { typing = true }, label = { Text("글자 입력") }, leadingIcon = { Icon(Icons.Filled.Keyboard, null, Modifier.size(18.dp)) })
     }
     if (typing) {
-        var text by remember { mutableStateOf("") }
+        var text by remember { mutableStateOf("") }; val toast = LocalToaster.current
+        fun send(end: String) { if (input.connected) { if ((text + end).isNotEmpty()) input.text(text + end); typing = false } else { input.open(); toast.show("PC 에 연결되어 있지 않아 보내지 못했습니다", true) } }
         AlertDialog(onDismissRequest = { typing = false },
             title = { Text("PC 로 글자 보내기") },
             text = { OutlinedTextField(text, { text = it }, Modifier.fillMaxWidth(), placeholder = { Text("한글·영문·기호 모두 됩니다") }, minLines = 2) },
-            confirmButton = { Button(onClick = { if (text.isNotEmpty()) input.text(text); typing = false }) { Text("보내기") } },
-            dismissButton = { TextButton(onClick = { input.text(text + "\n"); typing = false }) { Text("보내고 Enter") } })
+            confirmButton = { Button(onClick = { send("") }) { Text("보내기") } },
+            dismissButton = { TextButton(onClick = { send("\n") }) { Text("보내고 Enter") } })
     }
 }
 

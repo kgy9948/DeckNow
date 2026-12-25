@@ -468,7 +468,7 @@ Windows 알림을 읽지 못했습니다	Couldn't read Windows notifications
 모니터	Monitor
 화면 · 가상 모니터	Display · Virtual
 연동 · 파일	Integrations · Files
-기능 · 권한	Features · Permissions
+기능 · 권한	Permissions
 바로 가기	Shortcuts
 집 밖에서는 Tailscale 같은 VPN 으로 연결할 수 있습니다: PC 와 태블릿 모두 같은 VPN 에 로그인 → 태블릿 'PC 연결 › 주소로 연결' 에 VPN 주소 입력. 한 번 연결하면 집(LAN) ↔ 밖(VPN) 주소를 태블릿이 알아서 바꿉니다.	Away from home you can connect over a VPN like Tailscale: sign in to the same VPN on the PC and the tablet → enter the VPN address in 'Connect PC › Connect by address' on the tablet. After connecting once, the tablet switches between the home (LAN) and away (VPN) addresses by itself.
 태블릿 없이 PC 에 연결된 보조 모니터를 전체 화면으로 써서 덱 버튼 · PC 상태 · 미디어/볼륨 믹서 · 시계/알림/Rewynd 를 띄웁니다. 마우스나 터치 모니터로 누르면 되고, 눌러도 게임 창의 포커스를 뺏지 않아 덱 단축키가 게임으로 그대로 갑니다.	Uses a secondary monitor connected to the PC, full screen, for deck buttons · PC status · media/volume mixer · clock/alerts/Rewynd — no tablet needed. Click with a mouse or a touch monitor; it never takes focus from the game window, so deck shortcuts go straight to the game.
@@ -3842,3 +3842,4 @@ Windows 소리 설정에서 '이 장치로 듣기'가 켜진 마이크가 있습
 설정 실패 (코드 {0})	Setting it up failed (code {0})
 {0} · 사용량 포함	{0} · with usage
 '{0}' 을(를) 켜지 못했습니다: {1}	Could not start '{0}': {1}
+PC 에 연결되어 있지 않아 보내지 못했습니다	Not sent: no connection to the PC

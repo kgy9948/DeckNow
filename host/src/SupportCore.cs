@@ -214,6 +214,8 @@ namespace NamuLabs
         public static string Redact(string line)
         {
             if (string.IsNullOrEmpty(line)) return line;
+            // JSON 의 비밀번호는 띄어쓰기 · 쉼표가 들어 있어도 통째로
+            line = Regex.Replace(line, @"(?i)(""[^""]*(?:token|secret|password|passwd|cookie)[^""]*""\s*:\s*"")(?:[^""\\]|\\.)*""", "$1[가림]\"");
             line = Regex.Replace(line, @"(?i)((?:token|secret|password|passwd|authorization|api[-_ ]?key|cookie|bearer|pin)\s*[""']?\s*[:=]\s*[""']?)[^""',;\s}]+", "$1[가림]");
             string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             if (!string.IsNullOrEmpty(home))

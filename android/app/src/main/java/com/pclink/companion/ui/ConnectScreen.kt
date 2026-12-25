@@ -138,9 +138,8 @@ fun ConnectScreen(onConnected: () -> Unit) {
 
         SectionCard("주소로 연결") {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(manual, { manual = it }, label = { Text("PC 주소 (예: 192.168.0.6 또는 192.168.0.6:48101)") }, singleLine = true, modifier = Modifier.weight(1f))
-                Spacer(Modifier.width(12.dp))
-                Button(onClick = {
+                val go: () -> Unit = go@{
+                    if (manual.isBlank()) return@go
                     val parts = manual.trim().removePrefix("http://").removePrefix("https://").trimEnd('/').split(":")
                     val addr = parts[0]; val port = parts.getOrNull(1)?.toIntOrNull() ?: 48101
                     scope.launch {
@@ -154,7 +153,11 @@ fun ConnectScreen(onConnected: () -> Unit) {
                         }
                         catch (e: Exception) { toast.show("연결할 수 없습니다: ${e.message}", true) }
                     }
-                }, enabled = manual.isNotBlank()) { Text("확인") }
+                }
+                OutlinedTextField(manual, { manual = it }, label = { Text("PC 주소 (예: 192.168.0.6 또는 192.168.0.6:48101)") }, singleLine = true, modifier = Modifier.weight(1f),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = androidx.compose.ui.text.input.ImeAction.Go), keyboardActions = androidx.compose.foundation.text.KeyboardActions(onGo = { go() }))
+                Spacer(Modifier.width(12.dp))
+                Button(onClick = go, enabled = manual.isNotBlank()) { Text("확인") }
             }
         }
     }
@@ -163,6 +166,19 @@ fun ConnectScreen(onConnected: () -> Unit) {
         var pin by remember(h) { mutableStateOf("") }
         var busy by remember(h) { mutableStateOf(false) }
         var err by remember(h) { mutableStateOf<String?>(null) }
+        fun link() {
+            if (pin.length != 6 || busy) return
+            busy = true; err = null
+            scope.launch {
+                try {
+                    PcClient.pair(h, pin)
+                    saved = PcClient.savedHosts()
+                    pairing = null
+                    toast.show("${h.name} 연결됨")
+                    onConnected()
+                } catch (e: Exception) { err = e.message } finally { busy = false }
+            }
+        }
         // PC 에 '이 기기가 연결하려고 합니다' 알림 (PIN 함께)
         LaunchedEffect(h) { PcClient.pairHello(h) }
         AlertDialog(
@@ -174,25 +190,14 @@ fun ConnectScreen(onConnected: () -> Unit) {
                     Spacer(Modifier.height(12.dp))
                     OutlinedTextField(
                         pin, { pin = it.filter(Char::isDigit).take(6) }, singleLine = true, label = { Text("PIN") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = androidx.compose.ui.text.input.ImeAction.Go), keyboardActions = androidx.compose.foundation.text.KeyboardActions(onGo = { link() }),
                         textStyle = LocalTextStyle.current.copy(fontSize = 28.sp, letterSpacing = 6.sp)
                     )
                     err?.let { Text(it, color = Bad, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp)) }
                 }
             },
             confirmButton = {
-                Button(enabled = pin.length == 6 && !busy, onClick = {
-                    busy = true; err = null
-                    scope.launch {
-                        try {
-                            PcClient.pair(h, pin)
-                            saved = PcClient.savedHosts()
-                            pairing = null
-                            toast.show("${h.name} 연결됨")
-                            onConnected()
-                        } catch (e: Exception) { err = e.message } finally { busy = false }
-                    }
-                }) { Text(if (busy) "연결 중…" else "연결") }
+                Button(enabled = pin.length == 6 && !busy, onClick = ::link) { Text(if (busy) "연결 중…" else "연결") }
             },
             dismissButton = { TextButton(onClick = { pairing = null }) { Text("취소") } }
         )

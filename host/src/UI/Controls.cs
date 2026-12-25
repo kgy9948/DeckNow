@@ -923,7 +923,17 @@ namespace PcLink.UI
             }
         }
 
-        public void SetWidth(int w) { MinimumSize = new Size(w, 0); MaximumSize = new Size(w, 0); }
+        /// <summary>제목 아래 설명이 한 줄에 다 들어가지 않으면 줄을 나누고 그만큼 머리를 높인다 (영어 · 좁은 창에서 끝이 잘리지 않게)</summary>
+        public void SetWidth(int w)
+        {
+            MinimumSize = new Size(w, 0); MaximumSize = new Size(w, 0);
+            if (string.IsNullOrEmpty(Title) || string.IsNullOrEmpty(Subtitle)) return;
+            _top0 ??= Padding.Top;
+            int one = TextRenderer.MeasureText("가Ag", T.Cur.Small, new Size(9999, 0), TextFormatFlags.NoPadding).Height;
+            _subH = Math.Max(one, TextRenderer.MeasureText(I18n.T(Subtitle), T.Cur.Small, new Size(w - T.Dpi(36), 0), TextFormatFlags.NoPadding | TextFormatFlags.WordBreak).Height);
+            Padding = new Padding(Padding.Left, _top0.Value + _subH - one, Padding.Right, Padding.Bottom); Invalidate();
+        }
+        int? _top0; int _subH;
 
         // ── 긴 설명 글이 카드 밖으로 나가지 않도록 실제 남은 폭에 맞춰 줄바꿈 ──
         readonly Dictionary<Label, int> _origMax = new Dictionary<Label, int>();
@@ -1010,7 +1020,7 @@ namespace PcLink.UI
                 int ty = t.Chrome == Chrome.XP ? T.Dpi(5) : T.Dpi(14);
                 TextRenderer.DrawText(g, I18n.T(Title), t.Chrome == Chrome.XP ? t.Bold : t.CardTitle, new Point(T.Dpi(t.Chrome == Chrome.XP ? 10 : 18), ty), tc, TextFormatFlags.NoPadding);
                 if (!string.IsNullOrEmpty(Subtitle))
-                    TextRenderer.DrawText(g, I18n.T(Subtitle), t.Small, new Rectangle(T.Dpi(18), ty + T.Fh(t.Chrome == Chrome.XP ? 22 : 24), Width - T.Dpi(36), T.Fh(20)), t.SubText, TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis);
+                    TextRenderer.DrawText(g, I18n.T(Subtitle), t.Small, new Rectangle(T.Dpi(18), ty + T.Fh(t.Chrome == Chrome.XP ? 22 : 24), Width - T.Dpi(36), Math.Max(T.Fh(20), _subH)), t.SubText, TextFormatFlags.NoPadding | (_subH > 0 ? TextFormatFlags.WordBreak : TextFormatFlags.EndEllipsis));
             }
         }
     }

@@ -167,6 +167,10 @@ bool Back(JsonNode b) { var d = b; for (int i = 0; i < 20; i++) { var c = DeckDi
     Directory.Delete(dir, true);
 }
 
+{
+    Eq(NamuLabs.SupportCore.Redact("  \"obsPassword\": \"my, secret \\\"word\\\" 1\","), "  \"obsPassword\": \"[가림]\",", "whole password hidden in a bug report");
+}
+
 // ── 상태: 글자 · 파일 ──
 {
     var f = J("""{"on":"\"state\": \"on\"","busy":"queued","bad":"failure"}""");
