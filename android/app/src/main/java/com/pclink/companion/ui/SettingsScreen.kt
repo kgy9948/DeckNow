@@ -172,6 +172,14 @@ fun SettingsScreen() {
         }
         Spacer(Modifier.height(16.dp))
 
+        val warnCtx = androidx.compose.ui.platform.LocalContext.current; val warn = com.pclink.companion.FreeDroidWarn
+        SectionCard(warn.t("Android 개발자 확인", "Android developer verification")) {
+            Text(warn.creditText(), color = TextSub, fontSize = 13.sp)
+            Spacer(Modifier.height(8.dp))
+            OutlinedButton(onClick = { warn.again(warnCtx) { warnLook() } }) { Text(warn.t("안내 다시 보기", "Show the notice again")) }
+        }
+        Spacer(Modifier.height(16.dp))
+
         SectionCard("화면 밝기") {
             Text("TapDeck 을 보는 동안의 화면 밝기입니다. 다른 앱에는 영향을 주지 않습니다.", color = TextSub, fontSize = 13.sp)
             Spacer(Modifier.height(10.dp))

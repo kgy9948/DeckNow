@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
@@ -50,6 +51,9 @@ data class AppTheme(
 }
 
 private fun c(rgb: Long) = Color(0xFF000000 or rgb)
+
+/** 켤 때 나오는 'Android 개발자 확인' 안내의 색 (설정 '안내 다시 보기'도 같이 씀) */
+internal fun warnLook() = Themes.cur.let { com.pclink.companion.FreeDroidWarn.Look(it.surface.toArgb(), it.text.toArgb(), it.subText.toArgb(), it.border.toArgb(), it.accent.toArgb(), it.cardRadius.value) }
 
 object Themes {
     val all = listOf(

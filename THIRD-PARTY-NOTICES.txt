@@ -12,6 +12,7 @@ TapDeck Android app
   - AndroidX, Jetpack Compose, Material 3, Media3 ExoPlayer — Apache License 2.0, (c) The Android Open Source Project
   - OkHttp 4.12.0 — Apache License 2.0, (c) Square, Inc.
   - Kotlin, kotlinx.coroutines — Apache License 2.0, (c) JetBrains s.r.o.
+  - FreeDroidWarn (text and links of the Android developer verification notice) — Apache License 2.0, woheller69, https://github.com/woheller69/FreeDroidWarn
   - Xiaomi xms-wearable SDK 1.4 (Mi Fitness interconnect, for the Xiaomi Smart Band bridge) — proprietary, (c) Xiaomi; Xiaomi's own terms apply. Not part of the TapDeck source repository.
 
 Downloaded at runtime only when the user asks (not included in this package)

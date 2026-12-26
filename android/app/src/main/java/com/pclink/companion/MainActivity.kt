@@ -189,6 +189,11 @@ class MainActivity : ComponentActivity() {
             ?: UiPrefs.lastTab()?.let { n -> Tab.entries.firstOrNull { it.name == n } }
         setContent { PcTheme { App(start, this) } }
         NowBoot.play(this, savedInstanceState, Themes.cur.dark)
+        FreeDroidWarn.korean = { !I18n.en }
+        // PC 화면을 보는 중(모니터 탭) · 전체 화면 · 화면 보호기 · 처음 설정에서는 기다림
+        FreeDroidWarn.attach(this, savedInstanceState, { com.pclink.companion.ui.warnLook() }, ready = {
+            !com.pclink.companion.ui.SetupState.show && !NowBoot.showing && !Idle.saverOn && !UiPrefs.immersive && !DeckSource.expanded && !(PcClient.host != null && UiPrefs.lastTab() == Tab.Monitor.name)
+        })
     }
 
     // 다른 앱에 있다가(또는 화면이 꺼졌다가) 돌아오면 보호기 시간을 처음부터 다시 센다.
@@ -206,7 +211,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onNewIntent(intent: android.content.Intent) {
-        super.onNewIntent(intent)
+        super.onNewIntent(intent); FreeDroidWarn.newIntent(this, intent)
         setIntent(intent)
         if (FileShare.take(intent)) FileShare.openTab = "Files"
         else intent.getStringExtra("tab")?.let { FileShare.openTab = it }

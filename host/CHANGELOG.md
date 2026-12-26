@@ -1,5 +1,13 @@
 # TapDeck 변경 내역
 
+## 1.9.4 (2026-12-26) — Android 개발자 확인 안내 · Android developer verification notice
+- **Android 1.9.4**: 앱을 켜면 Google 의 'Android 개발자 확인' 제도를 알려 주는 안내가 나옵니다. 이번만 닫기 · 다음 업데이트까지 닫기 · 평생 보지 않기 중에서 고르고, 설정에서 다시 볼 수 있습니다
+- PC 는 버전 번호만 바뀌었습니다
+
+---
+- **Android 1.9.4**: A notice about Google's Android developer verification appears when the app opens. Close it once, until the next update or for good; Settings can bring it back
+- PC: only the version number changed
+
 ## 1.9.3 (2026-12-26) — 키보드에 가리던 칸 · Fields behind the keyboard
 - **폰을 가로로 쓸 때 화상 키보드가 적는 칸과 단추를 가리지 않습니다.** PC 주소와 PIN 은 키보드의 이동 키로 바로 연결합니다.
 - 연결이 끊긴 채 '보내기' 를 누르면 적은 글이 사라지지 않고 알려 줍니다 (리모컨 · 모니터의 글자 입력).
